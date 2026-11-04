@@ -1,0 +1,18 @@
+const authService = require("../services/auth.service");
+
+const register = async (req, res) => {
+    const { email, password, nickname } = req.body;
+
+    const result = await authService.register(email, password, nickname);
+
+    res.status(201).json({ message: "회원가입 성공", data: result });
+}
+
+const login = async (req, res) => {
+    const { email, password } = req.body;
+
+    const result = await authService.login(email, password);
+    res.json({ message: "로그인 성공", data: result })
+}
+
+module.exports = { register, login }
