@@ -1,0 +1,35 @@
+.container {
+  width: 100%;
+  max-width: var(--content-max-width);
+  margin: 0 auto;
+  padding: 40px 24px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: var(--color-lime);
+}
+
+.title {
+  margin: 4px 0 0;
+  font-size: 30px;
+  font-weight: 900;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
