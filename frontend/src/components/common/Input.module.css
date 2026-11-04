@@ -1,0 +1,92 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.labelRow {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.label {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-text-sub);
+}
+
+.hint {
+  font-size: 12px;
+  color: var(--color-text-faint);
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+}
+
+.input {
+  flex-grow: 1;
+  min-width: 0;
+  height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-input);
+  color: var(--color-text);
+  font-size: 15px;
+}
+
+.input::placeholder {
+  color: var(--color-text-faint);
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--color-lime);
+}
+
+.textarea {
+  height: auto;
+  min-height: 120px;
+  padding: 12px 14px;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.inputError {
+  border-color: var(--color-danger);
+}
+
+.bottom {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.helper,
+.error,
+.success {
+  margin: 0;
+  font-size: 13px;
+}
+
+.helper {
+  color: var(--color-text-faint);
+}
+
+.error {
+  color: var(--color-danger);
+}
+
+.success {
+  color: var(--color-lime);
+}
+
+.count {
+  font-size: 12px;
+  color: var(--color-text-faint);
+  white-space: nowrap;
+}
