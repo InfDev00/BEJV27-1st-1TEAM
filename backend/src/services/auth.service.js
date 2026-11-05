@@ -26,7 +26,7 @@ exports.register = async (email, password, nickname) => {
     throw ConflictError("이미 존재하는 사용자입니다.");
   }
 
-  const hashedPassword = await bcrypt.hash(password, 10);
+  const hashedPassword = await bcrypt.hash(password.toLowerCase(), 10);
   if (byEmail) {
     const result = await userRepo.update(byEmail.id, {
       password: hashedPassword,
@@ -58,7 +58,7 @@ exports.login = async (email, password) => {
     throw error;
   }
 
-  const isPwMatched = await bcrypt.compare(password, user.password);
+  const isPwMatched = await bcrypt.compare(password.toLowerCase(), user.password);
   if (!isPwMatched) {
     const error = new Error("존재하지 않는 사용자입니다.");
     error.status = 401;
