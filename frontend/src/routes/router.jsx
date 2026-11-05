@@ -8,6 +8,7 @@ import LoginPage from '../pages/LoginPage'
 import PlaceholderPage from '../pages/PlaceholderPage'
 import NotFoundPage from '../pages/NotFoundPage'
 import DevComponentsPage from '../pages/DevComponentsPage'
+import SignupPage from '../pages/SignupPage'
 
 // ── 라우트 표 (와이어프레임 01 ~ 12 와 1:1) ──
 //
@@ -76,7 +77,7 @@ const router = createBrowserRouter([
             element: <AuthLayout />,
             children: [
               { path: '/login', element: <LoginPage /> },
-              { path: '/signup', element: <PlaceholderPage eyebrow="JOIN buGym" title="회원가입" wbs="5.2" wireframe="02" /> },
+              { path: '/signup', element: <SignupPage /> },
             ],
           },
         ],
