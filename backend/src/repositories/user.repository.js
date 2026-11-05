@@ -25,21 +25,21 @@ exports.findById = async (id) => {
     return rows[0] ?? null;
 }
 
-exports.create = async (user) => {
+exports.create = async (json) => {
     const sql = `INSERT INTO User (email, password, nickname, role) VALUES (?,?,?,?)`;
-    const params = [user.email, user.password, user.nickname, user.role];
+    const params = [json.email, json.password, json.nickname, json.role];
     const [result] = await pool.query(sql, params);
     return result;
 }
 
 const UPDATABLE = ["password", "nickname", "role", "state", "exp", "money"];
 
-exports.update = async (id, user) => {
-    const cols = UPDATABLE.filter((col) => user[col] !== undefined);
+exports.update = async (id, json) => {
+    const cols = UPDATABLE.filter((col) => json[col] !== undefined);
     if (cols.length === 0) return 0;
 
     const sql = `UPDATE User SET ${cols.map((col) => `${col} = ?`).join(", ")} WHERE id = ?`;
-    const params = [...cols.map((col) => user[col]), id];
+    const params = [...cols.map((col) => json[col]), id];
 
     const [result] = await pool.query(sql, params);
     return result.affectedRows;
