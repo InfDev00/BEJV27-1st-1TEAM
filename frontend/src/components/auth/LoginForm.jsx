@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { login as loginApi } from '../../api/authApi'
-import { getErrorMessage, getErrorStatus } from '../../api/client'
+import { getErrorMessage, getErrorStatus, USE_MOCK } from '../../api/client'
 import { useAuth } from '../../contexts/useAuth'
 import Button from '../common/Button'
 import Input from '../common/Input'
@@ -52,8 +52,8 @@ export default function LoginForm({ onSuccess }) {
 
     return (
         <form className={styles.form} onSubmit={handleSubmit} noValidate>
-            <h1 style={{ margin: 0, fontSize: 24 }}>로그인</h1>
-            <Input label="이메일" name="email" type="email" value={form.email} onChange={handleChange} autoComplete="email" />
+            <h1 className={styles.title}>로그인</h1>
+            <Input label="이메일" name="email" type="email" value={form.email} onChange={handleChange} autoComplete="email" autoFocus/>
             <Input
                 label="비밀번호"
                 name="password"
@@ -61,19 +61,18 @@ export default function LoginForm({ onSuccess }) {
                 value={form.password}
                 onChange={handleChange}
                 autoComplete="current-password"
-                
-                
             />
             <p role='alert' className={styles.error}>{error}</p>
             <Button type="submit" size="lg" fullWidth disabled={loading}>
                 {loading ? '로그인 중…' : '로그인'}
             </Button>
-            <p style={{ margin: 0, fontSize: 13, color: 'var(--color-text-muted)', textAlign: 'center' }}>
-                mock 계정 : test@bugym.com / test1234 · 관리자 admin@bugym.com / admin1234
-            </p>
-            <p style={{ margin: 0, fontSize: 14, textAlign: 'center', color: 'var(--color-text-muted)' }}>
+            {import.meta.env.DEV && USE_MOCK && <p className={styles.devHint}>
+                mock 계정 : test@bugym.com / test1234 <br/> 
+                관리자 admin@bugym.com / admin1234
+            </p>}
+            <p className={styles.bottom}>
                 아직 회원이 아니신가요?{' '}
-                <Link to="/signup" style={{ color: 'var(--color-lime)', fontWeight: 700, textDecoration: 'underline' }}>
+                <Link to="/signup">
                     회원가입
                 </Link>
             </p>

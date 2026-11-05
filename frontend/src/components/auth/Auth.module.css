@@ -36,3 +36,28 @@
     min-height: 20px;
     margin: 0;
 }
+
+.title {
+  margin: 0;
+  font-size: 24px;
+}
+
+.devHint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.bottom {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.bottom a {
+  color: var(--color-lime);
+  font-weight: 700;
+  text-decoration: underline;
+}
