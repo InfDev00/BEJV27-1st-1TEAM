@@ -20,5 +20,14 @@
 .subTitle {
     font-size: 15px;
     color: var(--color-text-muted);
-    
+}
+
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    flex: 1 1 380px;
+    padding: 40px;
+
+    /* 세로로 쌓기, 간격 16px, flex: 1 1 380px, 안쪽 여백 40px */
 }
