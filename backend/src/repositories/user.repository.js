@@ -35,7 +35,7 @@ const UPDATABLE = ["password", "nickname", "role", "state", "exp", "money"];
 
 exports.update = async (id, user) => {
     const cols = UPDATABLE.filter((col) => user[col] !== undefined);
-    if (cols.length === 0) return false;
+    if (cols.length === 0) return 0;
 
     let sql = `UPDATE User SET ${cols.map((col) => `${col} = ?`).join(", ")} WHERE id = ?`;
     const params = [...cols.map((col) => user[col]), id];
