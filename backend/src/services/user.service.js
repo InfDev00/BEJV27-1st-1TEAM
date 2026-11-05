@@ -1,9 +1,12 @@
-const User = require("../repositories/user.repository");
+const userRepo = require("../repositories/user.repository");
+const User = require("../model/user.model");
 
 exports.getUsers = async () => {
-    return await User.findAll();
+    const rows = await userRepo.findAll();
+    return rows.map(row => new User(row));
 }
 
-exports.createUser = async (user) => {
-    return await User.create(user);
+exports.findById = async (id) => {
+    const user = await userRepo.findById(id);
+    return user ? new User(user) : null;
 }

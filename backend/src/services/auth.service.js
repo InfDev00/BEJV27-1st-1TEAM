@@ -1,7 +1,8 @@
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 
-const User = require("../repositories/user.repository");
+const userRepo = require("../repositories/user.repository");
+const User = require("../model/user.model");
 
 function ConflictError(msg) {
     const error = new Error(msg);
@@ -11,7 +12,7 @@ function ConflictError(msg) {
 
 exports.register = async (email, password, nickname) => {
     const [byEmail, byNickname] = await Promise.all([
-        User.findByEmail(email), User.findByNickname(nickname)]);
+        userRepo.findByEmail(email), userRepo.findByNickname(nickname)]);
 
     // 이메일이 존재하고 해당 이메일이 탈퇴 상태가 아닌 경우
     if (byEmail && byEmail.state !== "WITHDRAWN") {
@@ -24,7 +25,7 @@ exports.register = async (email, password, nickname) => {
 
     const hashedPassword = await bcrypt.hash(password, 10);
     if (byEmail) {
-        const result = await User.update(byEmail.id, {
+        const result = await userRepo.update(byEmail.id, {
             password: hashedPassword,
             nickname: nickname,
             state: "ACTIVE",
@@ -36,7 +37,7 @@ exports.register = async (email, password, nickname) => {
         return { id: byEmail.id };
     }
 
-    const result = await User.create({
+    const result = await userRepo.create({
         email: email,
         password: hashedPassword,
         nickname: nickname,
@@ -47,7 +48,7 @@ exports.register = async (email, password, nickname) => {
 }
 
 exports.login = async (email, password) => {
-    const user = await User.findByEmail(email);
+    const user = await userRepo.findByEmail(email);
     if (!user || user.state !== "ACTIVE") {
         const error = new Error("존재하지 않는 사용자입니다.");
         error.status = 401;
@@ -69,22 +70,12 @@ exports.login = async (email, password) => {
         expiresIn: process.env.JWT_EXPIRES_IN || '1h'
     });
 
-    return {
-        token, user: {
-            id: user.id,
-            nickname: user.nickname,
-            role: user.role,
-            exp: user.exp,
-            money: user.money,
-            state: user.state,
-            draftId: user.draftQuestionId
-        }
-    }
+    return { token, user: new User(user) }
 }
 
 exports.unregister = async (id) => {
-    const user = await User.findById(id);
+    const user = await userRepo.findById(id);
 
     if (!user || user.state !== "ACTIVE") throw ConflictError("활성화 되지 않은 사용자입니다.");
-    await User.update(id, { state: "WITHDRAWN" });
+    await userRepo.update(id, { state: "WITHDRAWN" });
 }
