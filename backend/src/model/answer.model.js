@@ -2,6 +2,7 @@ class Answer {
     constructor(row) {
         this.id = row.id;
         this.userId = row.userId;
+        this.questionId = row.questionId;
         this.content = row.content;
         this.isAccepted = row.isAccepted;
         this.createdAt = row.createdAt;

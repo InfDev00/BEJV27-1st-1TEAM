@@ -64,13 +64,38 @@ const validateQuestionOwner = async (req, res, next) => {
 
     const question = await questionService.getQuestionById(questionId);
 
-    if (!question) {
-        return setError(res, 404, "질문을 찾을 수 없습니다.");
-    }
-    if (question.userId !== userId) {
+    if (question?.userId !== userId) {
         return setError(res, 403, "본인 질문이 아닙니다.");
     }
     next();
 }
 
-module.exports = { validateRegister, validateLogin, validateAnswerOwner, validateQuestionOwner };
+const validateQuestion = async (req, res, next) => {
+    const { questionId } = req.params;
+
+    const question = await questionService.getQuestionById(questionId);
+
+    if (question.isBlocked || question.isDrafted) {
+        return setError(res, 403, "접근할 수 없는 질문입니다.");
+    }
+    next();
+}
+
+const validateQuestionAnswerMatch = async (req, res, next) => {
+    const { questionId, answerId } = req.params;
+
+    const answer = await answerService.getAnswerById(answerId);
+
+    if (!answer) {
+        return setError(res, 404, "답변을 찾을 수 없습니다.");
+    }
+    if (answer.questionId !== Number(questionId)) {
+        return setError(res, 403, "질문의 답변이 아닙니다.");
+    }
+    next();
+}
+
+module.exports = {
+    validateRegister, validateLogin, validateAnswerOwner,
+    validateQuestion, validateQuestionOwner, validateQuestionAnswerMatch
+};

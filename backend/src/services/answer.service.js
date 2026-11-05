@@ -23,7 +23,7 @@ exports.getAnswers = async (page, size, questionId) => {
 
 exports.getAnswerById = async (id) => {
     const result = await answerRepo.findById(id);
-    return new Answer(result);
+    return result ? new Answer(result) : null;
 }
 
 exports.createAnswer = async (userId, questionId, content) => {
@@ -49,8 +49,11 @@ exports.acceptAnswer = async (id) => {
     if (!answer) {
         throw setNotFound("답변을 찾을 수 없습니다.");
     }
-    if (answer.isAccepted === 1) {
-        const error = new Error("이미 채택된 답변입니다.");
+    // 추후 트랜잭션으로 개선
+    const answers = await answerRepo.findAll(answer.questionId);
+    const acceptedCount = answers.filter(a => a.isAccepted === 1).length;
+    if (acceptedCount !== 0) {
+        const error = new Error("이미 채택된 답변이 있는 질문입니다.");
         error.status = 400;
         throw error;
     }

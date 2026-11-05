@@ -1,5 +1,11 @@
 const pool = require("../config/db");
 
+exports.findAll = async (questionId) => {
+    const sql = "SELECT * FROM Answer WHERE questionId = ?";
+    const [rows] = await pool.query(sql, [questionId]);
+    return rows;
+}
+
 exports.findAllByQuestionId = async (page, size, questionId) => {
     const sql = "SELECT * FROM Answer WHERE questionId = ? ORDER BY isAccepted DESC, createdAt LIMIT ? OFFSET ?";
     const [rows] = await pool.query(sql, [questionId, size, (page - 1) * size]);
@@ -7,14 +13,8 @@ exports.findAllByQuestionId = async (page, size, questionId) => {
     return { rows, count };
 }
 
-exports.findAllByUserId = async (page, size, userId) => {
-    const sql = "SELECT * FROM Answer WHERE userId = ? ORDER BY createdAt LIMIT ? OFFSET ?";
-    const [rows] = await pool.query(sql, [userId, size, (page - 1) * size]);
-    return rows;
-}
-
 exports.findById = async (id) => {
-    const sql = "SELECT * FROM ANSWER WHERE id = ?";
+    const sql = "SELECT * FROM Answer WHERE id = ?";
     const [rows] = await pool.query(sql, [id]);
     return rows[0] ?? null;
 }

@@ -3,8 +3,8 @@ const userService = require("../services/user.service");
 
 const getAnswers = async (req, res) => {
     const { questionId } = req.params;
-    const page = Math.max(Number(req.query.page) || 1, 1);
-    const size = Math.min(Math.max(Number(req.query.size) || 10, 1), 100);
+    const page = Math.max(parseInt(req.query.page) || 1, 1);
+    const size = Math.min(Math.max(parseInt(req.query.size) || 10, 1), 100);
 
     const answers = await answerService.getAnswers(page, size, questionId);
     res.json(answers);
@@ -16,7 +16,7 @@ const createAnswer = async (req, res) => {
     const { content } = req.body;
 
     const answer = await answerService.createAnswer(userId, questionId, content);
-    res.json(answer);
+    res.status(201).json(answer);
 }
 
 const updateAnswer = async (req, res) => {

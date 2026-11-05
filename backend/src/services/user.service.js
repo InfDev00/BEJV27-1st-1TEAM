@@ -12,9 +12,9 @@ exports.findById = async (id) => {
 }
 
 exports.updateUserExp = async (id, amount) => {
-    await userRepo.update(id, { exp: amount });
+    await userRepo.addValue(id, { exp: amount });
 }
 
 exports.updateUserMoney = async (id, amount) => {
-    await userRepo.update(id, { money: amount });
+    await userRepo.addValue(id, { money: amount });
 }
