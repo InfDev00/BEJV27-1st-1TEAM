@@ -13,7 +13,6 @@ CREATE TABLE User (
   exp INT NOT NULL DEFAULT 0,
   money INT NOT NULL DEFAULT 0,
   state ENUM('ACTIVE', 'WITHDRAWN', 'BLOCKED') NOT NULL DEFAULT 'ACTIVE',
-  draftQuestionId INT NULL,
 
   createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -34,27 +33,24 @@ CREATE TABLE Question (
   viewCount INT NOT NULL DEFAULT 0,
   isMVP TINYINT(1) NOT NULL DEFAULT 0,
   isBlocked TINYINT(1) NOT NULL DEFAULT 0,
+  isDrafted TINYINT(1) NOT NULL DEFAULT 0,
+  imgUrl VARCHAR(2048) NULL,
 
   createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 
   CONSTRAINT pk_question PRIMARY KEY (id),
   CONSTRAINT chk_question_title_length CHECK (CHAR_LENGTH(TRIM(title)) >= 2),
-  CONSTRAINT chk_question_content_length CHECK (CHAR_LENGTH(TRIM(content)) >= 2),
+  CONSTRAINT chk_question_content_length CHECK (CHAR_LENGTH(TRIM(content)) > 0),
   CONSTRAINT chk_question_viewCount_nonnegative CHECK (viewCount >= 0),
   CONSTRAINT chk_question_isMVP CHECK (isMVP IN (0, 1)),
   CONSTRAINT chk_question_isBlocked CHECK (isBlocked IN (0, 1)),
+  CONSTRAINT chk_question_isDrafted CHECK (isDrafted IN (0, 1)),
   CONSTRAINT fk_question_user 
 	  FOREIGN KEY (userId) REFERENCES User (id) 
 	  ON DELETE CASCADE 
 	  ON UPDATE RESTRICT
 );
-
-ALTER TABLE User
-  ADD CONSTRAINT fk_user_draftQuestion
-  FOREIGN KEY (draftQuestionId) REFERENCES Question (id)
-  ON DELETE CASCADE
-  ON UPDATE RESTRICT;
 
 CREATE TABLE Answer (
   id INT NOT NULL AUTO_INCREMENT,
@@ -90,7 +86,8 @@ CREATE TABLE Tag (
 CREATE TABLE Machine (
   id INT NOT NULL AUTO_INCREMENT,
   name VARCHAR(30) NOT NULL,
-  info TEXT NOT NULL,
+  content TEXT NOT NULL,
+  imgUrl VARCHAR(2048) NULL,
 
   CONSTRAINT pk_machine PRIMARY KEY (id),
   CONSTRAINT uq_machine_name UNIQUE (name),
@@ -103,9 +100,11 @@ CREATE TABLE Item (
   content TEXT NULL,
   category ENUM('WALLPAPER', 'EGG', 'FLOOR', 'MACHINE') NOT NULL,
   cost INT NOT NULL DEFAULT 0,
+  imgUrl VARCHAR(2048) NULL,
 
   CONSTRAINT pk_item PRIMARY KEY (id),
-  CONSTRAINT uq_item_name UNIQUE (name)
+  CONSTRAINT uq_item_name UNIQUE (name),
+  CONSTRAINT chk_item_cost_nonnegative CHECK (cost >= 0)
 );
 
 CREATE TABLE TagQuestion (
@@ -181,7 +180,7 @@ CREATE TABLE Report (
   CONSTRAINT chk_report_isSolved CHECK (isSolved IN (0, 1)),
   CONSTRAINT fk_report_user 
 	  FOREIGN KEY (userId) REFERENCES User (id) 
-	  ON DELETE RESTRICT 
+	  ON DELETE CASCADE 
 	  ON UPDATE RESTRICT
 );
 
@@ -193,11 +192,11 @@ CREATE TABLE ItemUser (
   CONSTRAINT pk_itemUser PRIMARY KEY (userId, itemId),
   CONSTRAINT fk_itemUser_user 
 	  FOREIGN KEY (userId) REFERENCES User (id) 
-	  ON DELETE RESTRICT 
+	  ON DELETE CASCADE
 	  ON UPDATE RESTRICT,
   CONSTRAINT fk_itemUser_item 
 	  FOREIGN KEY (itemId) REFERENCES Item (id) 
-	  ON DELETE RESTRICT 
+	  ON DELETE CASCADE
 	  ON UPDATE RESTRICT,
   CONSTRAINT chk_ItemUser_isPlaced CHECK (isPlaced IN (0, 1))
 );
@@ -211,11 +210,9 @@ CREATE TABLE PurchaseHistory (
 
   CONSTRAINT pk_purchaseHistory PRIMARY KEY (id),
   CONSTRAINT fk_purchaseHistory_user 
-	  FOREIGN KEY (userId) REFERENCES User (id) 
-	  ON DELETE RESTRICT 
+	  FOREIGN KEY (userId) REFERENCES User (id)  
 	  ON UPDATE RESTRICT,
   CONSTRAINT fk_purchaseHistory_item 
 	  FOREIGN KEY (itemId) REFERENCES Item (id) 
-	  ON DELETE RESTRICT 
 	  ON UPDATE RESTRICT
 );
