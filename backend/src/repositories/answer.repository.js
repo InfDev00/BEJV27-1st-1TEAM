@@ -3,7 +3,8 @@ const pool = require("../config/db");
 exports.findAllByQuestionId = async (page, size, questionId) => {
     const sql = "SELECT * FROM Answer WHERE questionId = ? ORDER BY isAccepted DESC, createdAt LIMIT ? OFFSET ?";
     const [rows] = await pool.query(sql, [questionId, size, (page - 1) * size]);
-    return rows;
+    const [[{ count }]] = await pool.query("SELECT COUNT(*) AS count FROM Answer WHERE questionId = ?", [questionId]);
+    return { rows, count };
 }
 
 exports.findAllByUserId = async (page, size, userId) => {

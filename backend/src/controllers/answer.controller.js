@@ -1,40 +1,54 @@
 const answerService = require("../services/answer.service");
+const userService = require("../services/user.service");
 
-const getList = async (req, res) => {
-    const { page, size, questionId } = req.body;
+const getAnswers = async (req, res) => {
+    const { questionId } = req.params;
+    const page = Math.max(Number(req.query.page) || 1, 1);
+    const size = Math.min(Math.max(Number(req.query.size) || 10, 1), 100);
 
     const answers = await answerService.getAnswers(page, size, questionId);
     res.json(answers);
 }
 
 const createAnswer = async (req, res) => {
-    const { userId, questionId, content } = req.body;
+    const { questionId } = req.params;
+    const userId = req.user.id;
+    const { content } = req.body;
 
     const answer = await answerService.createAnswer(userId, questionId, content);
     res.json(answer);
 }
 
 const updateAnswer = async (req, res) => {
-    const { id, content } = req.body;
+    const { answerId } = req.params;
+    const { content } = req.body;
 
     // 답변 수정 개수 반환
-    const updated = await answerService.updateAnswer(id, content);
+    const updated = await answerService.updateAnswer(answerId, content);
     res.json({ message: "답변 수정 성공", result: updated });
 }
 
 const acceptAnswer = async (req, res) => {
-    const { id } = req.body;
+    const { answerId } = req.params;
 
-    const updated = await answerService.acceptAnswer(id);
+    const updated = await answerService.acceptAnswer(answerId);
+
+    const answer = await answerService.getAnswerById(answerId);
+
+    // 임의의 값. 추후 수정 예정
+    await Promise.all([
+        userService.updateUserExp(answer.userId, 10),
+        userService.updateUserMoney(answer.userId, 10)
+    ]);
+
     res.json({ message: "답변 채택 성공", result: updated });
 }
 
 const deleteAnswer = async (req, res) => {
-    const { id } = req.body;
-
+    const { answerId } = req.params;
     // 답변 삭제 개수 반환
-    const deleted = await answerService.deleteAnswer(id);
+    const deleted = await answerService.deleteAnswer(answerId);
     res.json({ message: "답변 삭제 성공", result: deleted });
 }
 
-module.exports = { getList, createAnswer, updateAnswer, acceptAnswer, deleteAnswer }
+module.exports = { getAnswers, createAnswer, updateAnswer, acceptAnswer, deleteAnswer }

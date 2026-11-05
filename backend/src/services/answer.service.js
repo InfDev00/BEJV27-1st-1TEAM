@@ -21,10 +21,16 @@ exports.getAnswers = async (page, size, questionId) => {
     };
 }
 
+exports.getAnswerById = async (id) => {
+    const result = await answerRepo.findById(id);
+    return new Answer(result);
+}
+
 exports.createAnswer = async (userId, questionId, content) => {
     const result = await answerRepo.create({ userId, questionId, content });
 
-    return new Answer(result);
+    const json = await answerRepo.findById(result.insertId);
+    return new Answer(json);
 }
 
 exports.updateAnswer = async (id, content) => {

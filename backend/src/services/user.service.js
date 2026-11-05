@@ -10,3 +10,11 @@ exports.findById = async (id) => {
     const user = await userRepo.findById(id);
     return user ? new User(user) : null;
 }
+
+exports.updateUserExp = async (id, amount) => {
+    await userRepo.update(id, { exp: amount });
+}
+
+exports.updateUserMoney = async (id, amount) => {
+    await userRepo.update(id, { money: amount });
+}
