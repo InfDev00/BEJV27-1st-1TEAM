@@ -1,5 +1,6 @@
 const pool = require("../config/db");
 
+// 관리자에서만 호출되므로 state에 따른 처리 미포함
 exports.findAll = async () => {
     const sql = "SELECT * FROM User ORDER BY id";
     const [rows] = await pool.query(sql);
@@ -37,7 +38,7 @@ exports.update = async (id, user) => {
     const cols = UPDATABLE.filter((col) => user[col] !== undefined);
     if (cols.length === 0) return 0;
 
-    let sql = `UPDATE User SET ${cols.map((col) => `${col} = ?`).join(", ")} WHERE id = ?`;
+    const sql = `UPDATE User SET ${cols.map((col) => `${col} = ?`).join(", ")} WHERE id = ?`;
     const params = [...cols.map((col) => user[col]), id];
 
     const [result] = await pool.query(sql, params);
