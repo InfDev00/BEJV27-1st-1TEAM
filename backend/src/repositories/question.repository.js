@@ -12,7 +12,7 @@ exports.findAll = async () => {
 exports.findAllPublished = async () => {
     const sql = `
         SELECT *
-        FROM Question
+        FROM Questio
         WHERE isDrafted = 0 
             AND isBlocked = 0
     `;
@@ -138,4 +138,3 @@ exports.deleteById = async (id) => {
     const [result] = await pool.query(sql, [id]);
     return result.affectedRows;
 }
-
