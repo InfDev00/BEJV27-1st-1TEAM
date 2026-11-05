@@ -3,7 +3,7 @@ const jwt = require("jsonwebtoken");
 
 const userRepo = require("../repositories/user.repository");
 const User = require("../model/user.model");
-const USER_STATE = require("../constants/userState");
+const USER_STATE = require("../constants/userState.js");
 
 function ConflictError(msg) {
   const error = new Error(msg);
