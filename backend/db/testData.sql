@@ -12,6 +12,7 @@ VALUES
 (
     1,
     'admin@bugym.example',
+    -- 비밀번호 평문 : 6481e8712681a8f5be11d9fc
     '$2b$10$wWmfBtIyiizN/l22Q4kZKeogejFTgGqSkSK8APK/ICGkolUpE7vkW',
     'buGym관리자',
     'ADMIN',
@@ -20,6 +21,7 @@ VALUES
 (
     2,
     'user@bugym.example',
+    -- 비밀번호 평문 : 85cd13e95b422841fe2217e2
     '$2b$10$OzyqLS7Ez9fp.Fivc0qm/eBRfZPGzh9ns6WHI5iMe3qMxXc6c6W5a',
     'buGym테스터',
     'USER',
@@ -148,3 +150,15 @@ VALUES
     '이번 주에 헬스장에 처음 방문합니다. 기구 위치나 이용 규칙 등 미리 확인하면 좋은 것들이 궁금합니다.',
     0
 );
+
+-- 18번·19번 질문 차단
+UPDATE Question
+SET isBlocked = 1,
+    isDrafted = 0
+WHERE id IN (18, 19);
+
+-- 20번 질문 임시 저장
+UPDATE Question
+SET isBlocked = 0,
+    isDrafted = 1
+WHERE id = 20;
