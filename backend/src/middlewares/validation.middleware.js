@@ -13,6 +13,9 @@ const validateRegister = (req, res, next) => {
     if (isBlank(nickname)) {
         return setInvalidInput(res, "이름을 입력해 주세요");
     }
+    if (nickname.trim().length < 2) {
+        return setInvalidInput(res, "이름은 2글자 이상 입력해 주세요");
+    }
     if (isBlank(password)) {
         return setInvalidInput(res, "비밀번호를 입력해 주세요");
     }

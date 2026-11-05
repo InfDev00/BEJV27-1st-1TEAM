@@ -1,34 +1,54 @@
-require("dotenv").config();
-
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 
 const User = require("../repositories/user.repository");
 
+function ConflictError(msg) {
+    const error = new Error(msg);
+    error.status = 409;
+    return error;
+}
+
 exports.register = async (email, password, nickname) => {
-    const [user1, user2] = await Promise.all([
+    const [byEmail, byNickname] = await Promise.all([
         User.findByEmail(email), User.findByNickname(nickname)]);
 
-    if (user1 || user2) {
-        const error = new Error("이미 존재하는 사용자입니다.");
-        error.status = 409;
-        throw error;
+    // 이메일이 존재하고 해당 이메일이 탈퇴 상태가 아닌 경우
+    if (byEmail && byEmail.state !== "WITHDRAWN") {
+        throw ConflictError("이미 존재하는 사용자입니다");
+    }
+    // 닉네임이 존재하고 해당 닉네임의 이메일이 존재하지 않거나 탈퇴 계정과 동일한 계정이 아닌 경우
+    if (byNickname && byNickname.id !== byEmail?.id) {
+        throw ConflictError("이미 존재하는 사용자입니다.");
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
-    const user = await User.create({
+    if (byEmail) {
+        const result = await User.update(byEmail.id, {
+            password: hashedPassword,
+            nickname: nickname,
+            state: "ACTIVE",
+            role: "USER"
+        });
+        if (result !== 1) {
+            throw ConflictError("이미 존재하는 사용자입니다.");
+        }
+        return { id: byEmail.id };
+    }
+
+    const result = await User.create({
         email: email,
         password: hashedPassword,
         nickname: nickname,
         role: "USER"
     });
 
-    return user;
+    return { id: result.insertId };
 }
 
 exports.login = async (email, password) => {
     const user = await User.findByEmail(email);
-    if (!user) {
+    if (!user || user.state !== "ACTIVE") {
         const error = new Error("존재하지 않는 사용자입니다.");
         error.status = 401;
         throw error;
@@ -60,4 +80,11 @@ exports.login = async (email, password) => {
             draftId: user.draftQuestionId
         }
     }
+}
+
+exports.unregister = async (id) => {
+    const user = await User.findById(id);
+
+    if (!user || user.state !== "ACTIVE") throw ConflictError("활성화 되지 않은 사용자입니다.");
+    await User.update(id, { state: "WITHDRAWN" });
 }
