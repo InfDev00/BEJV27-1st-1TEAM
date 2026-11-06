@@ -4,7 +4,7 @@ import Button from '../components/common/Button'
 import Input from '../components/common/Input'
 import styles from './SignupPage.module.css'
 import { validateEmail, validatePassword, validateNickname } from '../utils/validators'
-import { checkEmail } from '../api/userApi'
+import { checkEmail, checkNickname } from '../api/userApi'
 import { getErrorMessage, getErrorStatus } from '../api/client'
 import { useToast } from '../contexts/useToast'
 
@@ -12,8 +12,8 @@ export default function SignupPage() {
 
     const [form, setForm] = useState({ email: '', password: '', nickname: '', agree: false })
     const [emailCheck, setEmailCheck] = useState('idle')        // 서버 응답
-    /*
     const [nicknameCheck, setNicknameCheck] = useState('idle')  // 서버 응답
+    /*
     const [submitting, setSubmitting] = useState(false)         // 요청 중
     */
     const { showToast } = useToast()
@@ -37,6 +37,9 @@ export default function SignupPage() {
         if (name === 'email') {
             setEmailCheck('idle')
         }
+        if (name === 'nickname') {
+            setNicknameCheck('idle')
+        }
     }
 
     const handleCheckEmail = async () => {
@@ -48,8 +51,22 @@ export default function SignupPage() {
             if (getErrorStatus(err) === 409) {
                 setEmailCheck('taken')
             } else {
-                showToast(getErrorMessage(err))
+                showToast(getErrorMessage(err), 'error')
                 setEmailCheck('idle')
+            }
+        }
+    }
+    const handleCheckNickname = async () => {
+        setNicknameCheck('checking')
+        try {
+            await checkNickname(form.nickname);
+            setNicknameCheck('ok')
+        } catch (err) {
+            if (getErrorStatus(err) === 409) {
+                setNicknameCheck('taken')
+            } else {
+                showToast(getErrorMessage(err), 'error')
+                setNicknameCheck('idle')
             }
         }
     }
@@ -98,9 +115,17 @@ export default function SignupPage() {
                 type="text"
                 value={form.nickname}
                 onChange={handleChange}
-                action={<Button variant="lime">중복확인</Button>}
+                action={<Button
+                    variant="lime"
+                    onClick={handleCheckNickname}
+                    disabled={validateNickname(form.nickname) !== '' || nicknameCheck === 'checking'}
+                >
+                    {nicknameCheck === 'checking' ? '확인 중...' : '중복확인'}
+                </Button>
+                }
+                success={nicknameCheck === 'ok' ? '사용 가능한 닉네임입니다' : ''}
+                error={errors.nickname || (nicknameCheck === 'taken' ? '사용 중인 닉네임입니다' : '')}
                 onBlur={handleBlur}
-                error={errors.nickname}
                 hint="2~30자 · 한글·영문·숫자만 입력"
             />
 
