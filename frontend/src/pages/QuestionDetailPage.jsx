@@ -1,0 +1,498 @@
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import Button from '../components/common/Button'
+import Card from '../components/common/Card'
+import Badge from '../components/common/Badge'
+import Input from '../components/common/Input'
+import BugAvatar from '../components/common/BugAvatar'
+import Modal from '../components/common/Modal'
+import ConfirmDialog from '../components/common/ConfirmDialog'
+import { EmptyState, ErrorState, LoadingSkeleton } from '../components/common/StatusView'
+import styles from './QuestionDetailPage.module.css'
+import { acceptAnswer, createAnswer, deleteAnswer, deleteQuestion, getQuestion, toggleLike, toggleMvp } from '../api/questionApi'
+import { createReport } from '../api/reportApi'
+import { REPORT_REASONS } from '../constants'
+import { useAuth } from '../contexts/useAuth'
+import { useToast } from '../contexts/useToast'
+import { formatDate, formatDateTime } from '../utils/formatDate'
+
+// ── 질문 상세 (와이어프레임 08) ──
+// 주소의 질문 번호(/questions/:questionId)로 질문 한 건을 불러와서 보여줌
+//   USE_MOCK = true  → 가짜 서버(mockServer)에서 받아옴
+//   USE_MOCK = false → 진짜 백엔드 API 에서 받아옴 (이 파일은 그대로, api/questionApi.js 만 사용)
+// 해결됨 / 미해결 : 채택된 답변이 있으면 해결됨 (목록과 같은 규칙)
+// 조회수 : 백엔드가 상세 조회 요청을 받을 때 올려서 내려줌 → 여기서는 받은 값을 보여주기만 함
+
+export default function QuestionDetailPage() {
+  const { questionId } = useParams()
+  const navigate = useNavigate()
+  const { user, isAdmin } = useAuth()
+  const { showToast } = useToast()
+
+  // 불러온 결과 : id 가 현재 주소의 질문 번호와 다르면 "불러오는 중"
+  const [state, setState] = useState({ id: null, question: null, error: null })
+  const [reloadCount, setReloadCount] = useState(0)
+  const [answer, setAnswer] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  // 신고 대상 : null(닫힘) 또는 { type: 'question' | 'answer', id }
+  const [reportTarget, setReportTarget] = useState(null)
+  const [reporting, setReporting] = useState(false)
+  const [showDelete, setShowDelete] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [answerDeleteTarget, setAnswerDeleteTarget] = useState(null) // 삭제 확인 중인 답변 번호
+  const [reportReason, setReportReason] = useState(REPORT_REASONS[0])
+  const [notice, setNotice] = useState('')
+  // 열려 있는 ... 메뉴 (질문: 'question', 답변: 'answer-답변id', 없으면 null) — 한 번에 하나만 열림
+  const [openMenu, setOpenMenu] = useState(null)
+
+  useEffect(() => {
+    let ignore = false // 다른 질문으로 이동했을 때 이전 요청 결과가 덮어쓰지 않게
+    getQuestion(questionId)
+      .then((question) => {
+        if (!ignore) setState({ id: questionId, question, error: null })
+      })
+      .catch((error) => {
+        if (!ignore) setState({ id: questionId, question: null, error })
+      })
+    return () => {
+      ignore = true
+    }
+  }, [questionId, reloadCount])
+
+  // 바깥 클릭 · Esc 로 ... 메뉴 닫기
+  useEffect(() => {
+    if (openMenu === null) return undefined
+    const handleMouseDown = (e) => {
+      if (!e.target.closest(`[data-menu-id="${openMenu}"]`)) setOpenMenu(null)
+    }
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setOpenMenu(null)
+    }
+    document.addEventListener('mousedown', handleMouseDown)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', handleMouseDown)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [openMenu])
+
+  const refresh = () => setReloadCount((n) => n + 1)
+  const loading = state.id !== questionId
+  const question = state.question
+  const answers = question?.answers ?? []
+  const hasAcceptedAnswer = answers.some((item) => item.accepted)
+
+  // 수정 · 삭제 가능한 사람 : 작성자 본인 또는 관리자
+  // (화면 표시용 — 실제 수정·삭제 권한 검사는 백엔드에서 반드시 해야 함)
+  const isMine = (authorId) => user !== null && user.id === authorId
+  const canManage = (authorId) => isAdmin || isMine(authorId)
+  const canManageQuestion = canManage(question?.authorId)
+
+  const showError = (error, fallback) =>
+    showToast(error.response?.data?.message || fallback, 'error')
+
+  // 수정 · 삭제 시도 : 작성자 본인이 아니면 알림만 띄우고 실행하지 않음
+  // (화면에서 막는 것이므로 실제 권한 검사는 백엔드에서 반드시 해야 함)
+  const handleQuestionEdit = () => {
+    if (!canManageQuestion) return showToast('작성자 본인이 아니라면 수정할 수 없습니다.', 'error')
+    setNotice('수정 화면은 질문 작성 페이지에서 연결해 주세요.')
+  }
+
+  const handleQuestionDelete = () => {
+    if (!canManageQuestion) return showToast('작성자 본인이 아니라면 삭제할 수 없습니다.', 'error')
+    setShowDelete(true)
+  }
+
+  // 답변 : 작성자 본인 또는 관리자만 가능, 단 채택된 답변은 수정 · 삭제 불가
+  const getAnswerBlockMessage = (item, action) => {
+    if (!canManage(item.authorId)) return `작성자 본인이 아니라면 ${action}할 수 없습니다.`
+    if (item.accepted) return `채택된 답변은 ${action}할 수 없습니다.`
+    return ''
+  }
+
+  const handleAnswerEdit = (item) => {
+    const blocked = getAnswerBlockMessage(item, '수정')
+    if (blocked) return showToast(blocked, 'error')
+    setNotice('수정 기능은 답변 API 연결 후 사용할 수 있습니다.')
+  }
+
+  const handleAnswerDelete = (item) => {
+    const blocked = getAnswerBlockMessage(item, '삭제')
+    if (blocked) return showToast(blocked, 'error')
+    setAnswerDeleteTarget(item.answerId) // 확인 창을 띄움
+  }
+
+  // 질문 삭제 확정 : 서버에서 지우고 질문 목록으로 이동
+  const confirmDeleteQuestion = async () => {
+    if (deleting) return
+    setDeleting(true)
+    try {
+      await deleteQuestion(question.questionId)
+      showToast('질문을 삭제했어요')
+      navigate('/questions', { replace: true })
+    } catch (error) {
+      setShowDelete(false)
+      showError(error, '질문 삭제에 실패했어요')
+    } finally {
+      setDeleting(false)
+    }
+  }
+
+  // 답변 삭제 확정 : 서버에서 지우고 답변 목록을 다시 불러옴
+  const confirmDeleteAnswer = async () => {
+    if (deleting || answerDeleteTarget === null) return
+    setDeleting(true)
+    try {
+      await deleteAnswer(answerDeleteTarget)
+      setAnswerDeleteTarget(null)
+      showToast('답변을 삭제했어요')
+      refresh()
+    } catch (error) {
+      setAnswerDeleteTarget(null)
+      showError(error, '답변 삭제에 실패했어요')
+    } finally {
+      setDeleting(false)
+    }
+  }
+
+  // 신고 : 접수하면 관리자 페이지 '신고 관리'에 쌓임 (신고 대상의 작성자 · 제목은 서버가 찾아서 저장)
+  const openReport = (type, id) => {
+    setReportReason(REPORT_REASONS[0])
+    setReportTarget({ type, id })
+  }
+
+  const handleSubmitReport = async () => {
+    if (!reportTarget || reporting) return
+    setReporting(true)
+    try {
+      await createReport({ targetType: reportTarget.type, targetId: reportTarget.id, reason: reportReason })
+      setReportTarget(null)
+      setNotice('신고가 접수되었습니다. 관리자가 확인 후 처리합니다.')
+    } catch (error) {
+      showError(error, '신고 접수에 실패했어요')
+    } finally {
+      setReporting(false)
+    }
+  }
+
+  // 좋아요 : 서버가 돌려준 값(liked, likeCount)으로 화면을 바꿈
+  const handleToggleLike = async () => {
+    try {
+      const result = await toggleLike(question.questionId, { liked: question.liked, likeCount: question.likeCount })
+      setState((prev) => ({ ...prev, question: { ...prev.question, ...result } }))
+    } catch (error) {
+      showError(error, '좋아요 처리에 실패했어요')
+    }
+  }
+
+  const handleToggleMvp = async () => {
+    try {
+      const result = await toggleMvp(question.questionId, question.mvp)
+      setState((prev) => ({ ...prev, question: { ...prev.question, mvp: result.mvp } }))
+      setNotice(result.mvp ? 'MVP로 선정되었습니다.' : 'MVP 선정이 취소되었습니다.')
+    } catch (error) {
+      showError(error, 'MVP 처리에 실패했어요')
+    }
+  }
+
+  const handleSubmitAnswer = async (e) => {
+    e.preventDefault()
+    const content = answer.trim()
+    if (!content || submitting) return
+    setSubmitting(true)
+    try {
+      await createAnswer(question.questionId, content)
+      setAnswer('')
+      setNotice('답변이 등록되었습니다.')
+      refresh()
+    } catch (error) {
+      showError(error, '답변 등록에 실패했어요')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const handleAcceptAnswer = async (answerId) => {
+    // 한 번 채택된 답변이 있으면 다른 답변으로 변경하거나 채택을 취소할 수 없습니다.
+    if (hasAcceptedAnswer) return
+    // 채택은 질문 작성자 본인 또는 관리자만 가능 (화면에서 막는 것 — 실제 권한 검사는 백엔드에서 반드시 해야 함)
+    if (!canManage(question.authorId)) {
+      return showToast('질문 작성자 본인만 답변을 채택할 수 있습니다.', 'error')
+    }
+    try {
+      await acceptAnswer(question.questionId, answerId)
+      setNotice('답변을 채택했습니다. 채택된 답변은 목록 최상단에 표시됩니다.')
+      refresh() // 서버 기준으로 다시 불러와서 해결됨 상태까지 함께 갱신
+    } catch (error) {
+      showError(error, '답변 채택에 실패했어요')
+    }
+  }
+
+  // ... 버튼 + 펼쳐지는 메뉴 (items : [{ label, onClick, danger }])
+  const renderMoreMenu = (menuId, label, items) => {
+    const open = openMenu === menuId
+    return (
+      <div className={styles.moreWrap} data-menu-id={menuId}>
+        <button
+          type="button"
+          className={`${styles.moreTrigger} ${open ? styles.moreTriggerOpen : ''}`}
+          onClick={() => setOpenMenu(open ? null : menuId)}
+          aria-label={label}
+          aria-haspopup="menu"
+          aria-expanded={open}
+        >
+          <span aria-hidden="true">⋯</span>
+        </button>
+        {open && (
+          <ul className={styles.moreMenu} role="menu">
+            {items.map((item) => (
+              <li key={item.label} role="none">
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={`${styles.moreItem} ${item.danger ? styles.moreItemDanger : ''}`}
+                  onClick={() => {
+                    setOpenMenu(null)
+                    item.onClick()
+                  }}
+                >
+                  {item.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    )
+  }
+
+  // ── 불러오는 중 · 없는 질문 · 에러 ──
+  if (loading) {
+    return (
+      <main className={styles.page}>
+        <LoadingSkeleton count={3} />
+      </main>
+    )
+  }
+
+  if (!question) {
+    const notFound = state.error?.response?.status === 404
+    return (
+      <main className={styles.page}>
+        <Link to="/questions" className={styles.breadcrumb}>
+          <span>←</span> 질문 목록
+        </Link>
+        {notFound ? (
+          <EmptyState title="존재하지 않는 질문이에요" description="삭제되었거나 잘못된 주소일 수 있어요">
+            <Button onClick={() => navigate('/questions')}>질문 목록으로</Button>
+          </EmptyState>
+        ) : (
+          <ErrorState message="질문을 불러오지 못했어요" onRetry={refresh} />
+        )}
+      </main>
+    )
+  }
+
+  // 채택된 답변은 항상 답변 목록의 가장 위에 표시합니다.
+  const sortedAnswers = [...answers].sort(
+    (a, b) => Number(b.accepted) - Number(a.accepted)
+  )
+
+  return (
+    <main className={styles.page}>
+      <Link to="/questions" className={styles.breadcrumb}>
+        <span>←</span> 질문 목록
+      </Link>
+
+      <Card className={styles.questionCard}>
+        <div className={styles.questionMeta}>
+          <div className={styles.badges}>
+            {hasAcceptedAnswer
+              ? <Badge variant="solved">해결됨</Badge>
+              : <Badge variant="unsolved">미해결</Badge>}
+            {question.mvp && <Badge variant="mvp">MVP</Badge>}
+            <span className={styles.categoryText}>[{question.category}]</span>
+          </div>
+          <span className={styles.viewInfo}>
+            조회 {question.viewCount} · {formatDateTime(question.createdAt)}
+          </span>
+        </div>
+
+        <h1 className={styles.questionTitle}>{question.title}</h1>
+
+        <div className={styles.author}>
+          <BugAvatar level={question.level} size={34} />
+          <div className={styles.authorInfo}>
+            <strong>{question.nickname}</strong>
+            <span>Lv.{question.level}</span>
+          </div>
+          <div className={styles.authorActions}>
+            {renderMoreMenu('question', '질문 더보기', [
+              { label: '수정', onClick: handleQuestionEdit },
+              { label: '삭제', onClick: handleQuestionDelete, danger: true },
+              { label: '신고', onClick: () => openReport('question', question.questionId) },
+            ])}
+          </div>
+        </div>
+
+        {(question.bodyParts?.length > 0 || question.exercises?.length > 0) && (
+          <div className={styles.infoPanel}>
+            {question.bodyParts?.length > 0 && (
+              <div className={styles.infoRow}>
+                <span className={styles.infoLabel}>부위</span>
+                <div className={styles.chips}>
+                  {question.bodyParts.map((part) => (
+                    <span key={part} className={styles.outlineChip}>{part}</span>
+                  ))}
+                </div>
+              </div>
+            )}
+            {question.exercises?.length > 0 && (
+              <div className={styles.infoRow}>
+                <span className={styles.infoLabel}>운동기구</span>
+                <div className={styles.chips}>
+                  {question.exercises.map((exercise) => (
+                    <span key={exercise} className={styles.outlineChip}>{exercise}</span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        <p className={styles.questionBody}>{question.content}</p>
+
+        <div className={styles.questionFooter}>
+          <button
+            type="button"
+            className={`${styles.likeButton} ${question.liked ? styles.liked : ''}`}
+            onClick={handleToggleLike}
+            aria-pressed={question.liked}
+            aria-label={question.liked ? '좋아요 취소' : '좋아요'}
+          >
+            <span aria-hidden="true">{question.liked ? '♥' : '♡'}</span>
+            좋아요 · {question.likeCount}
+          </button>
+          {isAdmin && (
+            <Button
+              variant={question.mvp ? 'secondary' : 'lime'}
+              size="sm"
+              onClick={handleToggleMvp}
+              aria-pressed={question.mvp}
+            >
+              {question.mvp ? 'MVP 선정 취소' : 'MVP 선정 (관리자)'}
+            </Button>
+          )}
+        </div>
+      </Card>
+
+      <section className={styles.answersSection}>
+        <div className={styles.answerHeading}>
+          <h2>답변 <span>{answers.length}개</span></h2>
+          {hasAcceptedAnswer && <Badge variant="adopted">채택된 답변 있음</Badge>}
+        </div>
+
+        <div className={styles.answerList}>
+          {sortedAnswers.map((item) => (
+            <Card key={item.answerId} className={`${styles.answerCard} ${item.accepted ? styles.acceptedCard : ''}`}>
+              <div className={styles.answerTop}>
+                <div className={styles.author}>
+                  <BugAvatar level={item.level} size={34} />
+                  <div className={styles.authorInfo}>
+                    <strong>{item.nickname}</strong>
+                    <span>Lv.{item.level}</span>
+                  </div>
+                </div>
+                <div className={styles.answerTopRight}>
+                  {item.accepted && (
+                    <div className={styles.acceptedMeta}>
+                      <Badge variant="adopted">✓ 채택된 답변</Badge>
+                      <span className={styles.answerDate}>{formatDate(item.createdAt)}</span>
+                    </div>
+                  )}
+                  {renderMoreMenu(`answer-${item.answerId}`, '답변 더보기', [
+                    { label: '수정', onClick: () => handleAnswerEdit(item) },
+                    { label: '삭제', onClick: () => handleAnswerDelete(item), danger: true },
+                    { label: '신고', onClick: () => openReport('answer', item.answerId) },
+                  ])}
+                </div>
+              </div>
+
+              <p className={styles.answerBody}>{item.content}</p>
+
+              {!hasAcceptedAnswer && (
+                <div className={styles.answerActions}>
+                  <Button variant="lime" size="sm" onClick={() => handleAcceptAnswer(item.answerId)}>
+                    답변 채택
+                  </Button>
+                </div>
+              )}
+            </Card>
+          ))}
+        </div>
+      </section>
+
+      <Card title="답변 작성" className={styles.writeCard}>
+        <form onSubmit={handleSubmitAnswer} className={styles.answerForm}>
+          <Input
+            multiline
+            aria-label="답변 내용"
+            placeholder="질문에 대한 답변을 작성해 주세요"
+            value={answer}
+            onChange={(e) => setAnswer(e.target.value)}
+            maxLength={1000}
+            showCount
+          />
+          <div className={styles.formActions}>
+            <Button type="submit" disabled={!answer.trim() || submitting}>답변 등록</Button>
+          </div>
+        </form>
+      </Card>
+
+      {notice && <p className={styles.notice} role="status">{notice}</p>}
+
+      <Modal
+        open={reportTarget !== null}
+        onClose={() => setReportTarget(null)}
+        title={reportTarget?.type === 'answer' ? '답변 신고' : '질문 신고'}
+        footer={
+          <>
+            <Button variant="secondary" size="sm" onClick={() => setReportTarget(null)}>취소</Button>
+            <Button size="sm" onClick={handleSubmitReport} disabled={reporting}>
+              {reporting ? '접수 중...' : '신고 접수'}
+            </Button>
+          </>
+        }
+      >
+        <label className={styles.modalLabel}>신고 사유</label>
+        <select className={styles.select} value={reportReason} onChange={(e) => setReportReason(e.target.value)}>
+          {REPORT_REASONS.map((reason) => (
+            <option key={reason}>{reason}</option>
+          ))}
+        </select>
+      </Modal>
+
+      <ConfirmDialog
+        open={showDelete}
+        title="질문을 삭제할까요?"
+        message="삭제하면 질문과 답변을 다시 확인할 수 없습니다."
+        confirmText="삭제"
+        danger
+        loading={deleting}
+        onClose={() => setShowDelete(false)}
+        onConfirm={confirmDeleteQuestion}
+      />
+
+      <ConfirmDialog
+        open={answerDeleteTarget !== null}
+        title="답변을 삭제할까요?"
+        message="삭제하면 답변을 다시 확인할 수 없습니다."
+        confirmText="삭제"
+        danger
+        loading={deleting}
+        onClose={() => setAnswerDeleteTarget(null)}
+        onConfirm={confirmDeleteAnswer}
+      />
+    </main>
+  )
+}
