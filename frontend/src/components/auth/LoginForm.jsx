@@ -32,7 +32,7 @@ export default function LoginForm({ onSuccess }) {
         setLoading(true)
         setError('')
         try {
-            // loginAPi -> token: string, user: { id: number, nickname: string, role: number}
+            // loginAPi -> token: string, user: { id: number, nickname: string, role: 'USER' | 'ADMIN'}
             const { token, user } = await loginApi(form) // api에서 token, user 받아와서
             login(token, user) // Provider 함수 호출
             onSuccess()
