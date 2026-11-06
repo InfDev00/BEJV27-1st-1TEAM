@@ -2,8 +2,11 @@ const express = require("express");
 
 const questionController = require("../controllers/question.controller");
 const { validateQuestion } = require("../middlewares/validation.middleware");
+const answerRouter = require("./answer.route");
 
 const router = express.Router();
+
+router.use("/:questionId/answers", answerRouter);
 
 router.get("/", questionController.getAllQuestions);
 router.get("/published", questionController.getAllPublishedQuestions);
