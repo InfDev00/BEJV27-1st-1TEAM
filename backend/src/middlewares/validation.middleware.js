@@ -40,4 +40,44 @@ const validateLogin = (req, res, next) => {
     next();
 }
 
-module.exports = { validateRegister, validateLogin };
+const validateQuestion = (req, res, next) => {
+    const { title, content} = req.body ?? {};  
+    
+    if (isBlank(title)) {
+        return setInvalidInput(res, "질문 제목을 입력해 주세요");
+    }
+
+    if (title.trim().length < 2) {
+        return setInvalidInput(res, "질문 제목은 2글자 이상 입력해 주세요");
+    }
+
+    if (isBlank(content)) {
+        return setInvalidInput(res, "질문 내용을 입력해 주세요");
+    }
+
+    next();
+}
+
+// const validateUpdateQuestion = (req, res, next) => {
+//     const { title, content} = req.body ?? {};
+
+//     if (title !== undefined && isBlank(title)) {
+//         return setInvalidInput(res, "질문 제목을 입력해 주세요");
+//     }
+
+//     if (title !== undefined && title.trim().length < 2) {
+//         return setInvalidInput(res, "질문 제목은 2글자 이상 입력해 주세요");
+//     }
+
+//     if (content !== undefined && isBlank(content)) {
+//         return setInvalidInput(res, "질문 내용을 입력해 주세요");
+//     }
+
+//     next();
+// }
+
+module.exports = { 
+    validateRegister, 
+    validateLogin,
+    validateQuestion
+};

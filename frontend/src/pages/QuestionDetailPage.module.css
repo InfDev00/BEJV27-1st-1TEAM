@@ -1,0 +1,454 @@
+.page {
+  width: min(100% - 32px, 560px);
+  margin: 0 auto;
+  padding: 24px 0 56px;
+  color: var(--color-text);
+}
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 12px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.breadcrumb span {
+  color: var(--color-lime);
+  font-size: 15px;
+}
+
+.questionCard {
+  padding: 18px 20px 14px;
+  margin-bottom: 14px;
+  border-radius: 9px;
+}
+
+.questionMeta,
+.badges,
+.author,
+.questionFooter,
+.answerHeading,
+.answerTop,
+.acceptedMeta,
+.answerActions,
+.answerTopRight,
+.formActions {
+  display: flex;
+  align-items: center;
+}
+
+.questionMeta {
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.badges {
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.badges :global(*) {
+  font-size: 10px;
+}
+
+.categoryText,
+.viewInfo,
+.answerDate {
+  color: var(--color-text-muted);
+  font-size: 10px;
+}
+
+.viewInfo {
+  white-space: nowrap;
+}
+
+.questionTitle {
+  margin: 11px 0 13px;
+  font-size: 18px;
+  line-height: 1.45;
+  letter-spacing: -0.45px;
+  font-weight: 800;
+}
+
+.author {
+  gap: 9px;
+  min-width: 0;
+}
+
+.authorInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.authorInfo strong {
+  color: var(--color-text);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.authorInfo span {
+  color: var(--color-text-muted);
+  font-size: 10px;
+}
+
+.authorActions {
+  display: flex;
+  gap: 0;
+  margin-left: auto;
+}
+
+.infoPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 12px;
+  padding: 9px 11px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface-2);
+}
+
+.infoRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.infoLabel {
+  width: 42px;
+  flex: 0 0 42px;
+  color: var(--color-text-muted);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.outlineChip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 19px;
+  padding: 1px 8px;
+  border: 1px solid var(--color-lime);
+  border-radius: 999px;
+  color: var(--color-lime);
+  font-size: 10px;
+  line-height: 1.2;
+}
+
+/* ... 더보기 메뉴 */
+.moreWrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.moreTrigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-text-sub);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.moreTrigger:hover,
+.moreTriggerOpen {
+  background: var(--color-surface-2);
+  color: var(--color-text);
+}
+
+.moreMenu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 20;
+  min-width: 84px;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 40%);
+}
+
+.moreItem {
+  display: block;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.moreItem:hover,
+.moreItem:focus-visible {
+  background: var(--color-surface-2);
+}
+
+.moreItemDanger {
+  color: var(--color-danger);
+}
+
+.questionBody {
+  margin: 0;
+  padding: 14px 0 10px;
+  color: var(--color-text-sub);
+  font-size: 12px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+}
+
+.questionFooter {
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 13px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border);
+}
+
+.likeButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-family: inherit;
+  background: transparent;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border: 1px solid var(--color-danger);
+  border-radius: 999px;
+  color: var(--color-danger);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.likeButton span {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.likeButton.liked {
+  background: color-mix(in srgb, var(--color-danger) 12%, transparent);
+}
+
+.likeButton:focus-visible {
+  outline: 2px solid var(--color-lime);
+  outline-offset: 2px;
+}
+
+.questionFooter button {
+  min-height: 27px;
+  height: 27px;
+  font-size: 10px;
+  padding: 0 10px;
+}
+
+.answersSection {
+  margin-top: 0;
+  padding: 0 7px;
+}
+
+.answerHeading {
+  justify-content: space-between;
+  margin: 0 0 9px;
+  min-height: 25px;
+}
+
+.answerHeading h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.answerHeading h2 span {
+  margin-left: 3px;
+  color: var(--color-text-sub);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.answerHeading :global(*) {
+  font-size: 9px;
+}
+
+.answerList {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.answerCard {
+  padding: 12px 13px;
+  border-radius: 9px;
+  background: var(--color-surface);
+}
+
+.acceptedCard {
+  border: 1px solid var(--color-lime) !important;
+  box-shadow: 0 0 0 1px rgb(209 249 63 / 9%);
+}
+
+.answerTop {
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.answerTopRight {
+  gap: 8px;
+}
+
+.acceptedMeta {
+  gap: 7px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.acceptedMeta :global(*) {
+  font-size: 9px;
+}
+
+.answerBody {
+  margin: 10px 0 12px;
+  color: var(--color-text-sub);
+  font-size: 11px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.answerActions {
+  justify-content: flex-end;
+}
+
+.answerActions button {
+  min-height: 25px;
+  height: 25px;
+  padding: 0 9px;
+  font-size: 10px;
+}
+
+.writeCard {
+  margin-top: 10px;
+  padding: 15px 13px 12px;
+  border-radius: 9px;
+}
+
+.writeCard :global(h2) {
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+
+.answerForm {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.answerForm textarea {
+  min-height: 82px;
+  padding: 10px 11px;
+  border-radius: 7px;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.answerForm textarea::placeholder {
+  font-size: 10px;
+}
+
+.answerForm :global(label) {
+  display: none;
+}
+
+.answerForm :global(.bottom) {
+  font-size: 10px;
+}
+
+.formActions {
+  justify-content: flex-end;
+}
+
+.formActions button {
+  min-height: 28px;
+  height: 28px;
+  padding: 0 11px;
+  font-size: 10px;
+}
+
+.notice {
+  margin: 10px 7px 0;
+  color: var(--color-lime);
+  font-size: 11px;
+}
+
+.modalLabel {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--color-text-sub);
+  font-size: 13px;
+}
+
+.select {
+  width: 100%;
+  padding: 12px;
+  background: var(--color-input);
+  color: var(--color-text);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+}
+
+@media (max-width: 520px) {
+  .page {
+    width: min(100% - 24px, 560px);
+    padding-top: 18px;
+  }
+
+  .questionCard {
+    padding: 15px 13px 12px;
+  }
+
+  .questionMeta {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .questionTitle {
+    font-size: 16px;
+  }
+
+  .viewInfo {
+    font-size: 9px;
+  }
+
+  .answerHeading {
+    padding: 0 2px;
+  }
+
+  .acceptedMeta {
+    align-items: flex-end;
+    flex-direction: column;
+    gap: 3px;
+  }
+}
