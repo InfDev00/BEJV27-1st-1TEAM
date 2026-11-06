@@ -59,7 +59,7 @@ const validateAnswerOwner = async (req, res, next) => {
 }
 
 const validateQuestionOwner = async (req, res, next) => {
-    const { questionId } = req.params;
+    const questionId = req.params.questionId ?? req.params.id;
     const userId = req.user.id;
 
     const question = await questionService.getQuestionById(questionId);

@@ -47,8 +47,10 @@ const getQuestionByTitle = async (req, res) => {
 
 
 const createQuestion = async (req, res) => {
-    const question = req.body;
-    const result = await questionService.createQuestion(question);
+    const { title, content, isDrafted, imgUrl } = req.body;
+    const userId = req.user.id;
+
+    const result = await questionService.createQuestion({ userId, title, content, isDrafted, imgUrl });
     res.status(201).json(
         {
             message: "질문 생성 성공",
