@@ -452,11 +452,10 @@ async getMvpList({ size = 5 } = {}) {
   },
 
   // 신고 접수 (로그인 필요) : 질문 또는 답변을 신고하면 관리자 '신고 관리'에 처리 중 상태로 쌓임
-  async createReport({ targetType, targetId, reason } = {}) {
+  async createReport({ targetType, targetId } = {}) {
     await wait(250)
     const user = requireLogin()
     if (targetType !== 'question' && targetType !== 'answer') throw mockError(400, '신고 대상을 확인해 주세요')
-    if (!String(reason ?? '').trim()) throw mockError(400, '신고 사유를 선택해 주세요')
 
     // 신고 대상(질문 / 답변)과 그 작성자를 서버가 직접 찾아서 저장 (화면에서 보낸 값은 믿지 않음)
     let question
@@ -486,7 +485,6 @@ async getMvpList({ size = 5 } = {}) {
       reporterNickname: user.nickname,
       reportedUserId: target.authorId,
       reportedNickname: target.nickname,
-      reason: String(reason).trim(),
       status: 'processing',
       createdAt: new Date().toISOString(),
     }
