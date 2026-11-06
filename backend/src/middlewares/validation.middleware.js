@@ -6,6 +6,7 @@ function setError(res, code, msg) {
 }
 
 const isBlank = (v) => !v || v.trim() === "";
+const isValidEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 
 const regexNickname = /^[가-힣a-zA-Z0-9]{2,30}$/;
 const regexPassword = /^[\x21-\x7E]{8,20}$/;
@@ -15,6 +16,9 @@ const validateRegister = (req, res, next) => {
 
     if (isBlank(email)) {
         return setError(res, 400, "이메일을 입력해 주세요");
+    }
+    if (!isValidEmail(email)) {
+        return setError(res, 400, "올바른 이메일 형식을 입력해 주세요");
     }
     if (isBlank(nickname)) {
         return setError(res, 400, "이름을 입력해 주세요");
@@ -36,6 +40,9 @@ const validateLogin = (req, res, next) => {
 
     if (isBlank(email)) {
         return setError(res, 400, "이메일을 입력해 주세요");
+    }
+    if (!isValidEmail(email)) {
+        return setError(res, 400, "올바른 이메일 형식을 입력해 주세요");
     }
     if (isBlank(password)) {
         return setError(res, 400, "비밀번호를 입력해 주세요");
