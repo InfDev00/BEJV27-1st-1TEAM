@@ -1,5 +1,6 @@
 const answerService = require("../services/answer.service");
 const questionService = require("../services/question.service");
+const userService = require("../services/user.service");
 const USER_ROLE = require("../constants/userRole");
 
 function setError(res, code, msg) {
@@ -125,6 +126,12 @@ const valdiateParams = (req, res, next) => {
     }
     next();
 }
+const validateUserExists = async (req, res, next) => {
+    const user = await userService.findById(req.params.userId);
+    if (!user) return setError(res, 404, "존재하지 않는 유저입니다.");
+    next();
+}
+
 // const validateUpdateQuestion = (req, res, next) => {
 //     const { title, content} = req.body ?? {};
 
@@ -151,5 +158,6 @@ module.exports = {
     validateQuestionOwner,
     validateQuestionAnswerMatch,
     validateAdmin,
-    valdiateParams
+    valdiateParams,
+    validateUserExists
 };
