@@ -34,9 +34,9 @@ function loadSaved() {
 }
 
 const users = [
-  { id: 1, email: 'test@bugym.com', password: 'test1234', nickname: '운동하는버그', role: 0, level: 3, exp: 180, nextExp: 300, point: 1230 },
-  { id: 2, email: 'admin@bugym.com', password: 'admin1234', nickname: '관리자', role: 1, level: 10, exp: 50, nextExp: 1000, point: 9999 },
-  { id: 3, email: 'blocked@bugym.com', password: 'test1234', nickname: '정지된벌레', role: 0, status: 1, level: 1, exp: 0, nextExp: 100, point: 0 },
+  { id: 1, email: 'test@bugym.com', password: 'test1234', nickname: '운동하는버그', role: 'USER', state: 'ACTIVE', level: 3, exp: 180, nextExp: 300, point: 1230 },
+  { id: 2, email: 'admin@bugym.com', password: 'admin1234', nickname: '관리자', role: 'ADMIN', state: 'ACTIVE', level: 10, exp: 50, nextExp: 1000, point: 9999 },
+  { id: 3, email: 'blocked@bugym.com', password: 'test1234', nickname: '정지된벌레', role: 'USER', state: 'BLOCKED', level: 1, exp: 0, nextExp: 100, point: 0 },
 ]
 
 // ── 질문 샘플 (제목 · 카테고리 · 운동 · 본문) ──
@@ -214,7 +214,7 @@ function requireLogin() {
 
 function requireAdmin() {
   const user = requireLogin()
-  if (user.role !== 1) throw mockError(403, '관리자만 접근할 수 있습니다')
+  if (user.role !== 'ADMIN') throw mockError(403, '관리자만 접근할 수 있습니다')
   return user
 }
 
@@ -224,7 +224,7 @@ export const mockServer = {
     await wait()
     const user = users.find((u) => u.email === email && u.password === password)
     if (!user) throw mockError(401, '이메일 또는 비밀번호를 확인하세요')
-    if (user.status === 1) throw mockError(403, '이용이 제한된 계정입니다')
+    if (user.state === 'BLOCKED') throw mockError(403, '이용이 제한된 계정입니다')
     const { password: _pw, ...safeUser } = user
     return { token: `mock-token-${user.id}`, user: safeUser }
   },
@@ -323,9 +323,9 @@ async getMvpList({ size = 5 } = {}) {
     await wait()
     if (users.some((u) => u.email === email)) throw mockError(409, '사용 중인 이메일입니다')
     if (users.some((u) => u.nickname === nickname)) throw mockError(409, '사용 중인 닉네임입니다')
-    const user = { id: users.length + 1, email, password, nickname, role: 0 }
+    const user = { id: users.length + 1, email, password, nickname, role: 'USER', state: 'ACTIVE', level: 1, exp: 0, nextExp: 100, point: 0 }
     users.push(user)
-    return { userId: user.id }
+    return { id: user.id }
   },
 
   async getQuestions({ page = 1, size = 10, sort = 'latest', status = 'all', keyword = '', category = '', mvp } = {}) {
@@ -385,7 +385,7 @@ async getMvpList({ size = 5 } = {}) {
     const user = requireLogin()
     const q = findQuestion(questionId)
     // 질문 작성자 본인 또는 관리자만 채택 가능
-    if (user.role !== 1 && q.authorId !== user.id) throw mockError(403, '질문 작성자 본인만 답변을 채택할 수 있습니다')
+    if (user.role !== 'ADMIN' && q.authorId !== user.id) throw mockError(403, '질문 작성자 본인만 답변을 채택할 수 있습니다')
     if (isSolved(q)) throw mockError(409, '이미 채택된 답변이 있습니다')
     const answer = q.answers.find((a) => a.answerId === Number(answerId))
     if (!answer) throw mockError(404, '존재하지 않는 답변입니다')
@@ -407,7 +407,7 @@ async getMvpList({ size = 5 } = {}) {
   async toggleMvp(questionId) {
     await wait(200)
     const user = requireLogin()
-    if (user.role !== 1) throw mockError(403, '관리자만 선정할 수 있습니다')
+    if (user.role !== 'ADMIN') throw mockError(403, '관리자만 선정할 수 있습니다')
     const q = findQuestion(questionId)
     q.mvp = !q.mvp
     persist()

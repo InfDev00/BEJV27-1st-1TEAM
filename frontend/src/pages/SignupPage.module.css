@@ -1,0 +1,53 @@
+.card {
+  width: 100%;
+  max-width: 520px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 40px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: var(--color-lime);
+}
+
+.title {
+  margin: 6px 0 0;
+  font-size: 26px;
+  font-weight: 900;
+}
+
+.agree {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--color-text-sub);
+  cursor: pointer; /* 글자 위에서도 손가락 커서 */
+}
+
+.agree input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-lime); /* 체크박스 체크 색 */
+  cursor: pointer;
+}
+
+.bottom {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.bottom a {
+  color: var(--color-lime);
+  font-weight: 700;
+  text-decoration: underline;
+}

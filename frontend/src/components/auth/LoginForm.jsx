@@ -16,7 +16,7 @@ export default function LoginForm({ onSuccess }) {
 
     const handleChange = (e) => {
         const { name, value } = e.target
-        setForm((prev) => ({ ...prev, [name]: value }))
+        setForm((prev) => ({ ...prev, [name]: value })) // ...prev : 기존 값은 다 복사해두고, 바뀐 칸만 덮어쓰기
         if (error) {
             setError('')
         }
@@ -32,7 +32,7 @@ export default function LoginForm({ onSuccess }) {
         setLoading(true)
         setError('')
         try {
-            // loginAPi -> token: string, user: { id: number, nickname: string, role: number}
+            // loginAPi -> token: string, user: { id: number, nickname: string, role: 'USER' | 'ADMIN'}
             const { token, user } = await loginApi(form) // api에서 token, user 받아와서
             login(token, user) // Provider 함수 호출
             onSuccess()

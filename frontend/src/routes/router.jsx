@@ -8,6 +8,7 @@ import LoginPage from '../pages/LoginPage'
 import PlaceholderPage from '../pages/PlaceholderPage'
 import NotFoundPage from '../pages/NotFoundPage'
 import DevComponentsPage from '../pages/DevComponentsPage'
+import SignupPage from '../pages/SignupPage'
 import MainPage from '../pages/MainPage'
 import MyPage from '../pages/MyPage'
 import QuestionDetailPage from '../pages/QuestionDetailPage'
@@ -85,7 +86,7 @@ const router = createBrowserRouter([
             element: <AuthLayout />,
             children: [
               { path: '/login', element: <LoginPage /> },
-              { path: '/signup', element: <PlaceholderPage eyebrow="JOIN buGym" title="회원가입" wbs="5.2" wireframe="02" /> },
+              { path: '/signup', element: <SignupPage /> },
             ],
           },
         ],
