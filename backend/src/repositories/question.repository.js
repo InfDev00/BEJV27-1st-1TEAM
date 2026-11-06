@@ -19,22 +19,25 @@ exports.findById = async (id) => {
     return rows[0] ?? null;
 }
 
-exports.findAllPublished = async (userId, page, pageSize, sort) => {
-    const id = Number(userId);
-    const limit = Number(pageSize);
-    const offset = (Number(page) - 1) * limit;
-    const sortBy = (sort === "latest" ? "createdAt DESC" : "createdAt");
+exports.findAllPublished = async (userId, limit, offset, sortOption) => {
+    const condition = ["isDrafted = 0", "isBlocked = 0"];
+    const params = []; // SQL 쿼리에서 사용할 파라미터 배열
+
+    if (userId > 0) {
+        condition.push("userId = ?");
+        params.push(userId);
+    }
+
+    params.push(limit, offset);
 
     const sql = `
         SELECT *
         FROM Question
-        WHERE isDrafted = 0 
-            AND isBlocked = 0
-            AND userId = ?
-        ORDER BY ${sortBy}
+        WHERE ${condition.join(" AND ")}
+        ORDER BY ${sortOption}
         LIMIT ? OFFSET ?
     `;
-    const [rows] = await pool.query(sql, [id, limit, offset]);
+    const [rows] = await pool.query(sql, params);
     return rows;
 };
 
