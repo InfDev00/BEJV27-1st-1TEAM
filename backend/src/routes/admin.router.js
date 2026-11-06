@@ -14,6 +14,7 @@ router.post("/questions/:questionId/mvp", authMiddleware, validateAdmin, valdiat
 router.get("/reports", authMiddleware, validateAdmin, valdiateParams, adminController.getReports);
 router.put("/reports/:reportId/solve", authMiddleware, validateAdmin, valdiateParams, adminController.solveReport);
 router.put("/users/:userId/block", authMiddleware, validateAdmin, valdiateParams, userController.blockUser);
+router.put("/users/:userId/unblock", authMiddleware, validateAdmin, valdiateParams, userController.unblockUser);
 router.get("/users/:userId/answers", authMiddleware, validateAdmin, valdiateParams, answerController.getAnswersByUserId);
 router.get("/users/:userId/questions", authMiddleware, validateAdmin, valdiateParams, questionController.getAllQuestionsByUserId);
 

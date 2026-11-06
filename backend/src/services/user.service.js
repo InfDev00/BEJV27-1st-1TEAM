@@ -12,14 +12,19 @@ exports.findById = async (id) => {
     return user ? new User(user) : null;
 }
 
-exports.blockUser = async (id) => {
-    const affectedRows = await userRepo.update(id, { state: USER_STATE.BLOCKED });
-    if (affectedRows === 0) {
+exports.updateUserState = async (id, state) => {
+    const user = await userRepo.findById(id);
+    if (!user) {
         const error = new Error("존재하지 않는 유저입니다.");
         error.status = 404;
         throw error;
     }
-    return affectedRows;
+    if (user.state === USER_STATE.WITHDRAWN) {
+        const error = new Error("탈퇴한 유저입니다.");
+        error.status = 400;
+        throw error;
+    }
+    return await userRepo.update(id, { state: state });
 }
 
 exports.updateUserExp = async (id, amount) => {
