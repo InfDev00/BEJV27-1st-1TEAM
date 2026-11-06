@@ -42,7 +42,7 @@ const updateAnswer = async (req, res) => {
 
     // 답변 수정 개수 반환
     const updated = await answerService.updateAnswer(answerId, content);
-    res.json({ message: "답변 수정 성공", result: updated });
+    res.json({ message: "답변 수정 성공", data: updated });
 }
 
 const acceptAnswer = async (req, res) => {
@@ -58,14 +58,14 @@ const acceptAnswer = async (req, res) => {
         userService.updateUserMoney(answer.userId, 10)
     ]);
 
-    res.json({ message: "답변 채택 성공", result: updated });
+    res.json({ message: "답변 채택 성공", data: updated });
 }
 
 const deleteAnswer = async (req, res) => {
     const { answerId } = req.params;
     // 답변 삭제 개수 반환
     const deleted = await answerService.deleteAnswer(answerId);
-    res.json({ message: "답변 삭제 성공", result: deleted });
+    res.json({ message: "답변 삭제 성공", data: deleted });
 }
 
 module.exports = { getAnswersByQuestionId, getAnswersByUserId, createAnswer, updateAnswer, acceptAnswer, deleteAnswer }
