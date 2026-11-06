@@ -8,6 +8,8 @@ import LoginPage from '../pages/LoginPage'
 import PlaceholderPage from '../pages/PlaceholderPage'
 import NotFoundPage from '../pages/NotFoundPage'
 import DevComponentsPage from '../pages/DevComponentsPage'
+import MainPage from '../pages/MainPage'
+import MyPage from '../pages/MyPage'
 import QuestionDetailPage from '../pages/QuestionDetailPage'
 import QuestionListPage from '../pages/QuestionListPage'
 import QuestionWritePage from '../pages/QuestionWritePage'
@@ -49,7 +51,7 @@ const router = createBrowserRouter([
   {
     element: <RootLayout />,
     children: [
-      { path: '/', element: <PlaceholderPage eyebrow="HOME" title="메인" wbs="5.3" wireframe="05" /> },
+      { path: '/', element: <MainPage /> },
       {
         path: '/questions',
         element: <QuestionListPage />,
@@ -61,7 +63,7 @@ const router = createBrowserRouter([
             path: '/questions/new',
             element: <QuestionWritePage />,
           },
-          { path: '/mypage', element: <PlaceholderPage eyebrow="MY PAGE" title="마이페이지" wbs="5.4" wireframe="06" /> },
+          { path: '/mypage', element: <MyPage /> },
           { path: '/shop', element: <PlaceholderPage eyebrow="SHOP" title="상점 (확장 단계)" wbs="7.3" /> },
         ],
       },
