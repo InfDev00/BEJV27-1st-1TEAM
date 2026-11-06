@@ -111,6 +111,7 @@ export default function SignupPage() {
                 value={form.email}
                 onChange={handleChange}
                 autoComplete="email"
+                placeholder="example@bugym.com"
                 action={<Button
                     variant="lime"
                     onClick={handleCheckEmail}
@@ -133,6 +134,7 @@ export default function SignupPage() {
                 autoComplete="new-password"
                 onBlur={handleBlur}
                 error={errors.password}
+                placeholder="비밀번호"
                 hint="8~20자 · 영문/숫자/특수문자 · 공백 불가"
 
             />
@@ -142,6 +144,7 @@ export default function SignupPage() {
                 type="text"
                 value={form.nickname}
                 onChange={handleChange}
+                placeholder="닉네임"
                 action={<Button
                     variant="lime"
                     onClick={handleCheckNickname}
