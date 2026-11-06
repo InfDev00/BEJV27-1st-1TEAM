@@ -73,9 +73,9 @@ exports.createQuestion = async (question) => {
 };
 
 // 일반 사용자 수정 - 임시저장(isDrafted) 수정은 보류
-const NORMAL_UPDATABLE = ["title", "content", "imgUrl"];
+const NORMAL_UPDATABLE = ["title", "content", "imgUrl", "isMVP"];
 
-exports.updateQuestionById = async (id, question) => {
+exports.updateQuestionById = async (id, question, conn = pool) => {
     const cols = NORMAL_UPDATABLE.filter(
         (cols) => question[cols] !== undefined
     );
@@ -95,7 +95,7 @@ exports.updateQuestionById = async (id, question) => {
         id,
     ];
 
-    const [result] = await pool.query(sql, params);
+    const [result] = await conn.query(sql, params);
     return result.affectedRows;
 }
 

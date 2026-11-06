@@ -1,5 +1,7 @@
+const pool = require("../config/db")
 const Question = require("../model/question.model");
 const questionRepo = require("../repositories/question.repository");
+const mvpHistoryRepo = require("../repositories/mvpHistory.repository");
 
 exports.getAllQuestions = async () => {
     const rows = await questionRepo.findAll();
@@ -50,3 +52,18 @@ exports.deleteQuestionById = async (id) => {
     }
     return affectedRows;
 };
+
+exports.setMVPQuestion = async (id) => {
+    const affectedRows = await pool.withTransaction(async (conn) => {
+        const updated = await questionRepo.updateQuestionById(id, { isMVP: 1 }, conn);
+        if (updated === 0) {
+            const error = new Error("존재하지 않는 질문입니다.");
+            error.status = 404;
+            throw error;
+        }
+        await mvpHistoryRepo.create(id, conn);
+        return updated;
+    });
+
+    return affectedRows;
+}
