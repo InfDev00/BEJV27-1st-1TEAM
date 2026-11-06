@@ -51,11 +51,7 @@ export default function MyPage() {
   const [nickname, setNickname] = useState('')
   const [nicknameMsg, setNicknameMsg] = useState({ type: '', text: '' })
   const [saving, setSaving] = useState(false)
-  const [showPasswordChange, setShowPasswordChange] = useState(false)
-  const [newPassword, setNewPassword] = useState('')
-  const [confirmPassword, setConfirmPassword] = useState('')
-  const [passwordError, setPasswordError] = useState('')
-
+  
   const loadProfile = () => {
     setProfileError('')
     getMyProfile(user.id)
@@ -80,22 +76,12 @@ export default function MyPage() {
     }
   }
 
-  const handleSaveProfile = async () => {
-    if (showPasswordChange) {
-      if (newPassword.length < 8) return setPasswordError('비밀번호는 8자 이상이어야 해요')
-      if (newPassword !== confirmPassword) return setPasswordError('비밀번호가 서로 달라요')
-    }
-    setPasswordError('')
+    const handleSaveProfile = async () => {
     setSaving(true)
     try {
-      const body = { nickname }
-      if (showPasswordChange) body.password = newPassword
-      const updated = await updateMyProfile(user.id, body)
+      const updated = await updateMyProfile(user.id, { nickname })
       setProfile(updated)
       setEditing(false)
-      setShowPasswordChange(false)
-      setNewPassword('')
-      setConfirmPassword('')
       showToast('개인정보를 수정했어요')
     } catch (err) {
       showToast(getErrorMessage(err), 'error')
@@ -206,7 +192,7 @@ export default function MyPage() {
             <strong>{profile.nickname}</strong>
           </div>
         ) : (
-                    <div className={styles.editForm}>
+            <div className={styles.editForm}>
             <Input label="이메일" value={profile.email} disabled hint="이메일은 변경할 수 없어요" />
             <Input
               label="닉네임"
@@ -220,39 +206,12 @@ export default function MyPage() {
               action={<Button variant="lime" size="sm" onClick={handleCheckNickname}>중복확인</Button>}
             />
 
-            {!showPasswordChange ? (
-              <Button variant="ghost" onClick={() => setShowPasswordChange(true)}>
-                비밀번호 변경
-              </Button>
-            ) : (
-              <div className={styles.passwordChange}>
-                <Input
-                  label="새 비밀번호"
-                  type="password"
-                  value={newPassword}
-                  onChange={(e) => { setNewPassword(e.target.value); setPasswordError('') }}
-                  hint="8~20자 · 영문+숫자"
-                />
-                <Input
-                  label="새 비밀번호 확인"
-                  type="password"
-                  value={confirmPassword}
-                  onChange={(e) => { setConfirmPassword(e.target.value); setPasswordError('') }}
-                  error={passwordError || undefined}
-                />
-              </div>
-            )}
-
             <div className={styles.editActions}>
               <Button
                 variant="secondary"
                 onClick={() => {
                   setEditing(false)
                   setNickname(profile.nickname)
-                  setShowPasswordChange(false)
-                  setNewPassword('')
-                  setConfirmPassword('')
-                  setPasswordError('')
                 }}
               >
                 취소

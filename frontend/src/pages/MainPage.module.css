@@ -109,3 +109,7 @@
   color: var(--color-text-muted, #888);
   white-space: nowrap;
 }
+
+.heartIcon {
+  color: #e5484d;
+}

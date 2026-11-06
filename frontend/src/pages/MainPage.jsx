@@ -93,7 +93,7 @@ export default function MainPage() {
           title="나의 홈짐"
           extra={
             <Link to="/mypage">
-              <Button variant="secondary" size="sm">꾸미러 가기 →</Button>
+            <Button variant="lime" size="sm">꾸미러 가기 →</Button>
             </Link>
           }
         >
@@ -122,7 +122,7 @@ export default function MainPage() {
                   {item.title}
                 </Link>
                 <span className={styles.mvpMeta}>{item.nickname}</span>
-                <span className={styles.like}>♥ {item.likeCount}</span>
+                <span className={styles.like}><span className={styles.heartIcon}>♥</span> {item.likeCount}</span>
               </li>
             ))}
           </ol>
