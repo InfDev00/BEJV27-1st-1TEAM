@@ -127,7 +127,7 @@ exports.updateQuestionMVP = async (id, conn = pool) => {
     const sql = `
     UPDATE Question
     SET isMVP = 1
-    WHERE id = ?`;
+    WHERE id = ? AND isMVP = 0`;
     const [result] = await conn.query(sql, [id]);
     return result.affectedRows;
 }

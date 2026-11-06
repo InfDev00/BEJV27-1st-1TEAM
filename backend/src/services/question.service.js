@@ -76,10 +76,8 @@ exports.setMVPQuestion = async (id) => {
             throw error;
         }
         const updated = await questionRepo.updateQuestionMVP(id, conn);
-        const isFirstMVP = !(await mvpHistoryRepo.findByQuestionId(id, conn));
-
         await mvpHistoryRepo.create(id, conn);
-        if (isFirstMVP) {
+        if (updated === 1) {
             await userRepo.addValue(question.userId, { money: 10 }, conn);
         }
         return updated;
