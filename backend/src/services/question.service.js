@@ -18,6 +18,19 @@ exports.getQuestionById = async (id) => {
     return new Question(row);
 };
 
+exports.getAllQuestionsByUserId = async (page, size, userId) => {
+    const result = await questionRepo.findAllByUserId(page, size, userId);
+    return {
+        data: result.rows.map(row => new Question(row)),
+        pagination: {
+            page: page,
+            size: size,
+            totalCount: result.count,
+            totalPage: Math.ceil(result.count / size)
+        }
+    };
+}
+
 exports.getAllPublishedQuestions = async (userId, page = "1", pageSize = "10", sort = "latest") => {
     const rows = await questionRepo.findAllPublished(userId, page, pageSize, sort);
     return rows.map((row) => new Question(row));

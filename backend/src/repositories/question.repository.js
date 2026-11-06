@@ -19,6 +19,21 @@ exports.findById = async (id) => {
     return rows[0] ?? null;
 }
 
+exports.findAllByUserId = async (page, size, userId) => {
+    const sql = `
+        SELECT *
+        FROM Question
+        WHERE userId = ?
+        ORDER BY createdAt DESC, id DESC
+        LIMIT ? OFFSET ?
+    `;
+    const [rows] = await pool.query(sql, [userId, size, (page - 1) * size]);
+
+    const sql2 = "SELECT COUNT(*) AS count FROM Question WHERE userId = ?";
+    const [[{ count }]] = await pool.query(sql2, [userId]);
+    return { rows, count };
+}
+
 exports.findAllPublished = async (userId, page, pageSize, sort) => {
     const id = Number(userId);
     const limit = Number(pageSize);

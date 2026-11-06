@@ -21,6 +21,19 @@ const getQuestionById = async (req, res) => {
     );
 };
 
+const getAllQuestionsByUserId = async (req, res) => {
+    const { userId } = req.params;
+    const page = Math.max(parseInt(req.query.page) || 1, 1);
+    const size = Math.min(Math.max(parseInt(req.query.size) || 10, 1), 100);
+
+    const { data, pagination } = await questionService.getAllQuestionsByUserId(page, size, userId);
+    res.status(200).json({
+        message: "사용자 질문 전체 조회 성공",
+        data: data,
+        pagination: pagination
+    });
+}
+
 const getAllPublishedQuestions = async (req, res) => {
     const { userId, page, pageSize, sort } = req.query;
 
@@ -87,5 +100,6 @@ module.exports = {
     getQuestionByTitle,
     createQuestion,
     updateQuestionById,
-    deleteQuestionById
+    deleteQuestionById,
+    getAllQuestionsByUserId
 }
