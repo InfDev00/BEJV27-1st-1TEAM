@@ -36,6 +36,7 @@ function loadSaved() {
 const users = [
   { id: 1, email: 'test@bugym.com', password: 'test1234', nickname: '운동하는버그', role: 0 },
   { id: 2, email: 'admin@bugym.com', password: 'admin1234', nickname: '관리자', role: 1 },
+  { id: 3, email: 'blocked@bugym.com', password: 'test1234', nickname: '정지된벌레', role: 0, status: 1 },
 ]
 
 // ── 질문 샘플 (제목 · 카테고리 · 운동 · 본문) ──
@@ -214,6 +215,7 @@ export const mockServer = {
     await wait()
     const user = users.find((u) => u.email === email && u.password === password)
     if (!user) throw mockError(401, '이메일 또는 비밀번호를 확인하세요')
+    if (user.status === 1) throw mockError(403, '이용이 제한된 계정입니다')
     const { password: _pw, ...safeUser } = user
     return { token: `mock-token-${user.id}`, user: safeUser }
   },
