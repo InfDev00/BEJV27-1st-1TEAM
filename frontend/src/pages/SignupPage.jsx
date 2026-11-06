@@ -7,9 +7,11 @@ import styles from './SignupPage.module.css'
 export default function SignupPage() {
 
     const [form, setForm] = useState({ email: '', password: '', nickname: '', agree: false })
+    /*
     const [emailCheck, setEmailCheck] = useState('idle')        // 서버 응답
     const [nicknameCheck, setNicknameCheck] = useState('idle')  // 서버 응답
     const [submitting, setSubmitting] = useState(false)         // 요청 중
+    */
 
     const handleChange = (e) => {
         const { name, checked, value, type } = e.target
