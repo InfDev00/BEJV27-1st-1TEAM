@@ -22,4 +22,12 @@ const getReports = async (req, res) => {
     setMsg(res, "신고 목록 조회 성공", result);
 }
 
-module.exports = { setMVP, getReports };
+const solveReport = async (req, res) => {
+    const { reportId } = req.params;
+
+    const affectedRows = await adminService.solveReport(reportId);
+
+    setMsg(res, "신고 처리 성공", affectedRows);
+}
+
+module.exports = { setMVP, getReports, solveReport };

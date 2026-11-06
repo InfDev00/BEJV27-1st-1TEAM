@@ -1,5 +1,8 @@
 class Report {
     constructor(row) {
+        this.id = row.id;
+        this.isSolved = row.isSolved === 1;
+        this.createdAt = row.createdAt;
         this.reportUserId = row.reportUserId;
         this.reportUserName = row.reportUserName;
         this.reportedUserId = row.reportedUserId;

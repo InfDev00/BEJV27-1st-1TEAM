@@ -16,3 +16,13 @@ exports.getReports = async (page, size) => {
         }
     }
 }
+
+exports.solveReport = async (id) => {
+    const affectedRows = await reportRepo.updateSolved(id);
+    if (affectedRows === 0) {
+        const error = new Error("존재하지 않는 신고입니다.");
+        error.status = 404;
+        throw error;
+    }
+    return affectedRows;
+}
