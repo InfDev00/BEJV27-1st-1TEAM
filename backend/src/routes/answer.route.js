@@ -7,7 +7,7 @@ const authMiddleware = require("../middlewares/auth.middleware");
 
 const router = express.Router({ mergeParams: true });
 
-router.get("/", answerController.getAnswers);
+router.get("/", answerController.getAnswersByQuestionId);
 router.post("/", authMiddleware, answerController.createAnswer);
 router.put("/:answerId", authMiddleware, validateAnswerOwner,
     validateQuestionAnswerMatch, answerController.updateAnswer);

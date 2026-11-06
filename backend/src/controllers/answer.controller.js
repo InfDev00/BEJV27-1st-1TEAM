@@ -1,12 +1,25 @@
 const answerService = require("../services/answer.service");
 const userService = require("../services/user.service");
 
-const getAnswers = async (req, res) => {
-    const { questionId } = req.params;
-    const page = Math.max(parseInt(req.query.page) || 1, 1);
-    const size = Math.min(Math.max(parseInt(req.query.size) || 10, 1), 100);
+function getPaging(query) {
+    const page = Math.max(parseInt(query.page) || 1, 1);
+    const size = Math.min(Math.max(parseInt(query.size) || 10, 1), 100);
+    return { page, size };
+}
 
-    const answers = await answerService.getAnswers(page, size, questionId);
+const getAnswersByQuestionId = async (req, res) => {
+    const { questionId } = req.params;
+    const { page, size } = getPaging(req.query);
+
+    const answers = await answerService.getAnswersByQuestionId(page, size, questionId);
+    res.json(answers);
+}
+
+const getAnswersByUserId = async (req, res) => {
+    const { userId } = req.params;
+    const { page, size } = getPaging(req.query);
+
+    const answers = await answerService.getAnswersByUserId(page, size, userId);
     res.json(answers);
 }
 
@@ -51,4 +64,4 @@ const deleteAnswer = async (req, res) => {
     res.json({ message: "답변 삭제 성공", result: deleted });
 }
 
-module.exports = { getAnswers, createAnswer, updateAnswer, acceptAnswer, deleteAnswer }
+module.exports = { getAnswersByQuestionId, getAnswersByUserId, createAnswer, updateAnswer, acceptAnswer, deleteAnswer }
