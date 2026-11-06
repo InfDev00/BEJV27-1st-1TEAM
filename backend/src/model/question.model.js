@@ -9,8 +9,8 @@ class Question {
         this.isBlocked = row.isBlocked;
         this.isDrafted = row.isDrafted;
         this.imgUrl = row.imgUrl;
-        this.createAt = row.createAt;
-        this.updateAt = row.updateAt;
+        this.createdAt = row.createdAt;
+        this.updatedAt = row.updatedAt;
     }
 }
 

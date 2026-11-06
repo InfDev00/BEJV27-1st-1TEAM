@@ -23,7 +23,7 @@ exports.findAllPublished = async (userId, page, pageSize, sort) => {
     const id = Number(userId);
     const limit = Number(pageSize);
     const offset = (Number(page) - 1) * limit;
-    const sortBy = sort === "latest" ? "createdAt DESC" : "createdAt ASC";
+    const sortBy = (sort === "latest" ? "createdAt DESC" : "createdAt");
 
     const sql = `
         SELECT *
@@ -31,10 +31,10 @@ exports.findAllPublished = async (userId, page, pageSize, sort) => {
         WHERE isDrafted = 0 
             AND isBlocked = 0
             AND userId = ?
-        ORDER BY ?
+        ORDER BY ${sortBy}
         LIMIT ? OFFSET ?
     `;
-    const [rows] = await pool.query(sql, [id, sortBy, limit, offset]);
+    const [rows] = await pool.query(sql, [id, limit, offset]);
     return rows;
 };
 
