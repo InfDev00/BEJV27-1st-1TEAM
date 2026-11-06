@@ -1,5 +1,6 @@
 const answerService = require("../services/answer.service");
 const questionService = require("../services/question.service");
+const USER_ROLE = require("../constants/userRole");
 
 function setError(res, code, msg) {
     return res.status(code).json({ message: msg });
@@ -113,6 +114,17 @@ const validateQuestion = (req, res, next) => {
     next();
 }
 
+const validateAdmin = (req, res, next) => {
+    if (req.user.role != USER_ROLE.ADMIN) return setError(res, 403, "관리자 권한입니다.");
+    next();
+}
+
+const valdiateParams = (req, res, next) => {
+    for (const [key, value] of Object.entries(erq.params)) {
+        if (!/^[1-9]\d*$/.test(value)) return setError(res, 400, `잘못된 ${key} 입니다.`);
+    }
+    next();
+}
 // const validateUpdateQuestion = (req, res, next) => {
 //     const { title, content} = req.body ?? {};
 
@@ -137,5 +149,7 @@ module.exports = {
     validateQuestion,
     validateAnswerOwner,
     validateQuestionOwner,
-    validateQuestionAnswerMatch
+    validateQuestionAnswerMatch,
+    validateAdmin,
+    valdiateParams
 };
