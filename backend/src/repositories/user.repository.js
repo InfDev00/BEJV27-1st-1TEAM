@@ -47,11 +47,11 @@ exports.update = async (id, json) => {
 
 const ADDABLE = ["exp", "money"];
 
-exports.addValue = async (id, json) => {
+exports.addValue = async (id, json, conn = pool) => {
     const cols = ADDABLE.filter(col => json[col] !== undefined);
     if (cols.length === 0) return 0;
 
     const sql = `UPDATE User SET ${cols.map(col => `${col} = ${col} + ?`).join(", ")} WHERE id = ?`;
-    const [result] = await pool.query(sql, [...cols.map(col => json[col]), id]);
+    const [result] = await conn.query(sql, [...cols.map(col => json[col]), id]);
     return result.affectedRows;
 }

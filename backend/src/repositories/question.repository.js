@@ -9,13 +9,13 @@ exports.findAll = async () => {
     return rows;
 }
 
-exports.findById = async (id) => {
+exports.findById = async (id, conn = pool) => {
     const sql = `
         SELECT * 
         FROM Question 
         WHERE id = ? 
     `;
-    const [rows] = await pool.query(sql, [id]);
+    const [rows] = await conn.query(sql, [id]);
     return rows[0] ?? null;
 }
 
@@ -88,7 +88,7 @@ exports.createQuestion = async (question) => {
 };
 
 // 일반 사용자 수정 - 임시저장(isDrafted) 수정은 보류
-const NORMAL_UPDATABLE = ["title", "content", "imgUrl", "isMVP"];
+const NORMAL_UPDATABLE = ["title", "content", "imgUrl"];
 
 exports.updateQuestionById = async (id, question, conn = pool) => {
     const cols = NORMAL_UPDATABLE.filter(
@@ -120,5 +120,14 @@ exports.deleteQuestionById = async (id) => {
         WHERE id = ?
     `;
     const [result] = await pool.query(sql, [id]);
+    return result.affectedRows;
+}
+
+exports.updateQuestionMVP = async (id, conn = pool) => {
+    const sql = `
+    UPDATE Question
+    SET isMVP = 1
+    WHERE id = ?`;
+    const [result] = await conn.query(sql, [id]);
     return result.affectedRows;
 }
