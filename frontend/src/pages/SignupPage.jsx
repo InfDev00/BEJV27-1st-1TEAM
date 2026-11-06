@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import Button from '../components/common/Button'
 import Input from '../components/common/Input'
 import styles from './SignupPage.module.css'
 import { validateEmail, validatePassword, validateNickname } from '../utils/validators'
-import { checkEmail, checkNickname } from '../api/userApi'
+import { checkEmail, checkNickname, signup } from '../api/userApi'
 import { getErrorMessage, getErrorStatus } from '../api/client'
 import { useToast } from '../contexts/useToast'
 
@@ -13,11 +13,9 @@ export default function SignupPage() {
     const [form, setForm] = useState({ email: '', password: '', nickname: '', agree: false })
     const [emailCheck, setEmailCheck] = useState('idle')        // 서버 응답
     const [nicknameCheck, setNicknameCheck] = useState('idle')  // 서버 응답
-    /*
     const [submitting, setSubmitting] = useState(false)         // 요청 중
-    */
     const { showToast } = useToast()
-
+    const navigate = useNavigate()
     const [touched, setTouched] = useState({ email: false, password: false, nickname: false })
 
     const handleBlur = (e) => {
@@ -31,6 +29,12 @@ export default function SignupPage() {
         nickname: touched.nickname ? validateNickname(form.nickname) : '',
     }
 
+    const canSubmit =
+        emailCheck === 'ok' &&
+        nicknameCheck === 'ok' &&
+        validatePassword(form.password) === '' &&
+        form.agree &&
+        !submitting
     const handleChange = (e) => {
         const { name, checked, value, type } = e.target
         setForm((prev) => ({ ...prev, [name]: type === 'checkbox' ? checked : value }))
@@ -70,8 +74,31 @@ export default function SignupPage() {
             }
         }
     }
+
+    const handleSubmit = async (e) => {
+        e.preventDefault()
+        if (!canSubmit) return
+        setSubmitting(true)
+        try {
+            await signup({ email: form.email, password: form.password, nickname: form.nickname })
+            showToast('가입이 완료되었습니다')
+            navigate('/login')
+        } catch (err) {
+            if (getErrorStatus(err) === 409) {
+                if (getErrorMessage(err).includes('이메일')) {
+                    setEmailCheck('taken')
+                } else {
+                    setNicknameCheck('taken')
+                }
+            } else {
+                showToast(getErrorMessage(err), 'error')
+            }
+        } finally {
+            setSubmitting(false)
+        }
+    }
     return (
-        <form className={styles.card} onSubmit={(e) => e.preventDefault()} noValidate>
+        <form className={styles.card} onSubmit={handleSubmit} noValidate>
             <div>
                 <div className={styles.eyebrow}>JOIN buGym</div>
                 <h1 className={styles.title}>회원가입</h1>
@@ -134,8 +161,13 @@ export default function SignupPage() {
                 [필수] 개인정보 수집 · 이용 동의
             </label>
 
-            <Button type="submit" size="lg" fullWidth>
-                가입하기
+            <Button 
+                type="submit" 
+                size="lg" 
+                fullWidth
+                disabled={!canSubmit}
+                >
+                {submitting ? '가입 중...' : '가입하기'}
             </Button>
             <p className={styles.bottom}>
                 이미 회원이신가요? <Link to="/login">로그인</Link>
