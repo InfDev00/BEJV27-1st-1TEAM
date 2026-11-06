@@ -8,6 +8,10 @@ import LoginPage from '../pages/LoginPage'
 import PlaceholderPage from '../pages/PlaceholderPage'
 import NotFoundPage from '../pages/NotFoundPage'
 import DevComponentsPage from '../pages/DevComponentsPage'
+import QuestionDetailPage from '../pages/QuestionDetailPage'
+import QuestionListPage from '../pages/QuestionListPage'
+import QuestionWritePage from '../pages/QuestionWritePage'
+import AdminPage from '../pages/AdminPage'
 
 // ── 라우트 표 (와이어프레임 01 ~ 12 와 1:1) ──
 //
@@ -32,7 +36,14 @@ import DevComponentsPage from '../pages/DevComponentsPage'
 // 담당자는 PlaceholderPage 를 자기 페이지 컴포넌트로 바꾸기만 하면 됨
 // ❓ 관리자 하위 주소(/admin/reports …) 는 회의(F1) 후 추가
 
-const devRoutes = import.meta.env.DEV ? [{ path: '/dev/components', element: <DevComponentsPage /> }] : []
+const devRoutes = import.meta.env.DEV
+  ? [
+      { path: '/dev/components', element: <DevComponentsPage /> },
+      // 개발 중 질문 작성/상세 페이지를 로그인 없이 확인하기 위한 임시 경로
+      { path: '/test/question-write', element: <QuestionWritePage /> },
+      { path: '/test/question-detail/:questionId', element: <QuestionDetailPage /> },
+    ]
+  : []
 
 const router = createBrowserRouter([
   {
@@ -41,18 +52,14 @@ const router = createBrowserRouter([
       { path: '/', element: <PlaceholderPage eyebrow="HOME" title="메인" wbs="5.3" wireframe="05" /> },
       {
         path: '/questions',
-        element: <PlaceholderPage eyebrow="COMMUNITY / Q&A" title="질문 게시판" wbs="5.3" wireframe="03" />,
+        element: <QuestionListPage />,
       },
       {
         element: <PrivateRoute />,
         children: [
           {
             path: '/questions/new',
-            element: <PlaceholderPage eyebrow="ASK A QUESTION" title="질문 작성" wbs="5.3" wireframe="09" />,
-          },
-          {
-            path: '/questions/:questionId/edit',
-            element: <PlaceholderPage eyebrow="EDIT" title="질문 수정" wbs="5.3" wireframe="09" />,
+            element: <QuestionWritePage />,
           },
           { path: '/mypage', element: <PlaceholderPage eyebrow="MY PAGE" title="마이페이지" wbs="5.4" wireframe="06" /> },
           { path: '/shop', element: <PlaceholderPage eyebrow="SHOP" title="상점 (확장 단계)" wbs="7.3" /> },
@@ -61,12 +68,12 @@ const router = createBrowserRouter([
       // /questions/new 가 /:questionId 에 잡히지 않는 이유 : React Router 는 순서와 관계없이 더 구체적인 경로를 먼저 매칭
       {
         path: '/questions/:questionId',
-        element: <PlaceholderPage eyebrow="QUESTION" title="질문 상세" wbs="5.3" wireframe="08" />,
+        element: <QuestionDetailPage />,
       },
       {
         element: <AdminRoute />,
         children: [
-          { path: '/admin', element: <PlaceholderPage eyebrow="ADMIN" title="관리자 페이지" wbs="5.4" wireframe="10 · 11" /> },
+          { path: '/admin', element: <AdminPage /> },
         ],
       },
       {
@@ -86,5 +93,8 @@ const router = createBrowserRouter([
     ],
   },
 ])
+
+//임시 질문작성
+
 
 export default router

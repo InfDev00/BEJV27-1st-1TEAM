@@ -2,13 +2,13 @@ const answerService = require("../services/answer.service");
 const questionService = require("../services/question.service");
 
 function setError(res, code, msg) {
-    return res.status(code).json({ error: msg });
+    return res.status(code).json({ message: msg });
 }
 
 const isBlank = (v) => !v || v.trim() === "";
 
 const regexNickname = /^[가-힣a-zA-Z0-9]{2,30}$/;
-const regexPassword = /^\S{8,20}$/;
+const regexPassword = /^[\x21-\x7E]{8,20}$/;
 
 const validateRegister = (req, res, next) => {
     const { email, nickname, password } = req.body ?? {};
@@ -26,7 +26,7 @@ const validateRegister = (req, res, next) => {
         return setError(res, 400, "비밀번호를 입력해 주세요");
     }
     if (!regexPassword.test(password)) {
-        return setError(res, 400, "비밀번호는 공백 없이 8글자 이상 입력해 주세요");
+        return setError(res, 400, "비밀번호는 영문, 숫자, 특수문자로 8~20자 입력해 주세요");
     }
     next();
 }
@@ -70,16 +70,16 @@ const validateQuestionOwner = async (req, res, next) => {
     next();
 }
 
-const validateQuestion = async (req, res, next) => {
-    const { questionId } = req.params;
+// const validateQuestion = async (req, res, next) => {
+//     const { questionId } = req.params;
 
-    const question = await questionService.getQuestionById(questionId);
+//     const question = await questionService.getQuestionById(questionId);
 
-    if (question.isBlocked || question.isDrafted) {
-        return setError(res, 403, "접근할 수 없는 질문입니다.");
-    }
-    next();
-}
+//     if (question.isBlocked || question.isDrafted) {
+//         return setError(res, 403, "접근할 수 없는 질문입니다.");
+//     }
+//     next();
+// }
 
 const validateQuestionAnswerMatch = async (req, res, next) => {
     const { questionId, answerId } = req.params;
@@ -95,7 +95,47 @@ const validateQuestionAnswerMatch = async (req, res, next) => {
     next();
 }
 
+const validateQuestion = (req, res, next) => {
+    const { title, content } = req.body ?? {};
+
+    if (isBlank(title)) {
+        return setError(res, 400, "질문 제목을 입력해 주세요");
+    }
+
+    if (title.trim().length < 2) {
+        return setError(res, 400, "질문 제목은 2글자 이상 입력해 주세요");
+    }
+
+    if (isBlank(content)) {
+        return setError(res, 400, "질문 내용을 입력해 주세요");
+    }
+
+    next();
+}
+
+// const validateUpdateQuestion = (req, res, next) => {
+//     const { title, content} = req.body ?? {};
+
+//     if (title !== undefined && isBlank(title)) {
+//         return setInvalidInput(res, "질문 제목을 입력해 주세요");
+//     }
+
+//     if (title !== undefined && title.trim().length < 2) {
+//         return setInvalidInput(res, "질문 제목은 2글자 이상 입력해 주세요");
+//     }
+
+//     if (content !== undefined && isBlank(content)) {
+//         return setInvalidInput(res, "질문 내용을 입력해 주세요");
+//     }
+
+//     next();
+// }
+
 module.exports = {
-    validateRegister, validateLogin, validateAnswerOwner,
-    validateQuestion, validateQuestionOwner, validateQuestionAnswerMatch
+    validateRegister,
+    validateLogin,
+    validateQuestion,
+    validateAnswerOwner,
+    validateQuestionOwner,
+    validateQuestionAnswerMatch
 };

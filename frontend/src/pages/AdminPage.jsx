@@ -1,0 +1,524 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import Button from '../components/common/Button'
+import Card from '../components/common/Card'
+import Badge from '../components/common/Badge'
+import Input from '../components/common/Input'
+import Segmented from '../components/common/Segmented'
+import Pagination from '../components/common/Pagination'
+import BugAvatar from '../components/common/BugAvatar'
+import ConfirmDialog from '../components/common/ConfirmDialog'
+import { getReports, updateReportStatus } from '../api/reportApi'
+import { formatDate } from '../utils/formatDate'
+import styles from './AdminPage.module.css'
+
+// 신고 한 건을 표 한 줄 모양으로 바꿈 (신고는 질문 상세에서 접수 → api/reportApi.js 로 불러옴)
+const toReportRow = (r) => ({
+  id: r.reportId,
+  target: r.targetType === 'question' ? '질문' : '답변',
+  title: r.targetTitle,
+  reporter: r.reporterNickname,
+  reported: r.reportedNickname,
+  reason: r.reason,
+  status: r.status,
+  date: formatDate(r.createdAt),
+  questionId: r.questionId,
+})
+
+const initialMembers = [
+  {
+    id: 1,
+    nickname: '헬스초보',
+    email: 'beginner@example.com',
+    status: 'active',
+  },
+  {
+    id: 2,
+    nickname: '광고계정',
+    email: 'ad@example.com',
+    status: 'blocked',
+  },
+  {
+    id: 3,
+    nickname: '운동하는곰',
+    email: 'bear@example.com',
+    status: 'active',
+  },
+  {
+    id: 4,
+    nickname: '식단마스터',
+    email: 'food@example.com',
+    status: 'active',
+  },
+]
+
+const mvpItems = [
+  {
+    id: 21,
+    title: '스쿼트 무릎 통증을 줄이는 방법이 있나요?',
+    nickname: '운동하는곰',
+    date: '2026.11.03',
+    content:
+      '무릎이 발끝 방향과 같은 방향으로 움직이는지 확인해 보세요...',
+  },
+  {
+    id: 18,
+    title: '초보자에게 적합한 유산소 운동은?',
+    nickname: '러닝초보탈출',
+    date: '2026.11.01',
+    content:
+      '처음에는 걷기와 가벼운 자전거부터 시작하는 것을 추천합니다...',
+  },
+  {
+    id: 12,
+    title: '단백질 섭취량은 어떻게 계산하나요?',
+    nickname: '식단마스터',
+    date: '2026.10.29',
+    content:
+      '운동량과 체중에 따라 적정 섭취량을 조절하는 것이 좋습니다...',
+  },
+]
+
+export default function AdminPage() {
+  const [tab, setTab] = useState('reports')
+  const [reports, setReports] = useState([])
+  const [reportsStatus, setReportsStatus] = useState('loading') // 'loading' | 'ready' | 'error'
+  const [reloadCount, setReloadCount] = useState(0)
+  const [members, setMembers] = useState(initialMembers)
+  const [search, setSearch] = useState('')
+  const [reportFilter, setReportFilter] = useState('all')
+  const [page, setPage] = useState(1)
+  const [selectedMember, setSelectedMember] = useState(null)
+  const [notice, setNotice] = useState('')
+
+  const pageSize = 5
+
+  // 신고 목록 불러오기
+  useEffect(() => {
+    let ignore = false
+    getReports()
+      .then(({ items }) => {
+        if (ignore) return
+        setReports(items.map(toReportRow))
+        setReportsStatus('ready')
+      })
+      .catch(() => {
+        if (!ignore) setReportsStatus('error')
+      })
+    return () => {
+      ignore = true
+    }
+  }, [reloadCount])
+
+  // 신고 검색 및 필터링
+  const filteredReports = useMemo(
+    () =>
+      reports.filter(
+        (r) =>
+          (reportFilter === 'all' || r.status === reportFilter) &&
+          `${r.title} ${r.reporter} ${r.reported}`
+            .toLowerCase()
+            .includes(search.toLowerCase()),
+      ),
+    [reports, reportFilter, search],
+  )
+
+  // 회원 검색
+  const filteredMembers = useMemo(
+    () =>
+      members.filter((m) =>
+        `${m.nickname} ${m.email}`
+          .toLowerCase()
+          .includes(search.toLowerCase()),
+      ),
+    [members, search],
+  )
+
+  // 현재 페이지에 보여줄 신고 목록
+  const visibleReports = filteredReports.slice(
+    (page - 1) * pageSize,
+    page * pageSize,
+  )
+
+  // 신고 상태 변경
+  const changeReportStatus = async (id, status) => {
+    try {
+      await updateReportStatus(id, status)
+      setReports((prev) =>
+        prev.map((r) => (r.id === id ? { ...r, status } : r)),
+      )
+      setNotice('신고 상태를 변경했습니다.')
+    } catch (error) {
+      setNotice(error.response?.data?.message || '신고 상태를 변경하지 못했어요.')
+    }
+  }
+
+  // 회원 정지 및 정지 해제
+  const toggleMember = () => {
+    if (!selectedMember) return
+
+    const next =
+      selectedMember.status === 'active' ? 'blocked' : 'active'
+
+    setMembers((prev) =>
+      prev.map((m) =>
+        m.id === selectedMember.id
+          ? { ...m, status: next }
+          : m,
+      ),
+    )
+
+    setSelectedMember(null)
+    setNotice('회원 상태를 변경했습니다. (화면 예시)')
+  }
+
+  return (
+    <div className={styles.page}>
+      {/* 페이지 제목 */}
+      <div className={styles.heading}>
+        <div>
+          <p className={styles.eyebrow}>BUGYM ADMIN</p>
+          <h1>관리자 페이지</h1>
+          <p>
+            신고와 회원 상태를 관리하고 MVP 질문 목록을 확인합니다.
+          </p>
+        </div>
+
+        <Badge variant="active">관리자</Badge>
+      </div>
+
+      {/* 신고 접수 현황 */}
+      <div className={styles.statGrid}>
+        <Card>
+          <span className={styles.statLabel}>신고 접수 건수</span>
+          <strong className={styles.statNumber}>
+            {
+              reports.filter((r) => r.status === 'processing').length
+            }
+          </strong>
+          <span className={styles.statHint}>처리 대기 신고</span>
+        </Card>
+      </div>
+
+      {/* 탭 메뉴 */}
+      <Segmented
+        value={tab}
+        onChange={(value) => {
+          setTab(value)
+          setSearch('')
+          setPage(1)
+        }}
+        options={[
+          { value: 'reports', label: '신고 관리' },
+          { value: 'members', label: '회원 관리' },
+          { value: 'mvp', label: 'MVP 목록' },
+        ]}
+      />
+
+      {/* 신고 관리 */}
+      {tab === 'reports' && (
+        <Card
+          title="신고 관리"
+          extra={
+            <span className={styles.muted}>
+              총 {filteredReports.length}건
+            </span>
+          }
+          className={styles.panel}
+        >
+          <div className={styles.toolbar}>
+            <Segmented
+              size="sm"
+              value={reportFilter}
+              onChange={(v) => {
+                setReportFilter(v)
+                setPage(1)
+              }}
+              options={[
+                { value: 'all', label: '전체' },
+                { value: 'processing', label: '처리 중' },
+                { value: 'done', label: '완료' },
+              ]}
+            />
+
+            <div className={styles.search}>
+              <Input
+                placeholder="질문 제목 또는 신고자 검색"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value)
+                  setPage(1)
+                }}
+              />
+            </div>
+          </div>
+
+          <div className={styles.tableWrap}>
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th>신고 번호</th>
+                  <th>대상</th>
+                  <th>신고 내용</th>
+                  <th>신고자</th>
+                  <th>신고 대상 회원</th>
+                  <th>접수일</th>
+                  <th>상태</th>
+                  <th>관리</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {visibleReports.map((r) => (
+                  <tr key={r.id}>
+                    <td>#{r.id}</td>
+                    <td>{r.target}</td>
+
+                    <td>
+                      <strong>
+                        <Link to={`/questions/${r.questionId}`} className={styles.reportLink}>
+                          {r.title}
+                        </Link>
+                      </strong>
+                      <small>{r.reason}</small>
+                    </td>
+
+                    <td>{r.reporter}</td>
+                    <td>{r.reported}</td>
+                    <td>{r.date}</td>
+
+                    <td>
+                      <Badge variant={r.status}>
+                        {r.status === 'processing'
+                          ? '처리 중'
+                          : '완료'}
+                      </Badge>
+                    </td>
+
+                    <td>
+                      {r.status === 'processing' ? (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() =>
+                            changeReportStatus(r.id, 'done')
+                          }
+                        >
+                          완료 처리
+                        </Button>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="lime"
+                          onClick={() =>
+                            changeReportStatus(r.id, 'processing')
+                          }
+                        >
+                          완료
+                        </Button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+
+                {reportsStatus === 'loading' && (
+                  <tr>
+                    <td colSpan="8" className={styles.empty}>
+                      신고 목록을 불러오는 중이에요...
+                    </td>
+                  </tr>
+                )}
+
+                {reportsStatus === 'error' && (
+                  <tr>
+                    <td colSpan="8" className={styles.empty}>
+                      신고 목록을 불러오지 못했어요.{' '}
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => {
+                          setReportsStatus('loading')
+                          setReloadCount((n) => n + 1)
+                        }}
+                      >
+                        다시 시도
+                      </Button>
+                    </td>
+                  </tr>
+                )}
+
+                {reportsStatus === 'ready' && visibleReports.length === 0 && (
+                  <tr>
+                    <td colSpan="8" className={styles.empty}>
+                      검색 결과가 없습니다.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          <div className={styles.pagination}>
+            <Pagination
+              page={page}
+              totalPages={Math.max(
+                1,
+                Math.ceil(filteredReports.length / pageSize),
+              )}
+              onChange={setPage}
+            />
+          </div>
+        </Card>
+      )}
+
+      {/* 회원 관리 */}
+      {tab === 'members' && (
+        <Card
+          title="회원 관리"
+          extra={
+            <span className={styles.muted}>
+              총 {filteredMembers.length}명
+            </span>
+          }
+          className={styles.panel}
+        >
+          <div className={styles.toolbar}>
+            <div className={styles.search}>
+              <Input
+                placeholder="닉네임 또는 이메일 검색"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className={styles.memberList}>
+            {filteredMembers.map((m) => (
+              <div className={styles.memberRow} key={m.id}>
+                <div className={styles.memberInfo}>
+                  <BugAvatar level={m.id} />
+
+                  <div>
+                    <strong>{m.nickname}</strong>
+                    <span>
+                      {m.email} · 회원 번호 {m.id}
+                    </span>
+                  </div>
+                </div>
+
+                <Badge variant={m.status}>
+                  {m.status === 'active' ? '정상' : '정지'}
+                </Badge>
+
+                <Button
+                  size="sm"
+                  variant={
+                    m.status === 'active' ? 'danger' : 'lime'
+                  }
+                  onClick={() => setSelectedMember(m)}
+                >
+                  {m.status === 'active' ? '회원 정지' : '정지 해제'}
+                </Button>
+              </div>
+            ))}
+
+            {filteredMembers.length === 0 && (
+              <p className={styles.empty}>
+                검색 결과가 없습니다.
+              </p>
+            )}
+          </div>
+        </Card>
+      )}
+
+      {/* MVP 목록 */}
+      {tab === 'mvp' && (
+        <Card
+          title="MVP 목록"
+          extra={
+            <span className={styles.muted}>
+              선정된 질문 {mvpItems.length}건
+            </span>
+          }
+          className={styles.panel}
+        >
+          <div className={styles.toolbar}>
+            <div className={styles.search}>
+              <Input
+                placeholder="질문 제목 또는 작성자 검색"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className={styles.mvpList}>
+            {mvpItems
+              .filter((m) =>
+                `${m.title} ${m.nickname}`
+                  .toLowerCase()
+                  .includes(search.toLowerCase()),
+              )
+              .map((m) => (
+                <article className={styles.mvpItem} key={m.id}>
+                  <div className={styles.mvpTop}>
+                    <Badge variant="mvp">MVP</Badge>
+                    <span>
+                      질문 번호 #{m.id} · 선정일 {m.date}
+                    </span>
+                  </div>
+
+                  <h3>{m.title}</h3>
+                  <p>{m.content}</p>
+
+                  <div className={styles.mvpBottom}>
+                    <span>
+                      작성자: <strong>{m.nickname}</strong>
+                    </span>
+
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() =>
+                        setNotice('질문 상세 화면으로 이동')
+                      }
+                    >
+                      질문 상세 보기
+                    </Button>
+                  </div>
+                </article>
+              ))}
+          </div>
+        </Card>
+      )}
+
+      {/* 안내 메시지 */}
+      {notice && (
+        <p className={styles.notice} role="status">
+          {notice}
+        </p>
+      )}
+
+      {/* 회원 상태 변경 확인 모달 */}
+      <ConfirmDialog
+        open={Boolean(selectedMember)}
+        title={
+          selectedMember?.status === 'active'
+            ? '회원을 정지할까요?'
+            : '회원 정지를 해제할까요?'
+        }
+        message={
+          selectedMember
+            ? `${selectedMember.nickname} 회원의 상태를 변경합니다.`
+            : ''
+        }
+        confirmText={
+          selectedMember?.status === 'active' ? '정지' : '해제'
+        }
+        danger={selectedMember?.status === 'active'}
+        onClose={() => setSelectedMember(null)}
+        onConfirm={toggleMember}
+      />
+    </div>
+  )
+}

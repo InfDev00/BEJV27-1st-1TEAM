@@ -3,7 +3,7 @@ const jwt = require("jsonwebtoken");
 const USER_STATE = require("../constants/userState.js");
 
 function setUnauthorized(res, msg) {
-    return res.status(401).json({ error: msg });
+    return res.status(401).json({ message: msg });
 }
 
 const authMiddleware = async (req, res, next) => {
@@ -25,7 +25,7 @@ const authMiddleware = async (req, res, next) => {
         const user = await userService.findById(decoded.id);
         if (user?.state !== USER_STATE.ACTIVE)
             return setUnauthorized(res, "유효하지 않은 사용자입니다.");
-        req.user = user;
+        req.user = user; // {id, role}
 
         next();
     } catch (err) {

@@ -6,11 +6,6 @@ exports.getAllQuestions = async () => {
     return rows.map((row) => new Question(row));
 };
 
-exports.getAllPublishedQuestions = async () => {
-    const rows = await questionRepo.findAllPublished();
-    return rows.map((row) => new Question(row));
-};
-
 exports.getQuestionById = async (id) => {
     const row = await questionRepo.findById(id);
     if (!row) {
@@ -21,18 +16,33 @@ exports.getQuestionById = async (id) => {
     return new Question(row);
 };
 
-exports.getQuestionsByUserId = async (userId) => {
-    const rows = await questionRepo.findByUserId(userId);
+exports.getAllPublishedQuestions = async (userId, page = "1", pageSize = "10", sort = "latest") => {
+    const rows = await questionRepo.findAllPublished(userId, page, pageSize, sort);
+    return rows.map((row) => new Question(row));
+};
+
+exports.getQuestionByTitle = async (title) => {
+    const rows = await questionRepo.findByTitle(title);
     return rows.map((row) => new Question(row));
 };
 
 exports.createQuestion = async (question) => {
-    const result = await questionRepo.create(question);
+    const result = await questionRepo.createQuestion(question);
     return { id: result.insertId };
 };
 
-exports.updateQuestion = async (id, question) => {
-    const affectedRows = await questionRepo.updateNormal(id, question);
+exports.updateQuestionById = async (id, question) => {
+    const affectedRows = await questionRepo.updateQuestionById(id, question); // Todo : 본인 작성 게시물의 경우만 수정 가능 
+    if (affectedRows === 0) {
+        const error = new Error("존재하지 않는 질문입니다.");
+        error.status = 404;
+        throw error;
+    }
+    return affectedRows;
+};
+
+exports.deleteQuestionById = async (id) => {
+    const affectedRows = await questionRepo.deleteQuestionById(id);
     if (affectedRows === 0) {
         const error = new Error("존재하지 않는 질문입니다.");
         error.status = 404;
