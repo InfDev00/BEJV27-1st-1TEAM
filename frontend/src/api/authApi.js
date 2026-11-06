@@ -15,5 +15,6 @@ import { mockServer } from '../mocks/mockServer'
 export async function login(body) {
   if (USE_MOCK) return mockServer.login(body)
   const res = await client.post('/auth/login', body)
-  return res.data // axios 응답의 실제 데이터는 res.data 안에 있음
+  return res.data.data // 서버 응답 { message, data } 에서 data 꺼내기
 }
+
