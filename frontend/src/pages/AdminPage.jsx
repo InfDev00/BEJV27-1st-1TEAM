@@ -20,7 +20,6 @@ const toReportRow = (r) => ({
   title: r.targetTitle,
   reporter: r.reporterNickname,
   reported: r.reportedNickname,
-  reason: r.reason,
   status: r.status,
   date: formatDate(r.createdAt),
   questionId: r.questionId,
@@ -294,7 +293,6 @@ export default function AdminPage() {
             <table className={styles.table}>
               <thead>
                 <tr>
-                  <th>신고 번호</th>
                   <th>대상</th>
                   <th>신고 내용</th>
                   <th>신고자</th>
@@ -308,7 +306,6 @@ export default function AdminPage() {
               <tbody>
                 {visibleReports.map((r) => (
                   <tr key={r.id}>
-                    <td>#{r.id}</td>
                     <td>{r.target}</td>
 
                     <td>
@@ -317,7 +314,6 @@ export default function AdminPage() {
                           {r.title}
                         </Link>
                       </strong>
-                      <small>{r.reason}</small>
                     </td>
 
                     <td>{r.reporter}</td>
