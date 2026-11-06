@@ -95,7 +95,7 @@ export default function QuestionDetailPage() {
   // (화면에서 막는 것이므로 실제 권한 검사는 백엔드에서 반드시 해야 함)
   const handleQuestionEdit = () => {
     if (!canManageQuestion) return showToast('작성자 본인이 아니라면 수정할 수 없습니다.', 'error')
-    setNotice('수정 화면은 질문 작성 페이지에서 연결해 주세요.')
+    navigate(`/questions/${question.questionId}/edit`) // 작성 화면을 수정 모드로 열기
   }
 
   const handleQuestionDelete = () => {
