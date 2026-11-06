@@ -4,20 +4,25 @@ import Button from '../components/common/Button'
 import Input from '../components/common/Input'
 import styles from './SignupPage.module.css'
 import { validateEmail, validatePassword, validateNickname } from '../utils/validators'
+import { checkEmail } from '../api/userApi'
+import { getErrorMessage, getErrorStatus } from '../api/client'
+import { useToast } from '../contexts/useToast'
 
 export default function SignupPage() {
 
     const [form, setForm] = useState({ email: '', password: '', nickname: '', agree: false })
-    /*
     const [emailCheck, setEmailCheck] = useState('idle')        // 서버 응답
+    /*
     const [nicknameCheck, setNicknameCheck] = useState('idle')  // 서버 응답
     const [submitting, setSubmitting] = useState(false)         // 요청 중
     */
-    const [touched, setTouched] = useState({email: false, password: false, nickname: false})
+    const { showToast } = useToast()
+
+    const [touched, setTouched] = useState({ email: false, password: false, nickname: false })
 
     const handleBlur = (e) => {
-        const {name} = e.target
-        setTouched((prev) => ({ ...prev, [name]: true}))
+        const { name } = e.target
+        setTouched((prev) => ({ ...prev, [name]: true }))
     }
 
     const errors = {
@@ -29,9 +34,27 @@ export default function SignupPage() {
     const handleChange = (e) => {
         const { name, checked, value, type } = e.target
         setForm((prev) => ({ ...prev, [name]: type === 'checkbox' ? checked : value }))
+        if (name === 'email') {
+            setEmailCheck('idle')
+        }
+    }
+
+    const handleCheckEmail = async () => {
+        setEmailCheck('checking')
+        try {
+            await checkEmail(form.email);
+            setEmailCheck('ok')
+        } catch (err) {
+            if (getErrorStatus(err) === 409) {
+                setEmailCheck('taken')
+            } else {
+                showToast(getErrorMessage(err))
+                setEmailCheck('idle')
+            }
+        }
     }
     return (
-        <form className={styles.card} onSubmit={(e) => e.preventDefault()}>
+        <form className={styles.card} onSubmit={(e) => e.preventDefault()} noValidate>
             <div>
                 <div className={styles.eyebrow}>JOIN buGym</div>
                 <h1 className={styles.title}>회원가입</h1>
@@ -44,10 +67,18 @@ export default function SignupPage() {
                 value={form.email}
                 onChange={handleChange}
                 autoComplete="email"
-                action={<Button variant="lime">중복확인</Button>}
+                action={<Button
+                    variant="lime"
+                    onClick={handleCheckEmail}
+                    disabled={validateEmail(form.email) !== '' || emailCheck === 'checking'}
+                >
+                    {emailCheck === 'checking' ? '확인 중...' : '중복확인'}
+                </Button>
+                }
+                success={emailCheck === 'ok' ? '사용 가능한 이메일입니다' : ''}
+                error={errors.email || (emailCheck === 'taken' ? '사용 중인 이메일입니다' : '')}
                 autoFocus
                 onBlur={handleBlur}
-                error={errors.email}
             />
             <Input
                 label="비밀번호"
