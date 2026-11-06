@@ -53,8 +53,8 @@ exports.register = async (email, password, nickname) => {
 exports.login = async (email, password) => {
     const user = await userRepo.findByEmail(email);
     if (!user || user.state !== USER_STATE.ACTIVE) {
-        const error = new Error("존재하지 않는 사용자입니다.");
-        error.status = 401;
+        const error = new Error("이용이 제한된 계정입니다.");
+        error.status = 403;
         throw error;
     }
 
