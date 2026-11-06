@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import Button from '../components/common/Button'
 import Input from '../components/common/Input'
 import styles from './SignupPage.module.css'
+import { validateEmail, validatePassword, validateNickname } from '../utils/validators'
 
 export default function SignupPage() {
 
@@ -12,6 +13,18 @@ export default function SignupPage() {
     const [nicknameCheck, setNicknameCheck] = useState('idle')  // 서버 응답
     const [submitting, setSubmitting] = useState(false)         // 요청 중
     */
+    const [touched, setTouched] = useState({email: false, password: false, nickname: false})
+
+    const handleBlur = (e) => {
+        const {name} = e.target
+        setTouched((prev) => ({ ...prev, [name]: true}))
+    }
+
+    const errors = {
+        email: touched.email ? validateEmail(form.email) : '',
+        password: touched.password ? validatePassword(form.password) : '',
+        nickname: touched.nickname ? validateNickname(form.nickname) : '',
+    }
 
     const handleChange = (e) => {
         const { name, checked, value, type } = e.target
@@ -32,7 +45,10 @@ export default function SignupPage() {
                 onChange={handleChange}
                 autoComplete="email"
                 action={<Button variant="lime">중복확인</Button>}
-                autoFocus />
+                autoFocus
+                onBlur={handleBlur}
+                error={errors.email}
+            />
             <Input
                 label="비밀번호"
                 name="password"
@@ -40,7 +56,10 @@ export default function SignupPage() {
                 value={form.password}
                 onChange={handleChange}
                 autoComplete="new-password"
-                hint="8~20자 · 공백은 사용 불가입니다"
+                onBlur={handleBlur}
+                error={errors.password}
+                hint="8~20자 · 영문/숫자/특수문자 · 공백 불가"
+
             />
             <Input
                 label="닉네임"
@@ -49,7 +68,9 @@ export default function SignupPage() {
                 value={form.nickname}
                 onChange={handleChange}
                 action={<Button variant="lime">중복확인</Button>}
-                hint="2~30자 · 한글·영문·숫자만 입력해주세요"
+                onBlur={handleBlur}
+                error={errors.nickname}
+                hint="2~30자 · 한글·영문·숫자만 입력"
             />
 
             <label className={styles.agree}>
