@@ -8,9 +8,6 @@ import LoginPage from '../pages/LoginPage'
 import PlaceholderPage from '../pages/PlaceholderPage'
 import NotFoundPage from '../pages/NotFoundPage'
 import DevComponentsPage from '../pages/DevComponentsPage'
-import SignupPage from '../pages/SignupPage'
-import MainPage from '../pages/MainPage'
-import MyPage from '../pages/MyPage'
 import QuestionDetailPage from '../pages/QuestionDetailPage'
 import QuestionListPage from '../pages/QuestionListPage'
 import QuestionWritePage from '../pages/QuestionWritePage'
@@ -52,7 +49,7 @@ const router = createBrowserRouter([
   {
     element: <RootLayout />,
     children: [
-      { path: '/', element: <MainPage /> },
+      { path: '/', element: <PlaceholderPage eyebrow="HOME" title="메인" wbs="5.3" wireframe="05" /> },
       {
         path: '/questions',
         element: <QuestionListPage />,
@@ -64,7 +61,12 @@ const router = createBrowserRouter([
             path: '/questions/new',
             element: <QuestionWritePage />,
           },
-          { path: '/mypage', element: <MyPage /> },
+          {
+            // 질문 수정 : 작성 화면을 재사용 (주소에 질문 번호가 있으면 수정 모드)
+            path: '/questions/:questionId/edit',
+            element: <QuestionWritePage />,
+          },
+          { path: '/mypage', element: <PlaceholderPage eyebrow="MY PAGE" title="마이페이지" wbs="5.4" wireframe="06" /> },
           { path: '/shop', element: <PlaceholderPage eyebrow="SHOP" title="상점 (확장 단계)" wbs="7.3" /> },
         ],
       },
@@ -86,7 +88,7 @@ const router = createBrowserRouter([
             element: <AuthLayout />,
             children: [
               { path: '/login', element: <LoginPage /> },
-              { path: '/signup', element: <SignupPage /> },
+              { path: '/signup', element: <PlaceholderPage eyebrow="JOIN buGym" title="회원가입" wbs="5.2" wireframe="02" /> },
             ],
           },
         ],

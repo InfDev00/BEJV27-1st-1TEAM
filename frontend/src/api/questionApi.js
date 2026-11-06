@@ -36,6 +36,21 @@ export async function createQuestion(payload) {
 }
 
 /**
+ * 질문 수정 (작성자 본인 또는 관리자) → 명세서 : PUT /api/questions/:id (인증 필요)
+ * 보내는 데이터는 질문 등록(createQuestion)과 같은 모양 (수정한 전체 내용)
+ * ※ 연습용 서버(mock)를 거치지 않고 항상 실제 백엔드 API 를 호출함
+ *   → 백엔드가 꺼져 있거나 VITE_USE_MOCK=true 로 개발 중이면 수정 저장은 실패(에러 알림)함
+ * 실패 : 401 (로그인 필요) / 403 (작성자 아님) / 404 (없는 질문)
+ * @param {number|string} questionId
+ * @param {{ type: 'body'|'etc', title: string, content: string, category: string,
+ *           bodyParts: string[], exercises: string[] }} payload
+ */
+export async function updateQuestion(questionId, payload) {
+  const res = await client.put(`/questions/${questionId}`, payload)
+  return res.data
+}
+
+/**
  * 질문 삭제 (작성자 본인 또는 관리자) → 명세서 : DELETE /api/questions/:id (인증 필요)
  * ※ 연습용 서버(mock)를 거치지 않고 항상 실제 백엔드 API 를 호출함
  *   → 백엔드가 꺼져 있거나 VITE_USE_MOCK=true 로 개발 중이면 삭제는 실패(에러 알림)함

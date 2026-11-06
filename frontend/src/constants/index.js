@@ -1,5 +1,6 @@
 // ── 화면 여러 곳에서 같이 쓰는 고정값 ──
 // 와이어프레임 · 회의 결과 기준. 값이 바뀌면 여기만 고치기
+// ❓ 코드 숫자(0/1/2)는 API 명세 회의(A3)에서 확정되면 맞추기
 
 /** 질문 작성 · 필터 : 부위 (여러 개 선택 가능) */
 export const BODY_PARTS = ['어깨', '복근(코어)', '가슴', '팔(이두/삼두)', '등', '하체']
@@ -30,10 +31,11 @@ export const SORT_OPTIONS = [
 /** 한 페이지 질문 개수 ❓ (C1) */
 export const PAGE_SIZE = 10
 
-export const ROLE = { USER: 'USER', ADMIN: 'ADMIN' }
+/** 권한 (ERD : 0 일반 / 1 관리자) */
+export const ROLE = { USER: 0, ADMIN: 1 }
 
-/** 회원 상태 (schema.sql ENUM) */
-export const USER_STATE = { ACTIVE: 'ACTIVE', BLOCKED: 'BLOCKED', WITHDRAWN: 'WITHDRAWN' }
+/** 회원 상태 (ERD : 0 정상 / 1 블락 / 2 탈퇴) */
+export const USER_STATUS = { ACTIVE: 0, BLOCKED: 1, WITHDRAWN: 2 }
 
 /** 신고 사유 */
 export const REPORT_REASONS = ['욕설 · 비방', '광고 · 홍보', '잘못된 정보', '기타']
