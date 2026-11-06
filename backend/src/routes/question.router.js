@@ -1,6 +1,7 @@
 const express = require("express");
 
 const questionController = require("../controllers/question.controller");
+const { validateQuestion } = require("../middlewares/validation.middleware");
 
 const router = express.Router();
 
@@ -10,8 +11,8 @@ router.get("/search", questionController.getQuestionByTitle);
 
 router.get("/:id", questionController.getQuestionById);
 
-router.post("/", questionController.createQuestion);
-router.put("/:id", questionController.updateQuestionById);
+router.post("/", validateQuestion, questionController.createQuestion);
+router.put("/:id", validateQuestion, questionController.updateQuestionById);
 router.delete("/:id", questionController.deleteQuestionById);
 
 module.exports = router;
