@@ -1,0 +1,133 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import PageContainer from '../layouts/PageContainer'
+import Card from '../components/common/Card'
+import Badge from '../components/common/Badge'
+import Button from '../components/common/Button'
+import BugAvatar from '../components/common/BugAvatar'
+import { EmptyState, ErrorState, LoadingSkeleton } from '../components/common/StatusView'
+import { useAuth } from '../contexts/useAuth'
+import { getMyProfile } from '../api/myApi'
+import { getMvpList } from '../api/mainApi'
+import { getErrorMessage } from '../api/client'
+import styles from './MainPage.module.css'
+
+export default function MainPage() {
+  const { user, isLoggedIn } = useAuth()
+
+  // ① 유저 정보 카드 — 로그인했을 때만 상세 프로필 조회 (상태 A: 비로그인)
+  const [profile, setProfile] = useState(null)
+  const [profileError, setProfileError] = useState('')
+
+  const loadProfile = () => {
+    setProfileError('')
+    getMyProfile(user.id)
+      .then(setProfile)
+      .catch((err) => setProfileError(getErrorMessage(err)))
+  }
+
+  useEffect(() => {
+    if (isLoggedIn) loadProfile()
+  }, [isLoggedIn])
+
+  // ③ MVP 질문 리스트 (상태 B: 0건)
+  const [mvpList, setMvpList] = useState(null)
+  const [mvpLoading, setMvpLoading] = useState(true)
+  const [mvpError, setMvpError] = useState('')
+
+  const loadMvp = () => {
+    setMvpLoading(true)
+    setMvpError('')
+    getMvpList({ size: 5 })
+      .then(setMvpList)
+      .catch((err) => setMvpError(getErrorMessage(err)))
+      .finally(() => setMvpLoading(false))
+  }
+
+  useEffect(() => {
+    loadMvp()
+  }, [])
+
+  return (
+    <PageContainer
+      eyebrow="HOME"
+      title="오늘도 한 단계 성장해봐요"
+      actions={
+        <Link to="/questions">
+          <Button variant="secondary">질문 게시판 가기 →</Button>
+        </Link>
+      }
+    >
+      <div className={styles.grid}>
+        {/* ① 유저 정보 카드 */}
+        <Card title="내 캐릭터">
+          {!isLoggedIn ? (
+              <EmptyState title="로그인하고 내 벌레를 키워보세요" description="질문과 답변으로 벌레가 성장해요">
+              <Link to="/login">
+                <Button variant="lime">로그인</Button>
+              </Link>
+            </EmptyState>
+          ) : profileError ? (
+            <ErrorState message={profileError} onRetry={loadProfile} />
+          ) : !profile ? (
+            <LoadingSkeleton count={1} />
+          ) : (
+            <div className={styles.profile}>
+              <BugAvatar level={profile.level} size={56} />
+              <p className={styles.nickname}>{profile.nickname}</p>
+              <Badge variant="active">Lv.{profile.level}</Badge>
+              <div className={styles.expBar}>
+                <div
+                  className={styles.expFill}
+                  style={{ width: `${Math.min(100, (profile.exp / profile.nextExp) * 100)}%` }}
+                />
+              </div>
+              <p className={styles.expText}>{profile.exp} / {profile.nextExp} EXP</p>
+              <p className={styles.point}>{profile.point.toLocaleString()} P</p>
+            </div>
+          )}
+        </Card>
+
+        {/* ② 홈짐(캐릭터 꾸미기) 미리보기 */}
+        <Card
+          title="나의 홈짐"
+          extra={
+            <Link to="/mypage">
+              <Button variant="secondary" size="sm">꾸미러 가기 →</Button>
+            </Link>
+          }
+        >
+          <div className={styles.housingPreview}>홈짐 꾸미기 화면 (추후 연결)</div>
+        </Card>
+      </div>
+
+      {/* ③ MVP 질문 리스트 */}
+      <Card title="이번 주 MVP 질문" extra="좋아요 많은 순">
+        {mvpLoading && <LoadingSkeleton count={3} />}
+        {!mvpLoading && mvpError && <ErrorState message={mvpError} onRetry={loadMvp} />}
+        {!mvpLoading && !mvpError && mvpList?.length === 0 && (
+            <EmptyState title="아직 MVP 질문·답변이 없어요" description="좋아요를 많이 받은 글이 여기에 올라와요">
+            <Link to="/questions">
+              <Button variant="secondary">질문 둘러보기</Button>
+            </Link>
+          </EmptyState>
+        )}
+        {!mvpLoading && !mvpError && mvpList?.length > 0 && (
+          <ol className={styles.mvpList}>
+            {mvpList.map((item, i) => (
+              <li key={item.id} className={styles.mvpItem}>
+                <span className={styles.rank}>{i + 1}</span>
+                <Badge variant="mvp">MVP</Badge>
+                <Link to={`/questions/${item.questionId}`} className={styles.mvpTitle}>
+                  {item.title}
+                </Link>
+                <span className={styles.mvpMeta}>{item.nickname}</span>
+                <span className={styles.like}>♥ {item.likeCount}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </Card>
+    </PageContainer>
+  )
+}
