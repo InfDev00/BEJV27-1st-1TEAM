@@ -120,7 +120,7 @@ const validateAdmin = (req, res, next) => {
 }
 
 const valdiateParams = (req, res, next) => {
-    for (const [key, value] of Object.entries(erq.params)) {
+    for (const [key, value] of Object.entries(req.params)) {
         if (!/^[1-9]\d*$/.test(value)) return setError(res, 400, `잘못된 ${key} 입니다.`);
     }
     next();
