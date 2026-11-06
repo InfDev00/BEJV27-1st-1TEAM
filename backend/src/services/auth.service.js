@@ -52,16 +52,30 @@ exports.register = async (email, password, nickname) => {
 
 exports.login = async (email, password) => {
     const user = await userRepo.findByEmail(email);
-    if (!user || user.state !== USER_STATE.ACTIVE) {
-        const error = new Error("이용이 제한된 계정입니다.");
+
+    if (!user) {
+        const error = new Error("이메일 또는 비밀번호가 올바르지 않습니다.");
+        error.status = 401;
+        throw error;
+    }
+
+    const isPwMatched = await bcrypt.compare(password, user.password);
+
+    if (!isPwMatched) {
+        const error = new Error("이메일 또는 비밀번호가 올바르지 않습니다.");
+        error.status = 401;
+        throw error;
+    }
+
+    if (user.state === USER_STATE.WITHDRAWN) {
+        const error = new Error("탈퇴한 사용자입니다.");
         error.status = 403;
         throw error;
     }
 
-    const isPwMatched = await bcrypt.compare(password.toLowerCase(), user.password);
-    if (!isPwMatched) {
-        const error = new Error("존재하지 않는 사용자입니다.");
-        error.status = 401;
+    if (user.state === USER_STATE.BLOCKED) {
+        const error = new Error("이용이 제한된 계정입니다.");
+        error.status = 403;
         throw error;
     }
 
