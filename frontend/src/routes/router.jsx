@@ -1,4 +1,5 @@
-import { createBrowserRouter } from 'react-router-dom'
+import { createBrowserRouter, Navigate } from 'react-router-dom'
+import { useAuth } from '../contexts/useAuth'
 import RootLayout from '../layouts/RootLayout'
 import AuthLayout from '../layouts/AuthLayout'
 import PrivateRoute from './PrivateRoute'
@@ -15,6 +16,12 @@ import QuestionDetailPage from '../pages/QuestionDetailPage'
 import QuestionListPage from '../pages/QuestionListPage'
 import QuestionWritePage from '../pages/QuestionWritePage'
 import AdminPage from '../pages/AdminPage'
+
+// 헤더의 '마이페이지' 메뉴는 그대로 두고, 관리자라면 관리자 페이지로 이동
+function MyPageRoute() {
+  const { isAdmin } = useAuth()
+  return isAdmin ? <Navigate to="/admin" replace /> : <MyPage />
+}
 
 // ── 라우트 표 (와이어프레임 01 ~ 12 와 1:1) ──
 //
@@ -64,7 +71,7 @@ const router = createBrowserRouter([
             path: '/questions/new',
             element: <QuestionWritePage />,
           },
-          { path: '/mypage', element: <MyPage /> },
+          { path: '/mypage', element: <MyPageRoute /> },
           { path: '/shop', element: <PlaceholderPage eyebrow="SHOP" title="상점 (확장 단계)" wbs="7.3" /> },
         ],
       },
