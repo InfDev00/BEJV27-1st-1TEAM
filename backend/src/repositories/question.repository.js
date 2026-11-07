@@ -1,14 +1,5 @@
 const pool = require("../config/db");
 
-exports.findAll = async () => {
-    const sql = `
-        SELECT * 
-        FROM Question 
-    `;
-    const [rows] = await pool.query(sql);
-    return rows;
-}
-
 exports.findById = async (id) => {
     const sql = `
         SELECT * 
@@ -19,7 +10,7 @@ exports.findById = async (id) => {
     return rows[0] ?? null;
 }
 
-exports.findAllPublished = async (userId, limit, offset, sortOption) => {
+exports.findAllQuestions = async (userId, limit, offset, sortOption) => {
     const condition = ["isDrafted = 0", "isBlocked = 0"];
     const params = []; // SQL 쿼리에서 사용할 파라미터 배열
 

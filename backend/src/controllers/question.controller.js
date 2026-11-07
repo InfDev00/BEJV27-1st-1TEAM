@@ -1,16 +1,6 @@
 const questionService = require("../services/question.service");
 const SORT_STATE = require("../constants/sortState");
 
-const getAllQuestions = async (req, res) => {
-    const questions = await questionService.getAllQuestions();
-    res.status(200).json(
-        {
-            message: "전체 질문 조회 성공",
-            data: questions
-        }
-    );
-};
-
 const getQuestionById = async (req, res) => {
     const { id } = req.params; // id = 질문번호
     const question = await questionService.getQuestionById(id);
@@ -22,7 +12,7 @@ const getQuestionById = async (req, res) => {
     );
 };
 
-const getAllPublishedQuestions = async (req, res) => {
+const getAllQuestions = async (req, res) => {
     let userId = req.query.userId;
     const page = parseInt(req.query.page) || 1;
     const size = parseInt(req.query.size) || 10;
@@ -48,7 +38,7 @@ const getAllPublishedQuestions = async (req, res) => {
         }
     }
 
-    const questions = await questionService.getAllPublishedQuestions(userId, page, size, sort);
+    const questions = await questionService.getAllQuestions(userId, page, size, sort);
 
     res.status(200).json(
         {

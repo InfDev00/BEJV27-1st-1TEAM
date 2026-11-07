@@ -11,13 +11,12 @@ const router = express.Router();
 router.use("/:questionId/answers", answerRouter);
 
 router.get("/", questionController.getAllQuestions);
-router.get("/published", questionController.getAllPublishedQuestions);
 router.get("/search", questionController.getQuestionByTitle);
 
 router.get("/:id", questionController.getQuestionById);
 
 router.post("/", authMiddleware, validateQuestion, questionController.createQuestion);
-router.put("/:id", authMiddleware, validateQuestion, validateQuestionOwner, questionController.updateQuestionById);
+router.put("/:id", authMiddleware, validateQuestionOwner, validateQuestion, questionController.updateQuestionById);
 router.delete("/:id", authMiddleware, validateQuestionOwner, questionController.deleteQuestionById);
 
 module.exports = router;
