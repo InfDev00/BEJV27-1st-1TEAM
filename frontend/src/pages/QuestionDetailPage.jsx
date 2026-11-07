@@ -11,7 +11,6 @@ import { EmptyState, ErrorState, LoadingSkeleton } from '../components/common/St
 import styles from './QuestionDetailPage.module.css'
 import { acceptAnswer, createAnswer, deleteAnswer, deleteQuestion, getQuestion, toggleLike, toggleMvp } from '../api/questionApi'
 import { createReport } from '../api/reportApi'
-import { REPORT_REASONS } from '../constants'
 import { useAuth } from '../contexts/useAuth'
 import { useToast } from '../contexts/useToast'
 import { formatDate, formatDateTime } from '../utils/formatDate'
@@ -40,7 +39,6 @@ export default function QuestionDetailPage() {
   const [showDelete, setShowDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [answerDeleteTarget, setAnswerDeleteTarget] = useState(null) // 삭제 확인 중인 답변 번호
-  const [reportReason, setReportReason] = useState(REPORT_REASONS[0])
   const [notice, setNotice] = useState('')
   // 열려 있는 ... 메뉴 (질문: 'question', 답변: 'answer-답변id', 없으면 null) — 한 번에 하나만 열림
   const [openMenu, setOpenMenu] = useState(null)
@@ -95,7 +93,7 @@ export default function QuestionDetailPage() {
   // (화면에서 막는 것이므로 실제 권한 검사는 백엔드에서 반드시 해야 함)
   const handleQuestionEdit = () => {
     if (!canManageQuestion) return showToast('작성자 본인이 아니라면 수정할 수 없습니다.', 'error')
-    setNotice('수정 화면은 질문 작성 페이지에서 연결해 주세요.')
+    navigate(`/questions/${question.questionId}/edit`) // 작성 화면을 수정 모드로 열기
   }
 
   const handleQuestionDelete = () => {
@@ -157,7 +155,6 @@ export default function QuestionDetailPage() {
 
   // 신고 : 접수하면 관리자 페이지 '신고 관리'에 쌓임 (신고 대상의 작성자 · 제목은 서버가 찾아서 저장)
   const openReport = (type, id) => {
-    setReportReason(REPORT_REASONS[0])
     setReportTarget({ type, id })
   }
 
@@ -165,7 +162,7 @@ export default function QuestionDetailPage() {
     if (!reportTarget || reporting) return
     setReporting(true)
     try {
-      await createReport({ targetType: reportTarget.type, targetId: reportTarget.id, reason: reportReason })
+      await createReport({ targetType: reportTarget.type, targetId: reportTarget.id })
       setReportTarget(null)
       setNotice('신고가 접수되었습니다. 관리자가 확인 후 처리합니다.')
     } catch (error) {
@@ -464,12 +461,6 @@ export default function QuestionDetailPage() {
           </>
         }
       >
-        <label className={styles.modalLabel}>신고 사유</label>
-        <select className={styles.select} value={reportReason} onChange={(e) => setReportReason(e.target.value)}>
-          {REPORT_REASONS.map((reason) => (
-            <option key={reason}>{reason}</option>
-          ))}
-        </select>
       </Modal>
 
       <ConfirmDialog

@@ -44,8 +44,6 @@ client.interceptors.response.use(
 // 응답 자체가 없으면(서버 꺼짐, 네트워크) err.response 가 undefined
 export function getErrorMessage(error, fallback = '잠시 후 다시 시도해 주세요') {
   if (error.response) {
-    // 500번대 = 서버 쪽 문제 (서버 에러, 개발 중 백엔드 꺼짐 → Vite 프록시 500 포함)
-    if (error.response.status >= 500) return '서버에 문제가 생겼어요. 잠시 후 다시 시도해 주세요'
     return error.response.data?.message || fallback
   }
   if (error.request) {

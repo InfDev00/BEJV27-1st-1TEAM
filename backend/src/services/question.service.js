@@ -4,11 +4,6 @@ const questionRepo = require("../repositories/question.repository");
 const mvpHistoryRepo = require("../repositories/mvpHistory.repository");
 const userRepo = require("../repositories/user.repository");
 
-exports.getAllQuestions = async () => {
-    const rows = await questionRepo.findAll();
-    return rows.map((row) => new Question(row));
-};
-
 exports.getQuestionById = async (id) => {
     const row = await questionRepo.findById(id);
     if (!row) {
@@ -32,8 +27,12 @@ exports.getAllQuestionsByUserId = async (page, size, userId) => {
     };
 }
 
-exports.getAllPublishedQuestions = async (userId, page = "1", pageSize = "10", sort = "latest") => {
-    const rows = await questionRepo.findAllPublished(userId, page, pageSize, sort);
+exports.getAllQuestions = async (userId, page, size, sort) => {
+    const sortOption = (sort === "latest" ? "createdAt DESC" : "createdAt");
+    const limit = size;
+    const offset = (page - 1) * size;
+
+    const rows = await questionRepo.findAllQuestions(userId, limit, offset, sortOption);
     return rows.map((row) => new Question(row));
 };
 

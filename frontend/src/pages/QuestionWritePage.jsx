@@ -1,12 +1,19 @@
-import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
 import Button from '../components/common/Button'
 import Card from '../components/common/Card'
 import Input from '../components/common/Input'
 import ConfirmDialog from '../components/common/ConfirmDialog'
+import { ErrorState, LoadingSkeleton } from '../components/common/StatusView'
 import { QUESTION_TYPES, BODY_PARTS } from '../constants'
-import { createQuestion } from '../api/questionApi'
+import { createQuestion, getQuestion, updateQuestion } from '../api/questionApi'
+import { useAuth } from '../contexts/useAuth'
+import { useToast } from '../contexts/useToast'
 import styles from './QuestionWritePage.module.css'
+
+// ── 질문 작성 · 질문 수정 (같은 화면을 함께 사용) ──
+//   /questions/new                  → 질문 작성
+//   /questions/:questionId/edit     → 질문 수정 : 기존 내용을 불러와 채우고, 작성자 본인(또는 관리자)만 들어올 수 있음
 
 // 부위 선택에 따라 노출할 운동 기구 목록. 사진은 추후 equipment.image 경로를 추가해 연결합니다.
 const EQUIPMENT_BY_PART = {
@@ -22,6 +29,11 @@ const MAX_CONTENT_LENGTH = 2000
 
 export default function QuestionWritePage() {
   const navigate = useNavigate()
+  const { questionId } = useParams()
+  const isEdit = Boolean(questionId) // 주소에 질문 번호가 있으면 수정 화면
+  const { user, isAdmin } = useAuth()
+  const { showToast } = useToast()
+
   const [questionType, setQuestionType] = useState('body')
   const [bodyParts, setBodyParts] = useState(['가슴'])
   const [selectedEquipment, setSelectedEquipment] = useState('')
@@ -30,12 +42,47 @@ export default function QuestionWritePage() {
   const [showCancel, setShowCancel] = useState(false)
   const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  // 수정 화면 : 기존 질문을 불러오는 상태 ('loading' | 'ready' | 'error' | 'notfound')
+  const [loadStatus, setLoadStatus] = useState(isEdit ? 'loading' : 'ready')
+  const [reloadCount, setReloadCount] = useState(0)
   const isEtc = questionType === 'etc'
+
+  // ── 수정 화면 : 기존 질문 불러와서 입력칸 채우기 ──
+  useEffect(() => {
+    if (!isEdit) return undefined
+    let ignore = false
+    getQuestion(questionId)
+      .then((question) => {
+        if (ignore) return
+        // 작성자 본인 또는 관리자만 수정 가능 (화면에서 막는 것 — 실제 권한 검사는 백엔드에서 반드시 해야 함)
+        const canEdit = isAdmin || (user !== null && user.id === question.authorId)
+        if (!canEdit) {
+          showToast('작성자 본인이 아니라면 수정할 수 없습니다.', 'error')
+          navigate(`/questions/${questionId}`, { replace: true })
+          return
+        }
+        const etc = !(question.bodyParts?.length > 0) // 부위가 없으면 기타(유산소 · 식단) 질문
+        setQuestionType(etc ? 'etc' : 'body')
+        setBodyParts(etc ? [] : question.bodyParts)
+        setSelectedEquipment(etc ? '' : question.exercises?.[0] ?? '')
+        setTitle(question.title ?? '')
+        setContent(question.content ?? '')
+        setLoadStatus('ready')
+      })
+      .catch((error) => {
+        if (!ignore) setLoadStatus(error.response?.status === 404 ? 'notfound' : 'error')
+      })
+    return () => {
+      ignore = true
+    }
+  }, [questionId, reloadCount]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const equipmentOptions = useMemo(() => {
     const related = bodyParts.flatMap((part) => EQUIPMENT_BY_PART[part] || [])
-    return [...new Set(related), '기구 없음']
-  }, [bodyParts])
+    // 수정 화면 : 예전에 고른 기구가 목록에 없어도 선택된 채로 보이게 함
+    const current = selectedEquipment && selectedEquipment !== '기구 없음' ? [selectedEquipment] : []
+    return [...new Set([...related, ...current]), '기구 없음']
+  }, [bodyParts, selectedEquipment])
 
   const toggleBodyPart = (part) => {
     const next = bodyParts.includes(part)
@@ -75,21 +122,56 @@ export default function QuestionWritePage() {
 
     setSubmitting(true)
     setMessage('')
+    const payload = {
+      type: questionType,
+      title: title.trim(),
+      content: content.trim(),
+      category: isEtc ? '기타 (유산소 · 식단)' : bodyParts[0],
+      bodyParts: isEtc ? [] : bodyParts,
+      exercises: isEtc ? [] : [selectedEquipment],
+    }
     try {
-      const result = await createQuestion({
-        type: questionType,
-        title: title.trim(),
-        content: content.trim(),
-        category: isEtc ? '기타 (유산소 · 식단)' : bodyParts[0],
-        bodyParts: isEtc ? [] : bodyParts,
-        exercises: isEtc ? [] : [selectedEquipment],
-      })
-      navigate('/questions')
+      if (isEdit) {
+        await updateQuestion(questionId, payload) // 수정 : 실제 백엔드 API (PUT /questions/:id)
+        showToast('질문을 수정했어요')
+        navigate(`/questions/${questionId}`)
+      } else {
+        await createQuestion(payload)
+        navigate('/questions')
+      }
     } catch (error) {
-      setMessage(error.response?.data?.message || '질문 등록에 실패했어요. 로그인 상태를 확인해 주세요.')
+      setMessage(
+        error.response?.data?.message ||
+          (isEdit ? '질문 수정에 실패했어요. 로그인 상태를 확인해 주세요.' : '질문 등록에 실패했어요. 로그인 상태를 확인해 주세요.'),
+      )
     } finally {
       setSubmitting(false)
     }
+  }
+
+  // ── 수정 화면 : 불러오는 중 · 없는 질문 · 에러 ──
+  if (loadStatus !== 'ready') {
+    return (
+      <main className={styles.page}>
+        {loadStatus === 'loading' && <LoadingSkeleton count={3} />}
+        {loadStatus === 'notfound' && (
+          <ErrorState
+            message="존재하지 않는 질문이에요"
+            description="삭제되었거나 잘못된 주소일 수 있어요"
+            onRetry={() => navigate('/questions')}
+          />
+        )}
+        {loadStatus === 'error' && (
+          <ErrorState
+            message="질문을 불러오지 못했어요"
+            onRetry={() => {
+              setLoadStatus('loading')
+              setReloadCount((n) => n + 1)
+            }}
+          />
+        )}
+      </main>
+    )
   }
 
   return (
@@ -97,8 +179,12 @@ export default function QuestionWritePage() {
       <header className={styles.heading}>
         <div>
           <p className={styles.eyebrow}>BUGYM Q&A</p>
-          <h1>질문 작성</h1>
-          <p>궁금한 내용을 남기고 운동 경험자들의 답변을 받아보세요.</p>
+          <h1>{isEdit ? '질문 수정' : '질문 작성'}</h1>
+          <p>
+            {isEdit
+              ? '질문 내용을 고쳐서 다시 저장할 수 있어요.'
+              : '궁금한 내용을 남기고 운동 경험자들의 답변을 받아보세요.'}
+          </p>
         </div>
       </header>
 
@@ -210,19 +296,23 @@ export default function QuestionWritePage() {
           </div>
           <div className={styles.actionButtons}>
             <Button variant="secondary" onClick={() => setShowCancel(true)}>취소</Button>
-            <Button type="submit" disabled={submitting}>{submitting ? '등록 중...' : '질문 등록하기'}</Button>
+            <Button type="submit" disabled={submitting}>
+              {isEdit
+                ? (submitting ? '수정 중...' : '수정하기')
+                : (submitting ? '등록 중...' : '질문 등록하기')}
+            </Button>
           </div>
         </footer>
       </form>
 
       <ConfirmDialog
         open={showCancel}
-        title="작성을 취소할까요?"
-        message="작성 중인 내용은 저장되지 않습니다."
+        title={isEdit ? '수정을 취소할까요?' : '작성을 취소할까요?'}
+        message={isEdit ? '수정한 내용은 저장되지 않습니다.' : '작성 중인 내용은 저장되지 않습니다.'}
         confirmText="나가기"
         danger
         onClose={() => setShowCancel(false)}
-        onConfirm={() => { setShowCancel(false); navigate('/questions') }}
+        onConfirm={() => { setShowCancel(false); navigate(isEdit ? `/questions/${questionId}` : '/questions') }}
       />
     </main>
   )
