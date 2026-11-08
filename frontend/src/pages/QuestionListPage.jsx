@@ -10,7 +10,7 @@ import { EmptyState, ErrorState, LoadingSkeleton } from '../components/common/St
 import { getQuestions, deleteQuestion } from '../api/questionApi'
 import { useAuth } from '../contexts/useAuth'
 import { useToast } from '../contexts/useToast'
-import { BODY_PARTS, PAGE_SIZE, SORT_OPTIONS, STATUS_FILTERS } from '../constants'
+import { PAGE_SIZE, SORT_OPTIONS, STATUS_FILTERS } from '../constants'
 import { formatTimeAgo } from '../utils/formatDate'
 import styles from './QuestionListPage.module.css'
 
@@ -18,7 +18,6 @@ import styles from './QuestionListPage.module.css'
 // 검색 · 필터 · 정렬 · 페이지 번호를 전부 주소(?status=solved&page=2 …)에 저장
 //  → 새로고침 · 뒤로가기를 해도 같은 화면, 주소 복사로 공유도 가능
 // 질문 제목을 누르면 /questions/:questionId (질문 상세) 로 이동
-// 태그는 사용하지 않고, 카테고리는 부위 6개(어깨 · 복근(코어) · 가슴 · 팔(이두/삼두) · 등 · 하체)로만 구분
 
 export default function QuestionListPage() {
   const navigate = useNavigate()
@@ -29,7 +28,6 @@ export default function QuestionListPage() {
   // ── 주소(?...) → 조건 ──
   const page = Number(searchParams.get('page')) || 1
   const status = searchParams.get('status') || 'all'
-  const category = searchParams.get('category') || ''
   const sort = searchParams.get('sort') || 'latest'
   const keyword = searchParams.get('keyword') || ''
   const mvpOnly = searchParams.get('mvp') === '1'
@@ -41,7 +39,7 @@ export default function QuestionListPage() {
   const [deleting, setDeleting] = useState(false)
 
   // 조건이 바뀌면 key 가 바뀜 → result.key 와 다르면 "불러오는 중"
-  const queryKey = JSON.stringify([page, status, category, sort, keyword, mvpOnly, reloadCount])
+  const queryKey = JSON.stringify([page, status, sort, keyword, mvpOnly, reloadCount])
   const loading = result.key !== queryKey
 
   useEffect(() => {
@@ -49,7 +47,6 @@ export default function QuestionListPage() {
 
     const params = { page, size: PAGE_SIZE, sort, status }
     if (keyword) params.keyword = keyword
-    if (category) params.category = category
     if (mvpOnly) params.mvp = true
 
     getQuestions(params)
@@ -68,6 +65,7 @@ export default function QuestionListPage() {
   // ── 조건 바꾸기 : 값이 비었거나 기본값이면 주소에서 뺌, 페이지가 아닌 걸 바꾸면 1페이지로 ──
   const updateParams = (changes) => {
     const next = new URLSearchParams(searchParams)
+    next.delete('category') // 기존 주소에 남아 있는 카테고리 조건도 제거
     Object.entries(changes).forEach(([key, value]) => {
       if (value === '' || value === false || value === null || value === undefined) next.delete(key)
       else next.set(key, value === true ? '1' : String(value))
@@ -105,7 +103,7 @@ export default function QuestionListPage() {
   }
 
   const totalPages = Math.max(1, Math.ceil(result.total / PAGE_SIZE))
-  const hasCondition = Boolean(keyword || category || mvpOnly || status !== 'all')
+  const hasCondition = Boolean(keyword || mvpOnly || status !== 'all')
 
   return (
     <PageContainer
@@ -132,9 +130,6 @@ export default function QuestionListPage() {
       <section className={styles.filter} aria-label="필터">
         <div className={styles.filterHead}>
           <h2>필터</h2>
-          <button type="button" className={styles.resetButton} onClick={resetFilters}>
-            초기화
-          </button>
         </div>
 
         <div className={styles.filterRow}>
@@ -149,21 +144,6 @@ export default function QuestionListPage() {
             />
           </div>
 
-          <label className={styles.filterItem}>
-            <span className={styles.filterLabel}>카테고리</span>
-            <select
-              className={styles.select}
-              value={category}
-              onChange={(e) => updateParams({ category: e.target.value })}
-            >
-              <option value="">전체 카테고리</option>
-              {[...BODY_PARTS, '기타 (유산소 · 식단)'].map((part) => (
-                <option key={part} value={part}>
-                  {part}
-                </option>
-              ))}
-            </select>
-          </label>
 
           <label className={styles.check}>
             <input type="checkbox" checked={mvpOnly} onChange={(e) => updateParams({ mvp: e.target.checked })} />
