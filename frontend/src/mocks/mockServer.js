@@ -161,12 +161,33 @@ function buildSeedReports(list) {
 let reports = saved?.reports ?? buildSeedReports(questions)
 let nextReportId = saved?.nextReportId ?? 105
 
+// ── 마이페이지 · 메인 화면용 : 프로필(닉네임 수정 등)과 홈짐 아이템 ──
+// 레벨 · 경험치 · 포인트는 임시 샘플 값 (백엔드 연결 후에는 API 응답으로 교체)
+const DEFAULT_HOUSING_ITEMS = [
+  { id: 1, name: '러닝머신', equipped: true },
+  { id: 2, name: '덤벨 세트', equipped: true },
+  { id: 3, name: '요가 매트', equipped: false },
+  { id: 4, name: '벽걸이 TV', equipped: false },
+  { id: 5, name: '네온 간판', equipped: false },
+]
+const EXP_HISTORY = [
+  { id: 1, reason: '질문 작성', exp: 10 },
+  { id: 2, reason: '답변 작성', exp: 15 },
+  { id: 3, reason: '내 답변이 채택됨', exp: 30 },
+  { id: 4, reason: '좋아요를 받음', exp: 5 },
+]
+let profiles = saved?.profiles ?? {} // { 회원번호: { nickname } } — 수정한 값만 저장
+let housingItems = saved?.housingItems ?? DEFAULT_HOUSING_ITEMS.map((item) => ({ ...item }))
+users.forEach((u) => {
+  if (profiles[u.id]?.nickname) u.nickname = profiles[u.id].nickname // 새로고침 후에도 바꾼 닉네임 유지
+})
+
 // 데이터를 바꾼 뒤에는 항상 호출해서 localStorage 에 저장
 function persist() {
   try {
     localStorage.setItem(
       STORAGE_KEY,
-      JSON.stringify({ questions, nextAnswerId, nextQuestionId, reports, nextReportId }),
+      JSON.stringify({ questions, nextAnswerId, nextQuestionId, reports, nextReportId, profiles, housingItems }),
     )
   } catch {
     // 저장 공간이 없거나 막혀 있으면 이번 접속 동안만 유지됨
@@ -201,6 +222,26 @@ function requireLogin() {
   const user = getToken() ? getStoredUser() : null
   if (!user) throw mockError(401, '로그인이 필요합니다')
   return user
+}
+
+function findUser(userId) {
+  const user = users.find((u) => u.id === Number(userId))
+  if (!user) throw mockError(404, '존재하지 않는 회원입니다')
+  return user
+}
+
+// 마이페이지 · 메인 카드에 보여줄 내 정보 (비밀번호는 제외)
+function toProfile(user) {
+  return {
+    id: user.id,
+    email: user.email,
+    nickname: user.nickname,
+    level: user.role === 1 ? 10 : 3,
+    exp: 120,
+    nextExp: 300,
+    point: 1250,
+    status: 'active',
+  }
 }
 
 function requireAdmin() {
@@ -315,6 +356,96 @@ async getMvpList({ size = 5 } = {}) {
     const user = { id: users.length + 1, email, password, nickname, role: 0 }
     users.push(user)
     return { userId: user.id }
+  },
+
+  // ── 메인 화면 ──
+  // MVP 질문 : 관리자가 MVP 로 선정한 질문, 좋아요 많은 순
+  async getMvpList({ size = 5 } = {}) {
+    await wait()
+    return questions
+      .filter((q) => q.mvp)
+      .sort((a, b) => b.likeCount - a.likeCount)
+      .slice(0, size)
+      .map((q) => ({ id: q.questionId, questionId: q.questionId, title: q.title, nickname: q.nickname, likeCount: q.likeCount }))
+  },
+
+  // ── 마이페이지 ──
+  async getMyProfile(userId) {
+    await wait(250)
+    return toProfile(findUser(userId))
+  },
+
+  async updateMyProfile(userId, { nickname = '' } = {}) {
+    await wait(250)
+    const user = findUser(userId)
+    const next = String(nickname).trim()
+    if (!next) throw mockError(400, '닉네임을 입력해 주세요')
+    if (users.some((u) => u.id !== user.id && u.nickname === next)) throw mockError(409, '사용 중인 닉네임입니다')
+    user.nickname = next
+    profiles = { ...profiles, [user.id]: { ...profiles[user.id], nickname: next } }
+    persist()
+    return toProfile(user)
+  },
+
+  async getExpHistory() {
+    await wait(250)
+    return EXP_HISTORY.map((h) => ({ ...h }))
+  },
+
+  async getHousingItems() {
+    await wait(250)
+    return housingItems.map((item) => ({ ...item }))
+  },
+
+  // 아이템 장착 : 누를 때마다 장착 ↔ 해제 → 바뀐 전체 목록을 돌려줌
+  async equipHousingItem(itemId) {
+    await wait(250)
+    const item = housingItems.find((i) => i.id === Number(itemId))
+    if (!item) throw mockError(404, '존재하지 않는 아이템입니다')
+    item.equipped = !item.equipped
+    persist()
+    return housingItems.map((i) => ({ ...i }))
+  },
+
+  // 활동 내역 : 작성한 질문 / 작성한 답변 / 채택된 답변 / 좋아요한 질문  → [{ id, title }]
+  async getMyActivity(userId, type) {
+    await wait(250)
+    const me = Number(userId)
+    const byLatest = (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+    if (type === 'questions') {
+      return questions.filter((q) => q.authorId === me).sort(byLatest).map((q) => ({ id: q.questionId, title: q.title }))
+    }
+    if (type === 'likes') {
+      return questions.filter((q) => q.liked).sort(byLatest).map((q) => ({ id: q.questionId, title: q.title }))
+    }
+    if (type === 'answers' || type === 'solvedAnswers') {
+      return questions
+        .flatMap((q) =>
+          q.answers
+            .filter((a) => a.authorId === me && (type === 'answers' || a.accepted))
+            .map((a) => ({ id: a.answerId, title: q.title, createdAt: a.createdAt })),
+        )
+        .sort(byLatest)
+        .map(({ id, title }) => ({ id, title }))
+    }
+    throw mockError(400, '알 수 없는 활동 종류입니다')
+  },
+
+  // 내가 신고한 목록 (질문 상세에서 접수한 신고)
+  async getMyReports(userId) {
+    await wait(250)
+    return reports
+      .filter((r) => r.reporterId === Number(userId))
+      .map((r) => ({ id: r.reportId, targetTitle: r.targetTitle, status: r.status }))
+  },
+
+  // 회원 탈퇴 : 비밀번호가 맞아야 함 (연습용 서버에서는 새로고침하면 계정이 다시 살아남)
+  async deleteAccount(userId, password) {
+    await wait()
+    const user = findUser(userId)
+    if (user.password !== password) throw mockError(403, '비밀번호가 일치하지 않아요')
+    users.splice(users.indexOf(user), 1)
+    return {}
   },
 
   async getQuestions({ page = 1, size = 10, sort = 'latest', status = 'all', keyword = '', category = '', mvp } = {}) {
