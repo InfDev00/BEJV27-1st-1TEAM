@@ -13,6 +13,13 @@ exports.findAllByQuestionId = async (page, size, questionId) => {
     return { rows, count };
 }
 
+exports.findAllByUserId = async (page, size, userId) => {
+    const sql = "SELECT * FROM Answer WHERE userId = ? ORDER BY createdAt DESC, id DESC LIMIT ? OFFSET ?";
+    const [rows] = await pool.query(sql, [userId, size, (page - 1) * size]);
+    const [[{ count }]] = await pool.query("SELECT COUNT(*) AS count FROM Answer WHERE userId = ?", [userId]);
+    return { rows, count };
+}
+
 exports.findById = async (id) => {
     const sql = "SELECT * FROM Answer WHERE id = ?";
     const [rows] = await pool.query(sql, [id]);

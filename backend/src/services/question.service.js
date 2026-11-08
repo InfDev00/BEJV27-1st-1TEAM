@@ -1,10 +1,8 @@
+const pool = require("../config/db")
 const Question = require("../model/question.model");
 const questionRepo = require("../repositories/question.repository");
-
-exports.getAllQuestions = async () => {
-    const rows = await questionRepo.findAll();
-    return rows.map((row) => new Question(row));
-};
+const mvpHistoryRepo = require("../repositories/mvpHistory.repository");
+const userRepo = require("../repositories/user.repository");
 
 exports.getQuestionById = async (id) => {
     const row = await questionRepo.findById(id);
@@ -16,8 +14,25 @@ exports.getQuestionById = async (id) => {
     return new Question(row);
 };
 
-exports.getAllPublishedQuestions = async (userId, page = "1", pageSize = "10", sort = "latest") => {
-    const rows = await questionRepo.findAllPublished(userId, page, pageSize, sort);
+exports.getAllQuestionsByUserId = async (page, size, userId) => {
+    const result = await questionRepo.findAllByUserId(page, size, userId);
+    return {
+        data: result.rows.map(row => new Question(row)),
+        pagination: {
+            page: page,
+            size: size,
+            totalCount: result.count,
+            totalPage: Math.ceil(result.count / size)
+        }
+    };
+}
+
+exports.getAllQuestions = async (userId, page, size, sort) => {
+    const sortOption = (sort === "latest" ? "createdAt DESC" : "createdAt");
+    const limit = size;
+    const offset = (page - 1) * size;
+
+    const rows = await questionRepo.findAllQuestions(userId, limit, offset, sortOption);
     return rows.map((row) => new Question(row));
 };
 
@@ -50,3 +65,22 @@ exports.deleteQuestionById = async (id) => {
     }
     return affectedRows;
 };
+
+exports.setMVPQuestion = async (id) => {
+    const affectedRows = await pool.withTransaction(async (conn) => {
+        const question = await questionRepo.findById(id, conn);
+        if (!question) {
+            const error = new Error("존재하지 않는 질문입니다.");
+            error.status = 404;
+            throw error;
+        }
+        const updated = await questionRepo.updateQuestionMVP(id, conn);
+        await mvpHistoryRepo.create(id, conn);
+        if (updated === 1) {
+            await userRepo.addValue(question.userId, { money: 10 }, conn);
+        }
+        return updated;
+    });
+
+    return affectedRows;
+}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AuthContext } from './authContext'
 import { clearAuth, getStoredUser, getToken, saveAuth } from '../utils/tokenStorage'
+import { ROLE } from '../constants'
 
 // ── 로그인 상태 관리 ──
 // 왜 Context 인가?
@@ -8,8 +9,6 @@ import { clearAuth, getStoredUser, getToken, saveAuth } from '../utils/tokenStor
 //   전부 같은 로그인 정보를 필요로 함 → props 로 여러 단계 내려주는 대신 한 곳에 두고 꺼내 씀
 //
 // 새로고침해도 로그인 유지 : 처음 렌더링할 때 localStorage 에서 읽어서 초기값으로 사용
-
-const ROLE_ADMIN = 1 // ERD : 권한 0 일반 / 1 관리자
 
 export default function AuthProvider({ children }) {
   // useState(() => ...) : 함수로 넘기면 첫 렌더링 때 한 번만 실행 (매번 localStorage 읽지 않음)
@@ -37,7 +36,7 @@ export default function AuthProvider({ children }) {
     () => ({
       user,
       isLoggedIn: user !== null,
-      isAdmin: user?.role === ROLE_ADMIN,
+      isAdmin: user?.role === ROLE.ADMIN,
       login,
       logout,
     }),
