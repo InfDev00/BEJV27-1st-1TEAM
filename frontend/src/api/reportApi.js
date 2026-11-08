@@ -9,8 +9,8 @@ import { mockServer } from '../mocks/mockServer'
  * 신고 접수 (로그인 필요) → { reportId }
  *   명세서 : POST /api/reports (인증 필요)
  * 백엔드는 targetType · targetId 로 신고 대상(질문 / 답변)과 작성자를 찾아서 함께 저장해야 함
- * 실패 : 400 (대상 누락) / 401 (로그인 필요) / 404 (없는 대상) / 409 (같은 사람이 같은 대상을 이미 신고)
- * @param {{ targetType: 'question'|'answer', targetId: number }} body
+ * 실패 : 400 (대상 · 사유 누락) / 401 (로그인 필요) / 404 (없는 대상) / 409 (같은 사람이 같은 대상을 이미 신고)
+ * @param {{ targetType: 'question'|'answer', targetId: number, reason: string }} body
  */
 export async function createReport(body) {
   if (USE_MOCK) return mockServer.createReport(body)
@@ -26,7 +26,7 @@ export async function createReport(body) {
  * @returns {Promise<{ items: Array<{
  *   reportId: number, targetType: 'question'|'answer', targetId: number, questionId: number,
  *   targetTitle: string, reporterId: number|null, reporterNickname: string,
- *   reportedUserId: number, reportedNickname: string,
+ *   reportedUserId: number, reportedNickname: string, reason: string,
  *   status: 'processing'|'done', createdAt: string }>, total: number }>}
  */
 export async function getReports(params) {

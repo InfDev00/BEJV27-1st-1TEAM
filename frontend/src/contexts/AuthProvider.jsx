@@ -37,7 +37,7 @@ export default function AuthProvider({ children }) {
     () => ({
       user,
       isLoggedIn: user !== null,
-      isAdmin: user?.role === ROLE_ADMIN || user?.role === String(ROLE_ADMIN) || user?.role === 'ADMIN',
+      isAdmin: user?.role === ROLE_ADMIN,
       login,
       logout,
     }),

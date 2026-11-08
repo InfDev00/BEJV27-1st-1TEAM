@@ -34,9 +34,8 @@ function loadSaved() {
 }
 
 const users = [
-  { id: 1, email: 'test@bugym.com', password: 'test1234', nickname: '운동하는버그', role: 'USER', state: 'ACTIVE', level: 3, exp: 180, nextExp: 300, point: 1230 },
-  { id: 2, email: 'admin@bugym.com', password: 'admin1234', nickname: '관리자', role: 'ADMIN', state: 'ACTIVE', level: 10, exp: 50, nextExp: 1000, point: 9999 },
-  { id: 3, email: 'blocked@bugym.com', password: 'test1234', nickname: '정지된벌레', role: 'USER', state: 'BLOCKED', level: 1, exp: 0, nextExp: 100, point: 0 },
+  { id: 1, email: 'test@bugym.com', password: 'test1234', nickname: '운동하는버그', role: 0 },
+  { id: 2, email: 'admin@bugym.com', password: 'admin1234', nickname: '관리자', role: 1 },
 ]
 
 // ── 질문 샘플 (제목 · 카테고리 · 운동 · 본문) ──
@@ -191,14 +190,6 @@ const toSummary = (q) => ({
   mvp: q.mvp,
 })
 
-
-const housingItems = [
-  { id: 1, name: '기본 운동매트', equipped: true },
-  { id: 2, name: '덤벨 세트', equipped: false },
-  { id: 3, name: '네온 조명', equipped: false },
-  { id: 4, name: '트로피 선반', equipped: false },
-]
-
 function findQuestion(questionId) {
   const question = questions.find((q) => q.questionId === Number(questionId))
   if (!question) throw mockError(404, '존재하지 않는 질문입니다')
@@ -214,17 +205,15 @@ function requireLogin() {
 
 function requireAdmin() {
   const user = requireLogin()
-  if (user.role !== 'ADMIN') throw mockError(403, '관리자만 접근할 수 있습니다')
+  if (user.role !== 1) throw mockError(403, '관리자만 접근할 수 있습니다')
   return user
 }
-
 
 export const mockServer = {
   async login({ email, password }) {
     await wait()
     const user = users.find((u) => u.email === email && u.password === password)
     if (!user) throw mockError(401, '이메일 또는 비밀번호를 확인하세요')
-    if (user.state === 'BLOCKED') throw mockError(403, '이용이 제한된 계정입니다')
     const { password: _pw, ...safeUser } = user
     return { token: `mock-token-${user.id}`, user: safeUser }
   },
@@ -233,84 +222,6 @@ export const mockServer = {
     await wait(250)
     if (users.some((u) => u.email === email)) throw mockError(409, '사용 중인 이메일입니다')
     return { available: true }
-  },
-
-  async getMyProfile(userId) {
-  await wait(250)
-  const user = users.find((u) => u.id === userId)
-  if (!user) throw mockError(404, '존재하지 않는 회원입니다')
-  const { password: _pw, ...safeUser } = user
-  return safeUser
-},
-
-async getMvpList({ size = 5 } = {}) {
-    await wait()
-    return questions
-      .filter((q) => q.mvp)
-      .slice(0, size)
-      .map((q) => ({ id: q.questionId, ...toSummary(q) }))
-},
-    async updateMyProfile(userId, data) {
-    await wait()
-    const user = users.find((u) => u.id === userId)
-    if (!user) throw mockError(404, '존재하지 않는 회원입니다')
-    Object.assign(user, data)
-    const { password: _pw, ...safeUser } = user
-    return safeUser
-  },
-
-  async getExpHistory(userId) {
-    await wait(200)
-    return [
-      { id: 1, reason: '질문이 채택되었어요', exp: 20, createdAt: new Date(Date.now() - 1000 * 60 * 60 * 3).toISOString() },
-      { id: 2, reason: '답변을 작성했어요', exp: 5, createdAt: new Date(Date.now() - 1000 * 60 * 60 * 26).toISOString() },
-      { id: 3, reason: '질문을 작성했어요', exp: 5, createdAt: new Date(Date.now() - 1000 * 60 * 60 * 50).toISOString() },
-    ]
-  },
-
-  async getHousingItems() {
-    await wait(250)
-    return housingItems.map((item) => ({ ...item }))
-  },
-
-  async equipHousingItem(itemId) {
-    await wait(250)
-    housingItems.forEach((item) => { item.equipped = item.id === itemId })
-    return housingItems.map((item) => ({ ...item }))
-  },
-
-  // ❓ 작성한 답변·채택된 답변은 answer mock 데이터가 아직 없어서 빈 배열 반환
-  // ❓ 좋아요한 질문도 QuestionLike mock 매핑이 아직 없어서 임시로 좋아요 많은 질문으로 대체
-  async getMyActivity(userId, type) {
-    await wait()
-    const me = users.find((u) => u.id === userId)
-    if (type === 'questions') {
-      return questions
-        .filter((q) => q.nickname === me?.nickname)
-        .map((q) => ({ id: q.questionId, title: q.title }))
-    }
-    if (type === 'likes') {
-      return questions
-        .filter((q) => q.likeCount > 15)
-        .slice(0, 5)
-        .map((q) => ({ id: q.questionId, title: q.title }))
-    }
-    return []
-  },
-
-  async getMyReports(userId) {
-    await wait(200)
-    const me = users.find((u) => u.id === userId)
-    return reports.filter((r) => r.reporterNickname === me?.nickname)
-  },
-
-  async deleteAccount(userId, password) {
-    await wait()
-    const user = users.find((u) => u.id === userId)
-    if (!user) throw mockError(404, '존재하지 않는 회원입니다')
-    if (user.password !== password) throw mockError(403, '비밀번호가 일치하지 않아요')
-    const index = users.indexOf(user)
-    users.splice(index, 1)
   },
 
   async checkNickname(nickname) {
@@ -323,9 +234,9 @@ async getMvpList({ size = 5 } = {}) {
     await wait()
     if (users.some((u) => u.email === email)) throw mockError(409, '사용 중인 이메일입니다')
     if (users.some((u) => u.nickname === nickname)) throw mockError(409, '사용 중인 닉네임입니다')
-    const user = { id: users.length + 1, email, password, nickname, role: 'USER', state: 'ACTIVE', level: 1, exp: 0, nextExp: 100, point: 0 }
+    const user = { id: users.length + 1, email, password, nickname, role: 0 }
     users.push(user)
-    return { id: user.id }
+    return { userId: user.id }
   },
 
   async getQuestions({ page = 1, size = 10, sort = 'latest', status = 'all', keyword = '', category = '', mvp } = {}) {
@@ -385,7 +296,7 @@ async getMvpList({ size = 5 } = {}) {
     const user = requireLogin()
     const q = findQuestion(questionId)
     // 질문 작성자 본인 또는 관리자만 채택 가능
-    if (user.role !== 'ADMIN' && q.authorId !== user.id) throw mockError(403, '질문 작성자 본인만 답변을 채택할 수 있습니다')
+    if (user.role !== 1 && q.authorId !== user.id) throw mockError(403, '질문 작성자 본인만 답변을 채택할 수 있습니다')
     if (isSolved(q)) throw mockError(409, '이미 채택된 답변이 있습니다')
     const answer = q.answers.find((a) => a.answerId === Number(answerId))
     if (!answer) throw mockError(404, '존재하지 않는 답변입니다')
@@ -407,7 +318,7 @@ async getMvpList({ size = 5 } = {}) {
   async toggleMvp(questionId) {
     await wait(200)
     const user = requireLogin()
-    if (user.role !== 'ADMIN') throw mockError(403, '관리자만 선정할 수 있습니다')
+    if (user.role !== 1) throw mockError(403, '관리자만 선정할 수 있습니다')
     const q = findQuestion(questionId)
     q.mvp = !q.mvp
     persist()
@@ -452,10 +363,11 @@ async getMvpList({ size = 5 } = {}) {
   },
 
   // 신고 접수 (로그인 필요) : 질문 또는 답변을 신고하면 관리자 '신고 관리'에 처리 중 상태로 쌓임
-  async createReport({ targetType, targetId } = {}) {
+  async createReport({ targetType, targetId, reason } = {}) {
     await wait(250)
     const user = requireLogin()
     if (targetType !== 'question' && targetType !== 'answer') throw mockError(400, '신고 대상을 확인해 주세요')
+    if (!String(reason ?? '').trim()) throw mockError(400, '신고 사유를 선택해 주세요')
 
     // 신고 대상(질문 / 답변)과 그 작성자를 서버가 직접 찾아서 저장 (화면에서 보낸 값은 믿지 않음)
     let question
@@ -485,6 +397,7 @@ async getMvpList({ size = 5 } = {}) {
       reporterNickname: user.nickname,
       reportedUserId: target.authorId,
       reportedNickname: target.nickname,
+      reason: String(reason).trim(),
       status: 'processing',
       createdAt: new Date().toISOString(),
     }
@@ -500,6 +413,40 @@ async getMvpList({ size = 5 } = {}) {
     let items = [...reports].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
     if (status !== 'all') items = items.filter((r) => r.status === status)
     return { items: items.map((r) => ({ ...r })), total: items.length }
+  },
+
+  // (관리자) 회원이 작성한 질문 목록 — 최신순, 페이지 나눔
+  async getUserQuestions(userId, { page = 1, size = 5 } = {}) {
+    await wait()
+    requireAdmin()
+    const list = questions
+      .filter((q) => q.authorId === Number(userId))
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+      .map(toSummary)
+    const start = (page - 1) * size
+    return { items: list.slice(start, start + size), total: list.length, page, size }
+  },
+
+  // (관리자) 회원이 작성한 답변 목록 — 최신순, 페이지 나눔 (어느 질문에 단 답변인지 함께 내려줌)
+  async getUserAnswers(userId, { page = 1, size = 5 } = {}) {
+    await wait()
+    requireAdmin()
+    const list = questions
+      .flatMap((q) =>
+        q.answers
+          .filter((a) => a.authorId === Number(userId))
+          .map((a) => ({
+            answerId: a.answerId,
+            questionId: q.questionId,
+            questionTitle: q.title,
+            content: a.content,
+            accepted: a.accepted,
+            createdAt: a.createdAt,
+          })),
+      )
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+    const start = (page - 1) * size
+    return { items: list.slice(start, start + size), total: list.length, page, size }
   },
 
   // (관리자) 신고 처리 상태 변경 : processing(처리 중) ↔ done(완료)

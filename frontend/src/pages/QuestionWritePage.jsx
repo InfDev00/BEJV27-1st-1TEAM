@@ -9,11 +9,14 @@ import { QUESTION_TYPES, BODY_PARTS } from '../constants'
 import { createQuestion, getQuestion, updateQuestion } from '../api/questionApi'
 import { useAuth } from '../contexts/useAuth'
 import { useToast } from '../contexts/useToast'
+import { clearDraft, loadDraft, saveDraft } from '../utils/questionDraft'
+import { formatDateTime } from '../utils/formatDate'
 import styles from './QuestionWritePage.module.css'
 
 // ── 질문 작성 · 질문 수정 (같은 화면을 함께 사용) ──
 //   /questions/new                  → 질문 작성
 //   /questions/:questionId/edit     → 질문 수정 : 기존 내용을 불러와 채우고, 작성자 본인(또는 관리자)만 들어올 수 있음
+// 임시 저장 : 질문 작성 화면에서만 사용 (브라우저에만 저장, utils/questionDraft.js)
 
 // 부위 선택에 따라 노출할 운동 기구 목록. 사진은 추후 equipment.image 경로를 추가해 연결합니다.
 const EQUIPMENT_BY_PART = {
@@ -27,6 +30,12 @@ const EQUIPMENT_BY_PART = {
 
 const MAX_CONTENT_LENGTH = 2000
 
+// 부위에 맞는 기구 목록 (선택 가능한 기구 + '기구 없음')
+const getEquipmentOptions = (parts) => [
+  ...new Set(parts.flatMap((part) => EQUIPMENT_BY_PART[part] || [])),
+  '기구 없음',
+]
+
 export default function QuestionWritePage() {
   const navigate = useNavigate()
   const { questionId } = useParams()
@@ -34,13 +43,24 @@ export default function QuestionWritePage() {
   const { user, isAdmin } = useAuth()
   const { showToast } = useToast()
 
-  const [questionType, setQuestionType] = useState('body')
-  const [bodyParts, setBodyParts] = useState(['가슴'])
-  const [selectedEquipment, setSelectedEquipment] = useState('')
-  const [title, setTitle] = useState('')
-  const [content, setContent] = useState('')
+  // 임시 저장한 글이 있으면 처음 화면을 그 내용으로 채움 (질문 작성 화면에 들어올 때 한 번만 읽음, 수정 화면은 제외)
+  const [draft] = useState(() => (questionId ? null : loadDraft(user?.id)))
+  const draftIsEtc = draft?.questionType === 'etc'
+  const draftParts = draftIsEtc || !Array.isArray(draft?.bodyParts)
+    ? []
+    : draft.bodyParts.filter((part) => BODY_PARTS.includes(part))
+
+  const [questionType, setQuestionType] = useState(draftIsEtc ? 'etc' : 'body')
+  const [bodyParts, setBodyParts] = useState(draft ? draftParts : ['가슴'])
+  const [selectedEquipment, setSelectedEquipment] = useState(
+    draft && getEquipmentOptions(draftParts).includes(draft.selectedEquipment) ? draft.selectedEquipment : '',
+  )
+  const [title, setTitle] = useState(typeof draft?.title === 'string' ? draft.title : '')
+  const [content, setContent] = useState(typeof draft?.content === 'string' ? draft.content : '')
   const [showCancel, setShowCancel] = useState(false)
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState(
+    draft?.savedAt ? `임시 저장한 글을 불러왔어요. (${formatDateTime(draft.savedAt)} 저장)` : '',
+  )
   const [submitting, setSubmitting] = useState(false)
   // 수정 화면 : 기존 질문을 불러오는 상태 ('loading' | 'ready' | 'error' | 'notfound')
   const [loadStatus, setLoadStatus] = useState(isEdit ? 'loading' : 'ready')
@@ -78,7 +98,7 @@ export default function QuestionWritePage() {
   }, [questionId, reloadCount]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const equipmentOptions = useMemo(() => {
-    const related = bodyParts.flatMap((part) => EQUIPMENT_BY_PART[part] || [])
+    const related = getEquipmentOptions(bodyParts).filter((name) => name !== '기구 없음')
     // 수정 화면 : 예전에 고른 기구가 목록에 없어도 선택된 채로 보이게 함
     const current = selectedEquipment && selectedEquipment !== '기구 없음' ? [selectedEquipment] : []
     return [...new Set([...related, ...current]), '기구 없음']
@@ -88,7 +108,7 @@ export default function QuestionWritePage() {
     const next = bodyParts.includes(part)
       ? bodyParts.filter((item) => item !== part)
       : [...bodyParts, part]
-    const nextEquipment = [...new Set(next.flatMap((item) => EQUIPMENT_BY_PART[item] || [])), '기구 없음']
+    const nextEquipment = getEquipmentOptions(next)
     setBodyParts(next)
     if (selectedEquipment && !nextEquipment.includes(selectedEquipment)) setSelectedEquipment('')
   }
@@ -102,6 +122,27 @@ export default function QuestionWritePage() {
     } else {
       setBodyParts((current) => current.length ? current : ['가슴'])
     }
+  }
+
+  // 임시 저장 : 지금 입력한 내용을 브라우저에 저장 (서버로는 보내지 않음)
+  const handleSaveDraft = () => {
+    const isEmpty = !title.trim() && !content.trim() && (isEtc || !selectedEquipment)
+    if (isEmpty) {
+      setMessage('임시 저장할 내용이 없어요. 제목이나 내용을 먼저 입력해 주세요.')
+      return
+    }
+    const saved = saveDraft(user?.id, {
+      questionType,
+      bodyParts: isEtc ? [] : bodyParts,
+      selectedEquipment: isEtc ? '' : selectedEquipment,
+      title,
+      content,
+    })
+    setMessage(
+      saved
+        ? `임시 저장했어요. (${formatDateTime(Date.now())}) 다음에 이 화면에 들어오면 이어서 쓸 수 있어요.`
+        : '임시 저장에 실패했어요. 브라우저 저장 공간을 확인해 주세요.',
+    )
   }
 
   const submit = async (event) => {
@@ -137,6 +178,7 @@ export default function QuestionWritePage() {
         navigate(`/questions/${questionId}`)
       } else {
         await createQuestion(payload)
+        clearDraft(user?.id) // 등록했으니 임시 저장본은 지움
         navigate('/questions')
       }
     } catch (error) {
@@ -296,6 +338,9 @@ export default function QuestionWritePage() {
           </div>
           <div className={styles.actionButtons}>
             <Button variant="secondary" onClick={() => setShowCancel(true)}>취소</Button>
+            {!isEdit && (
+              <Button variant="lime" onClick={handleSaveDraft} disabled={submitting}>임시 저장</Button>
+            )}
             <Button type="submit" disabled={submitting}>
               {isEdit
                 ? (submitting ? '수정 중...' : '수정하기')
