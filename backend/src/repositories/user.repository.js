@@ -106,7 +106,7 @@ exports.findMyIsAcceptedAnswers = async (userId) => {
     return result;
 }
 
-exports.updateMyInfo = async (userId, email, nickname, password) => {
+exports.updateMyInfo = async (userId, email, nickname, hashedPassword) => {
     const sql = `
         UPDATE User
         SET email = ?,
@@ -114,7 +114,7 @@ exports.updateMyInfo = async (userId, email, nickname, password) => {
             password = ?
         WHERE id = ?
     `;
-    const [result] = await pool.query(sql, [email, nickname, password, userId]);
+    const [result] = await pool.query(sql, [email, nickname, hashedPassword, userId]);
     return result.affectedRows;
 }
 
@@ -149,5 +149,5 @@ exports.updatePlacedItem = async (userId, itemId) => {
             AND itemId = ?
     `;
     const [result] = await pool.query(sql, [userId, itemId]);
-    return result;
+    return result.affectedRows;
 }

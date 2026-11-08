@@ -1,3 +1,4 @@
+const bcrypt = require("bcrypt");
 const userRepository = require("../repositories/user.repository");
 const User = require("../model/user.model");
 const Question = require("../model/question.model");
@@ -65,15 +66,18 @@ exports.getIsAcceptedAnswers = async (userId) => {
 }
 
 exports.updateMyInfo = async (userId, email, nickname, password) => {
-    // 아이디
-    // 닉네임 
-    // 비밀번호
+    const hashedPassword = await bcrypt.hash(password.toLowerCase(), 10);
+    const affectedRows = await userRepository.updateMyInfo(userId, email, nickname, hashedPassword,
+    );
 
-    const check = await userRepository.updateMyInfo(userId, email, nickname, password);
-    if (check === 1) {
-        // 에러 송출 => 여러개의 값이 변경되어서
+    if (affectedRows === 0) {
+        const error = new Error("존재하지 않는 사용자입니다.");
+        error.status = 404;
+        throw error;
     }
-    return userRepository.findById(userId);
+
+    const updatedUser = await userRepository.findById(userId);
+    return new User(updatedUser);
 }
 
 exports.getMyItems = async (userId) => {
@@ -82,7 +86,14 @@ exports.getMyItems = async (userId) => {
 }
 
 exports.placeMyItems = async (userId, itemId) => {
-    await userRepository.updatePlacedItem(userId, itemId);
+    const affeted = await userRepository.updatePlacedItem(userId, itemId);
+
+    if (affeted === 0) {
+        const error = new Error("아이템이 배치되지 않았습니다.");
+        error.status = 404;
+        throw error;
+    }
+
     const rows = await userRepository.findMyPlacedItems(userId);
     return rows.map(row => new Item(row));
 }
