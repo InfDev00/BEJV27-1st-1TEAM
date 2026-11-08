@@ -59,11 +59,9 @@ export default function Header() {
                   관리자
                 </NavLink>
               )}
-              {!isAdmin && (
-                <NavLink to="/mypage" className={textLinkClass}>
-                  마이페이지
-                </NavLink>
-              )}
+              <NavLink to="/mypage" className={textLinkClass}>
+                마이페이지
+              </NavLink>
               <button type="button" className={styles.textLink} onClick={handleLogout}>
                 로그아웃
               </button>
