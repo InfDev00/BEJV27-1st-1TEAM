@@ -259,7 +259,7 @@ async getMvpList({ size = 5 } = {}) {
     return safeUser
   },
 
-  async getExpHistory(userId) {
+  async getExpHistory(/*userId : 실제 API에서 사용, MOCK은 고정 데이터*/) {
     await wait(200)
     return [
       { id: 1, reason: '질문이 채택되었어요', exp: 20, createdAt: new Date(Date.now() - 1000 * 60 * 60 * 3).toISOString() },

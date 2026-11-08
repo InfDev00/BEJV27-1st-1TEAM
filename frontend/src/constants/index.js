@@ -31,11 +31,11 @@ export const SORT_OPTIONS = [
 /** 한 페이지 질문 개수 ❓ (C1) */
 export const PAGE_SIZE = 10
 
-/** 권한 (ERD : 0 일반 / 1 관리자) */
-export const ROLE = { USER: 0, ADMIN: 1 }
+/** schema.sql ENUM('USER','ADMIN') */
+export const ROLE = { USER: 'USER', ADMIN: 'ADMIN' }
 
-/** 회원 상태 (ERD : 0 정상 / 1 블락 / 2 탈퇴) */
-export const USER_STATUS = { ACTIVE: 0, BLOCKED: 1, WITHDRAWN: 2 }
+/** 회원 상태 (schema.sql ENUM) */
+export const USER_STATE = { ACTIVE: 'ACTIVE', BLOCKED: 'BLOCKED', WITHDRAWN: 'WITHDRAWN' }
 
 /** 신고 사유 */
 export const REPORT_REASONS = ['욕설 · 비방', '광고 · 홍보', '잘못된 정보', '기타']
