@@ -5,7 +5,7 @@ import Card from '../components/common/Card'
 import Input from '../components/common/Input'
 import ConfirmDialog from '../components/common/ConfirmDialog'
 import { ErrorState, LoadingSkeleton } from '../components/common/StatusView'
-import { QUESTION_TYPES, BODY_PARTS } from '../constants'
+import { BODY_PARTS } from '../constants'
 import { createQuestion, getQuestion, updateQuestion } from '../api/questionApi'
 import { useAuth } from '../contexts/useAuth'
 import { useToast } from '../contexts/useToast'
@@ -51,7 +51,7 @@ export default function QuestionWritePage() {
     : draft.bodyParts.filter((part) => BODY_PARTS.includes(part))
 
   const [questionType, setQuestionType] = useState(draftIsEtc ? 'etc' : 'body')
-  const [bodyParts, setBodyParts] = useState(draft ? draftParts : ['가슴'])
+  const [bodyParts, setBodyParts] = useState(draftIsEtc ? ['기타(유산소,식단)'] : draft ? draftParts : ['가슴'])
   const [selectedEquipment, setSelectedEquipment] = useState(
     draft && getEquipmentOptions(draftParts).includes(draft.selectedEquipment) ? draft.selectedEquipment : '',
   )
@@ -65,7 +65,7 @@ export default function QuestionWritePage() {
   // 수정 화면 : 기존 질문을 불러오는 상태 ('loading' | 'ready' | 'error' | 'notfound')
   const [loadStatus, setLoadStatus] = useState(isEdit ? 'loading' : 'ready')
   const [reloadCount, setReloadCount] = useState(0)
-  const isEtc = questionType === 'etc'
+  const isEtc = bodyParts.includes('기타(유산소,식단)')
 
   // ── 수정 화면 : 기존 질문 불러와서 입력칸 채우기 ──
   useEffect(() => {
@@ -83,7 +83,7 @@ export default function QuestionWritePage() {
         }
         const etc = !(question.bodyParts?.length > 0) // 부위가 없으면 기타(유산소 · 식단) 질문
         setQuestionType(etc ? 'etc' : 'body')
-        setBodyParts(etc ? [] : question.bodyParts)
+        setBodyParts(etc ? ['기타(유산소,식단)'] : question.bodyParts)
         setSelectedEquipment(etc ? '' : question.exercises?.[0] ?? '')
         setTitle(question.title ?? '')
         setContent(question.content ?? '')
@@ -105,23 +105,16 @@ export default function QuestionWritePage() {
   }, [bodyParts, selectedEquipment])
 
   const toggleBodyPart = (part) => {
-    const next = bodyParts.includes(part)
-      ? bodyParts.filter((item) => item !== part)
-      : [...bodyParts, part]
+    const isEtcPart = part === '기타(유산소,식단)'
+    const next = isEtcPart
+      ? (bodyParts.includes(part) ? [] : [part])
+      : (bodyParts.includes(part)
+          ? bodyParts.filter((item) => item !== part)
+          : [...bodyParts.filter((item) => item !== '기타(유산소,식단)'), part])
     const nextEquipment = getEquipmentOptions(next)
+    setQuestionType(next.includes('기타(유산소,식단)') ? 'etc' : 'body')
     setBodyParts(next)
     if (selectedEquipment && !nextEquipment.includes(selectedEquipment)) setSelectedEquipment('')
-  }
-
-  const changeQuestionType = (value) => {
-    setQuestionType(value)
-    setMessage('')
-    if (value === 'etc') {
-      setBodyParts([])
-      setSelectedEquipment('')
-    } else {
-      setBodyParts((current) => current.length ? current : ['가슴'])
-    }
   }
 
   // 임시 저장 : 지금 입력한 내용을 브라우저에 저장 (서버로는 보내지 않음)
@@ -231,49 +224,24 @@ export default function QuestionWritePage() {
       </header>
 
       <form className={styles.form} onSubmit={submit}>
-        <Card title="질문 분류" className={styles.sectionCard}>
-          <p className={styles.description}>질문하고 싶은 주제를 선택해 주세요.</p>
-          <div className={styles.typeGrid}>
-            {QUESTION_TYPES.map((item) => (
+        <Card title="궁금한 운동 부위" className={styles.sectionCard}>
+          <p className={styles.description}>궁금한 운동 부위를 선택해 주세요. 기타(유산소,식단)는 다른 부위와 함께 선택할 수 없어요.</p>
+          <div className={styles.chipList}>
+            {BODY_PARTS.map((part) => (
               <button
                 type="button"
-                key={item.value}
-                className={`${styles.typeButton} ${questionType === item.value ? styles.active : ''}`}
-                onClick={() => changeQuestionType(item.value)}
-                aria-pressed={questionType === item.value}
+                key={part}
+                className={`${styles.chip} ${bodyParts.includes(part) ? styles.chipActive : ''}`}
+                onClick={() => toggleBodyPart(part)}
+                aria-pressed={bodyParts.includes(part)}
               >
-                <span className={styles.typeMark}>{questionType === item.value ? '✓' : item.value === 'body' ? '01' : '02'}</span>
-                <span className={styles.typeText}>
-                  <strong>{item.label}</strong>
-                  <small>{item.value === 'body' ? '어깨 · 가슴 · 등 · 하체 등' : '유산소 · 식단 등 자유 주제'}</small>
-                </span>
-                <span className={styles.radio} />
+                {part}
               </button>
             ))}
           </div>
 
           {!isEtc && (
             <div className={styles.selectionArea}>
-              <div className={styles.fieldGroup}>
-                <div className={styles.fieldHeading}>
-                  <label>궁금한 운동 부위</label>
-                  <span>복수 선택 가능</span>
-                </div>
-                <div className={styles.chipList}>
-                  {BODY_PARTS.map((part) => (
-                    <button
-                      type="button"
-                      key={part}
-                      className={`${styles.chip} ${bodyParts.includes(part) ? styles.chipActive : ''}`}
-                      onClick={() => toggleBodyPart(part)}
-                      aria-pressed={bodyParts.includes(part)}
-                    >
-                      {part}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
               <div className={styles.fieldGroup}>
                 <div className={styles.fieldHeading}>
                   <label>궁금한 운동 기구</label>
@@ -353,7 +321,7 @@ export default function QuestionWritePage() {
       <ConfirmDialog
         open={showCancel}
         title={isEdit ? '수정을 취소할까요?' : '작성을 취소할까요?'}
-        message={isEdit ? '수정한 내용은 저장되지 않습니다.' : '작성 중인 내용은 저장되지 않습니다.'}
+        message={isEdit ? '수정한 내용이 저장되지 않습니다.' : '임시 저장하지 않은 내용은 저장되지 않습니다.'}
         confirmText="나가기"
         danger
         onClose={() => setShowCancel(false)}
