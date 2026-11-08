@@ -1,5 +1,5 @@
 import { getStoredUser, getToken } from '../utils/tokenStorage'
-import { BODY_PARTS, QUESTION_TYPES } from '../constants'
+import { BODY_PARTS, QUESTION_TYPES, ROLE } from '../constants'
 
 // ── 백엔드 완성 전 화면 작업용 가짜 응답 ──
 // 실제 API 와 "같은 모양"의 데이터를 돌려주는 게 핵심
@@ -34,8 +34,9 @@ function loadSaved() {
 }
 
 const users = [
-  { id: 1, email: 'test@bugym.com', password: 'test1234', nickname: '운동하는버그', role: 0 },
-  { id: 2, email: 'admin@bugym.com', password: 'admin1234', nickname: '관리자', role: 1 },
+  // role : constants 의 ROLE ('USER' | 'ADMIN') — schema.sql ENUM 과 같은 값 (AuthProvider 의 isAdmin 이 이 값으로 관리자를 판단)
+  { id: 1, email: 'test@bugym.com', password: 'test1234', nickname: '운동하는버그', role: ROLE.USER },
+  { id: 2, email: 'admin@bugym.com', password: 'admin1234', nickname: '관리자', role: ROLE.ADMIN },
 ]
 
 // ── 질문 샘플 (제목 · 카테고리 · 운동 · 본문) ──
@@ -236,7 +237,7 @@ function toProfile(user) {
     id: user.id,
     email: user.email,
     nickname: user.nickname,
-    level: user.role === 1 ? 10 : 3,
+    level: user.role === ROLE.ADMIN ? 10 : 3,
     exp: 120,
     nextExp: 300,
     point: 1250,
@@ -246,7 +247,7 @@ function toProfile(user) {
 
 function requireAdmin() {
   const user = requireLogin()
-  if (user.role !== 1) throw mockError(403, '관리자만 접근할 수 있습니다')
+  if (user.role !== ROLE.ADMIN) throw mockError(403, '관리자만 접근할 수 있습니다')
   return user
 }
 
@@ -353,7 +354,7 @@ async getMvpList({ size = 5 } = {}) {
     await wait()
     if (users.some((u) => u.email === email)) throw mockError(409, '사용 중인 이메일입니다')
     if (users.some((u) => u.nickname === nickname)) throw mockError(409, '사용 중인 닉네임입니다')
-    const user = { id: users.length + 1, email, password, nickname, role: 0 }
+    const user = { id: users.length + 1, email, password, nickname, role: ROLE.USER }
     users.push(user)
     return { userId: user.id }
   },
@@ -505,7 +506,7 @@ async getMvpList({ size = 5 } = {}) {
     const user = requireLogin()
     const q = findQuestion(questionId)
     // 질문 작성자 본인 또는 관리자만 채택 가능
-    if (user.role !== 1 && q.authorId !== user.id) throw mockError(403, '질문 작성자 본인만 답변을 채택할 수 있습니다')
+    if (user.role !== ROLE.ADMIN && q.authorId !== user.id) throw mockError(403, '질문 작성자 본인만 답변을 채택할 수 있습니다')
     if (isSolved(q)) throw mockError(409, '이미 채택된 답변이 있습니다')
     const answer = q.answers.find((a) => a.answerId === Number(answerId))
     if (!answer) throw mockError(404, '존재하지 않는 답변입니다')
@@ -527,7 +528,7 @@ async getMvpList({ size = 5 } = {}) {
   async toggleMvp(questionId) {
     await wait(200)
     const user = requireLogin()
-    if (user.role !== 1) throw mockError(403, '관리자만 선정할 수 있습니다')
+    if (user.role !== ROLE.ADMIN) throw mockError(403, '관리자만 선정할 수 있습니다')
     const q = findQuestion(questionId)
     q.mvp = !q.mvp
     persist()
