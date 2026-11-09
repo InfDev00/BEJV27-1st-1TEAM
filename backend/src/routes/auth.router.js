@@ -8,6 +8,6 @@ const router = express.Router();
 
 router.post("/register", validateRegister, authController.register);
 router.post("/login", validateLogin, authController.login);
-router.put("/unregister", authMiddleware, authController.unregister);
+router.patch("/unregister", authMiddleware, authController.unregister);
 
 module.exports = router;
