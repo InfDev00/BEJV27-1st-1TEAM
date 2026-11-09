@@ -133,3 +133,14 @@ exports.updateMVP = async (id, conn = pool) => {
     if (result.affectedRows === 0) return null;
     return exports.findById(id, conn);
 }
+
+exports.createLike = async (userId, questionId, conn = pool) => {
+    const sql = `INSERT INTO QuestionLike (userId, questionId) VALUES (?, ?)`;
+    await conn.query(sql, [userId, questionId]);
+}
+
+exports.deleteLike = async (userId, questionId, conn = pool) => {
+    const sql = `DELETE FROM QuestionLike WHERE userId = ? AND questionId = ?`;
+    const [result] = await conn.query(sql, [userId, questionId]);
+    return result.affectedRows;
+}

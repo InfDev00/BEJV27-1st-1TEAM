@@ -41,3 +41,26 @@ exports.deleteQuestionById = async (id) => {
     if (!deleted) throw setError(404, "존재하지 않는 질문입니다.");
     return new Question(deleted);
 };
+
+exports.createLike = async (userId, questionId) => {
+    const json = await questionRepo.findById(questionId);
+    if (!json || json.isBlocked) throw setError(404, "존재하지 않는 질문입니다");
+    // 동일 사용자/유저가 좋아요 시도시 에러 발생
+    try {
+        await questionRepo.createLike(userId, questionId);
+    } catch (err) {
+        if (err.code === "ER_DUP_ENTRY") throw setError(409, "이미 좋아요한 질문입니다.");
+        throw err;
+    }
+    return new Question(json);
+}
+
+exports.deleteLike = async (userId, questionId) => {
+    const json = await questionRepo.findById(questionId);
+    if (!json || json.isBlocked) throw setError(404, "존재하지 않는 질문입니다");
+
+    const affectedRows = await questionRepo.deleteLike(userId, questionId);
+    if (affectedRows === 0) throw setError(404, "좋아요하지 않은 질문입니다.");
+
+    return new Question(json);
+}

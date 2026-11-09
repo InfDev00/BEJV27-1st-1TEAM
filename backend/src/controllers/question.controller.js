@@ -1,6 +1,6 @@
 const questionService = require("../services/question.service");
 const SORT_STATE = require("../constants/sortState");
-const { getPaging } = require("../utils/util");
+const { getPaging, setMsg } = require("../utils/util");
 
 const getQuestionById = async (req, res) => {
     const { id } = req.params; // id = 질문번호
@@ -80,11 +80,23 @@ const deleteQuestionById = async (req, res) => {
     );
 };
 
+const createLike = async (req, res) => {
+    const question = await questionService.createLike(req.user.id, req.params.id);
+    setMsg(res.status(201), "질문 좋아요 성공", question);
+};
+
+const deleteLike = async (req, res) => {
+    const question = await questionService.deleteLike(req.user.id, req.params.id);
+    setMsg(res, "질문 좋아요 취소 성공", question);
+};
+
 module.exports = {
     getAllQuestions,
     getQuestionById,
     getQuestionByTitle,
     createQuestion,
     updateQuestionById,
-    deleteQuestionById
+    deleteQuestionById,
+    createLike,
+    deleteLike
 }
