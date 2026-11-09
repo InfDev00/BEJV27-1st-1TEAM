@@ -1,49 +1,34 @@
 const userService = require("../services/user.service");
-const USER_STATE = require("../constants/userState");
+const { getPaging } = require("../utils/util");
 
 const getUsers = async (req, res) => {
-    const users = await userService.getUsers();
-    res.status(200).json(users);
-}
-
-const blockUser = async (req, res) => {
-    const { userId } = req.params;
-
-    const affectedRows = await userService.updateUserState(userId, USER_STATE.BLOCKED);
-
-    res.status(200).json({ message: "유저 차단 성공", data: affectedRows });
-}
-
-const unblockUser = async (req, res) => {
-    const { userId } = req.params;
-
-    const affectedRows = await userService.updateUserState(userId, USER_STATE.ACTIVE);
-
-    res.status(200).json({ message: "유저 차단 해제 성공", data: affectedRows });
+    const { page, size } = getPaging(req.query);
+    const { data, pagination } = await userService.getUsers(page, size);
+    res.status(200).json({ message: "회원 목록 조회 성공", data, pagination });
 }
 
 const getMyQuestions = async (req, res) => {
-    const userId = req.user.id;
-    const results = await userService.getMyQuestions(userId);
-    res.status(200).json({ message: "내 질문 조회 성공", data: results })
+    const { page, size } = getPaging(req.query);
+    const { data, pagination } = await userService.getMyQuestions(page, size, req.user.id);
+    res.status(200).json({ message: "내 질문 조회 성공", data, pagination });
 }
 
 const getMyAnswers = async (req, res) => {
-    const userId = req.user.id;
-    const results = await userService.getMyAnswers(userId);
-    res.status(200).json({ message: "내 답변 조회 성공", data: results })
+    const { page, size } = getPaging(req.query);
+    const { data, pagination } = await userService.getMyAnswers(page, size, req.user.id);
+    res.status(200).json({ message: "내 답변 조회 성공", data, pagination });
 }
 
 const getHeartQuestions = async (req, res) => {
-    const userId = req.user.id;
-    const results = await userService.getHeartQuestions(userId);
-    res.status(200).json({ message: "좋아요 질문 조회 성공", data: results })
+    const { page, size } = getPaging(req.query);
+    const { data, pagination } = await userService.getHeartQuestions(page, size, req.user.id);
+    res.status(200).json({ message: "좋아요 질문 조회 성공", data, pagination });
 }
 
 const getIsAcceptedAnswers = async (req, res) => {
-    const userId = req.user.id;
-    const results = await userService.getIsAcceptedAnswers(userId);
-    res.status(200).json({ message: "채택된 답변 조회 성공", data: results })
+    const { page, size } = getPaging(req.query);
+    const { data, pagination } = await userService.getIsAcceptedAnswers(page, size, req.user.id);
+    res.status(200).json({ message: "채택된 답변 조회 성공", data, pagination });
 }
 
 const updateMyInfo = async (req, res) => {
@@ -68,8 +53,6 @@ const placeMyItems = async (req, res) => {
 
 module.exports = {
     getUsers,
-    blockUser,
-    unblockUser,
     getMyQuestions,
     getMyAnswers,
     getHeartQuestions,

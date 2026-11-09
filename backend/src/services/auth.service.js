@@ -30,28 +30,28 @@ exports.register = async (email, password, nickname) => {
     const hashedPassword = await bcrypt.hash(password.toLowerCase(), 10);
 
     if (byEmail) {
-        const result = await userRepo.update(byEmail.id, {
+        const user = await userRepo.update(byEmail.id, {
             password: hashedPassword,
             nickname: nickname,
             state: USER_STATE.ACTIVE,
             role: "USER",
         });
 
-        if (result !== 1) {
+        if (!user) {
             throw ConflictError("이미 존재하는 사용자입니다.");
         }
 
-        return { id: byEmail.id };
+        return new User(user);
     }
 
-    const result = await userRepo.create({
+    const user = await userRepo.create({
         email: email,
         password: hashedPassword,
         nickname: nickname,
         role: "USER",
     });
 
-    return { id: result.insertId };
+    return new User(user);
 };
 
 exports.login = async (email, password) => {
@@ -102,5 +102,6 @@ exports.unregister = async (id) => {
 
     if (!user || user.state !== USER_STATE.ACTIVE)
         throw ConflictError("활성화 되지 않은 사용자입니다.");
-    await userRepo.update(id, { state: USER_STATE.WITHDRAWN });
+    const updated = await userRepo.update(id, { state: USER_STATE.WITHDRAWN });
+    return new User(updated);
 };

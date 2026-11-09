@@ -18,8 +18,8 @@ const login = async (req, res) => {
 const unregister = async (req, res) => {
     const id = req.user.id;
 
-    await authService.unregister(id);
-    res.json({ message: "회원탈퇴 성공", data: id });
+    const user = await authService.unregister(id);
+    res.json({ message: "회원탈퇴 성공", data: user });
 }
 
 module.exports = { register, login, unregister }

@@ -1,14 +1,5 @@
 const pool = require("../config/db");
 
-exports.findAll = async () => {
-    const sql = `
-        SELECT * 
-        FROM Question 
-    `;
-    const [rows] = await pool.query(sql);
-    return rows;
-}
-
 exports.findById = async (id, conn = pool) => {
     const sql = `
         SELECT * 
@@ -19,7 +10,7 @@ exports.findById = async (id, conn = pool) => {
     return rows[0] ?? null;
 }
 
-exports.findAllByUserId = async (page, size, userId) => {
+exports.findAllByUserId = async (page, size, userId, conn = pool) => {
     const sql = `
         SELECT *
         FROM Question
@@ -27,14 +18,14 @@ exports.findAllByUserId = async (page, size, userId) => {
         ORDER BY createdAt DESC, id DESC
         LIMIT ? OFFSET ?
     `;
-    const [rows] = await pool.query(sql, [userId, size, (page - 1) * size]);
+    const [rows] = await conn.query(sql, [userId, size, (page - 1) * size]);
 
     const sql2 = "SELECT COUNT(*) AS count FROM Question WHERE userId = ?";
-    const [[{ count }]] = await pool.query(sql2, [userId]);
+    const [[{ count }]] = await conn.query(sql2, [userId]);
     return { rows, count };
 }
 
-exports.findAllQuestions = async (userId, limit, offset, sortOption) => {
+exports.findAll = async (page, size, userId, sortOption, conn = pool) => {
     const condition = ["isDrafted = 0", "isBlocked = 0"];
     const params = []; // SQL 쿼리에서 사용할 파라미터 배열
 
@@ -43,30 +34,36 @@ exports.findAllQuestions = async (userId, limit, offset, sortOption) => {
         params.push(userId);
     }
 
-    params.push(limit, offset);
+    const where = condition.join(" AND ");
 
     const sql = `
         SELECT *
         FROM Question
-        WHERE ${condition.join(" AND ")}
+        WHERE ${where}
         ORDER BY ${sortOption}
         LIMIT ? OFFSET ?
     `;
-    const [rows] = await pool.query(sql, params);
-    return rows;
+    const [rows] = await conn.query(sql, [...params, size, (page - 1) * size]);
+
+    const sql2 = `SELECT COUNT(*) AS count FROM Question WHERE ${where}`;
+    const [[{ count }]] = await conn.query(sql2, params);
+    return { rows, count };
 };
 
-exports.findByTitle = async (title) => {
+exports.findByTitle = async (page, size, title, conn = pool) => {
     const sql = `
-        SELECT * 
-        FROM Question 
+        SELECT *
+        FROM Question
         WHERE title LIKE ?
+        ORDER BY createdAt DESC, id DESC
+        LIMIT ? OFFSET ?
     `;
-    const [rows] = await pool.query(sql, [`%${title}%`]);
-    return rows;
+    const [rows] = await conn.query(sql, [`%${title}%`, size, (page - 1) * size]);
+    const [[{ count }]] = await conn.query("SELECT COUNT(*) AS count FROM Question WHERE title LIKE ?", [`%${title}%`]);
+    return { rows, count };
 }
 
-exports.createQuestion = async (question) => {
+exports.create = async (question, conn = pool) => {
     const sql = `
         INSERT INTO Question (
             userId,
@@ -86,51 +83,54 @@ exports.createQuestion = async (question) => {
         question.imgUrl ?? null,
     ];
 
-    const [result] = await pool.query(sql, params);
-    return result;
+    const [result] = await conn.query(sql, params);
+    return exports.findById(result.insertId, conn);
 };
 
 // 일반 사용자 수정 - 임시저장(isDrafted) 수정은 보류
 const NORMAL_UPDATABLE = ["title", "content", "imgUrl"];
 
-exports.updateQuestionById = async (id, question, conn = pool) => {
+exports.updateById = async (id, question, conn = pool) => {
     const cols = NORMAL_UPDATABLE.filter(
         (cols) => question[cols] !== undefined
     );
 
-    if (cols.length === 0) {
-        return 0;
+    if (cols.length > 0) {
+        const sql = `
+            UPDATE Question 
+            SET ${cols.map((cols) => `${cols} = ?`).join(", ")}
+            WHERE id = ?
+        `;
+
+        const params = [
+            ...cols.map((cols) => question[cols]),
+            id,
+        ];
+
+        await conn.query(sql, params);
     }
-
-    const sql = `
-        UPDATE Question 
-        SET ${cols.map((cols) => `${cols} = ?`).join(", ")}
-        WHERE id = ?
-    `;
-
-    const params = [
-        ...cols.map((cols) => question[cols]),
-        id,
-    ];
-
-    const [result] = await conn.query(sql, params);
-    return result.affectedRows;
+    return exports.findById(id, conn);
 }
 
-exports.deleteQuestionById = async (id) => {
+exports.deleteById = async (id, conn = pool) => {
+    const question = await exports.findById(id, conn);
+    if (!question) return null;
+
     const sql = `
         DELETE FROM Question
         WHERE id = ?
     `;
-    const [result] = await pool.query(sql, [id]);
-    return result.affectedRows;
+    await conn.query(sql, [id]);
+    return question;
 }
 
-exports.updateQuestionMVP = async (id, conn = pool) => {
+// 이미 MVP 였다면 null 반환 (보상 중복 지급 방지 신호)
+exports.updateMVP = async (id, conn = pool) => {
     const sql = `
     UPDATE Question
     SET isMVP = 1
     WHERE id = ? AND isMVP = 0`;
     const [result] = await conn.query(sql, [id]);
-    return result.affectedRows;
+    if (result.affectedRows === 0) return null;
+    return exports.findById(id, conn);
 }

@@ -1,32 +1,12 @@
 const answerRepo = require("../repositories/answer.repository");
+const userRepo = require("../repositories/user.repository");
 const Answer = require("../model/answer.model");
-
-function setNotFound(msg) {
-    const error = new Error(msg);
-    error.status = 404;
-    return error;
-}
-
-function toPage(result, page, size) {
-    return {
-        data: result.rows.map(row => new Answer(row)),
-        pagination: {
-            page: page,
-            size: size,
-            totalCount: result.count,
-            totalPage: Math.ceil(result.count / size)
-        }
-    };
-}
+const pool = require("../config/db");
+const { setNotFound, toPage } = require("../utils/util");
 
 exports.getAnswersByQuestionId = async (page, size, questionId) => {
     const result = await answerRepo.findAllByQuestionId(page, size, questionId);
-    return toPage(result, page, size);
-}
-
-exports.getAnswersByUserId = async (page, size, userId) => {
-    const result = await answerRepo.findAllByUserId(page, size, userId);
-    return toPage(result, page, size);
+    return toPage(result, page, size, Answer);
 }
 
 exports.getAnswerById = async (id) => {
@@ -36,9 +16,7 @@ exports.getAnswerById = async (id) => {
 
 exports.createAnswer = async (userId, questionId, content) => {
     const result = await answerRepo.create({ userId, questionId, content });
-
-    const json = await answerRepo.findById(result.insertId);
-    return new Answer(json);
+    return new Answer(result);
 }
 
 exports.updateAnswer = async (id, content) => {
@@ -48,7 +26,8 @@ exports.updateAnswer = async (id, content) => {
         throw setNotFound("답변을 찾을 수 없습니다.");
     }
 
-    return await answerRepo.update(id, { content });
+    const updated = await answerRepo.update(id, { content });
+    return new Answer(updated);
 }
 
 exports.acceptAnswer = async (id) => {
@@ -57,7 +36,7 @@ exports.acceptAnswer = async (id) => {
     if (!answer) {
         throw setNotFound("답변을 찾을 수 없습니다.");
     }
-    // 추후 트랜잭션으로 개선
+
     const answers = await answerRepo.findAll(answer.questionId);
     const acceptedCount = answers.filter(a => a.isAccepted === 1).length;
     if (acceptedCount !== 0) {
@@ -66,7 +45,13 @@ exports.acceptAnswer = async (id) => {
         throw error;
     }
 
-    return await answerRepo.update(id, { isAccepted: 1 });
+    // 임의의 보상 값. 추후 수정 예정
+    const updated = await pool.withTransaction(async (conn) => {
+        const updated = await answerRepo.update(id, { isAccepted: 1 }, conn);
+        await userRepo.addValue(answer.userId, { exp: 10, money: 10 }, conn);
+        return updated;
+    });
+    return new Answer(updated);
 }
 
 exports.deleteAnswer = async (id) => {
@@ -76,5 +61,6 @@ exports.deleteAnswer = async (id) => {
         throw setNotFound("답변을 찾을 수 없습니다.");
     }
 
-    return await answerRepo.delete(id);
+    const deleted = await answerRepo.delete(id);
+    return new Answer(deleted);
 }

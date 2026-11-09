@@ -1,112 +1,103 @@
 const pool = require("../config/db");
 
 // 관리자에서만 호출되므로 state에 따른 처리 미포함
-exports.findAll = async () => {
-    const sql = "SELECT * FROM User ORDER BY id";
-    const [rows] = await pool.query(sql);
-    return rows;
+exports.findAll = async (page, size, conn = pool) => {
+    const sql = "SELECT * FROM User ORDER BY id LIMIT ? OFFSET ?";
+    const [rows] = await conn.query(sql, [size, (page - 1) * size]);
+    const [[{ count }]] = await conn.query("SELECT COUNT(*) AS count FROM User");
+    return { rows, count };
 }
 
-exports.findByEmail = async (email) => {
+exports.findByEmail = async (email, conn = pool) => {
     const sql = "SELECT * FROM User WHERE email = ?";
-    const [rows] = await pool.query(sql, [email]);
+    const [rows] = await conn.query(sql, [email]);
     return rows[0] ?? null;
 }
 
-exports.findByNickname = async (nickname) => {
+exports.findByNickname = async (nickname, conn = pool) => {
     const sql = "SELECT * FROM User WHERE nickname = ?";
-    const [rows] = await pool.query(sql, [nickname]);
+    const [rows] = await conn.query(sql, [nickname]);
     return rows[0] ?? null;
 }
 
-exports.findById = async (id) => {
+exports.findById = async (id, conn = pool) => {
     const sql = "SELECT * FROM User WHERE id = ?";
-    const [rows] = await pool.query(sql, [id]);
+    const [rows] = await conn.query(sql, [id]);
     return rows[0] ?? null;
 }
 
-exports.create = async (json) => {
+exports.create = async (json, conn = pool) => {
     const sql = `INSERT INTO User (email, password, nickname, role) VALUES (?,?,?,?)`;
     const params = [json.email, json.password, json.nickname, json.role];
-    const [result] = await pool.query(sql, params);
-    return result;
+    const [result] = await conn.query(sql, params);
+    return exports.findById(result.insertId, conn);
 }
 
 const UPDATABLE = ["password", "nickname", "role", "state", "exp", "money"];
 
-exports.update = async (id, json) => {
+exports.update = async (id, json, conn = pool) => {
     const cols = UPDATABLE.filter((col) => json[col] !== undefined);
-    if (cols.length === 0) return 0;
-
-    const sql = `UPDATE User SET ${cols.map((col) => `${col} = ?`).join(", ")} WHERE id = ?`;
-    const params = [...cols.map((col) => json[col]), id];
-
-    const [result] = await pool.query(sql, params);
-    return result.affectedRows;
+    if (cols.length > 0) {
+        const sql = `UPDATE User SET ${cols.map((col) => `${col} = ?`).join(", ")} WHERE id = ?`;
+        await conn.query(sql, [...cols.map((col) => json[col]), id]);
+    }
+    return exports.findById(id, conn);
 }
 
 const ADDABLE = ["exp", "money"];
 
 exports.addValue = async (id, json, conn = pool) => {
     const cols = ADDABLE.filter(col => json[col] !== undefined);
-    if (cols.length === 0) return 0;
-
-    const sql = `UPDATE User SET ${cols.map(col => `${col} = ${col} + ?`).join(", ")} WHERE id = ?`;
-    const [result] = await conn.query(sql, [...cols.map(col => json[col]), id]);
-    return result.affectedRows;
+    if (cols.length > 0) {
+        const sql = `UPDATE User SET ${cols.map(col => `${col} = ${col} + ?`).join(", ")} WHERE id = ?`;
+        await conn.query(sql, [...cols.map(col => json[col]), id]);
+    }
+    return exports.findById(id, conn);
 }
 
-exports.findMyQuestions = async (userId) => {
+exports.findMyQuestions = async (page, size, userId, conn = pool) => {
+    const where = "userId = ? AND isBlocked = 0 AND isDrafted = 0";
     const sql = `
         SELECT *
         FROM Question
-        WHERE userId = ?
-            AND isBlocked = 0
-            AND isDrafted = 0
-        ORDER BY createdAt desc
+        WHERE ${where}
+        ORDER BY createdAt DESC, id DESC
+        LIMIT ? OFFSET ?
     `;
-    const [result] = await pool.query(sql, [userId]);
-    return result;
+    const [rows] = await conn.query(sql, [userId, size, (page - 1) * size]);
+    const [[{ count }]] = await conn.query(`SELECT COUNT(*) AS count FROM Question WHERE ${where}`, [userId]);
+    return { rows, count };
 }
 
-exports.findMyAnswers = async (userId) => {
-    const sql = `
-        SELECT * 
-        FROM Answer
-        WHERE userId = ?
-        ORDER BY createdAt desc
-    `;
-    const [result] = await pool.query(sql, [userId]);
-    return result;
-}
-
-exports.findMyHeartQuestions = async (userId) => {
-    const sql = `
-        SELECT q.*
+exports.findMyHeartQuestions = async (page, size, userId, conn = pool) => {
+    const from = `
         FROM QuestionLike ql
         JOIN Question q ON ql.questionId = q.id
         WHERE ql.userId = ?
             AND q.isBlocked = 0
             AND q.isDrafted = 0
-        ORDER BY ql.createdAt desc
     `;
-    const [result] = await pool.query(sql, [userId]);
-    return result;
+    const sql = `SELECT q.* ${from} ORDER BY ql.createdAt DESC, q.id DESC LIMIT ? OFFSET ?`;
+    const [rows] = await conn.query(sql, [userId, size, (page - 1) * size]);
+    const [[{ count }]] = await conn.query(`SELECT COUNT(*) AS count ${from}`, [userId]);
+    return { rows, count };
 }
 
-exports.findMyIsAcceptedAnswers = async (userId) => {
+exports.findMyIsAcceptedAnswers = async (page, size, userId, conn = pool) => {
+    const where = "userId = ? AND isAccepted = 1";
     const sql = `
         SELECT *
         FROM Answer
-        WHERE userId = ?
-            and isAccepted = 1
-        ORDER BY updatedAt desc
+        WHERE ${where}
+        ORDER BY updatedAt DESC, id DESC
+        LIMIT ? OFFSET ?
     `;
-    const [result] = await pool.query(sql, [userId]);
-    return result;
+    const [rows] = await conn.query(sql, [userId, size, (page - 1) * size]);
+    const [[{ count }]] = await conn.query(`SELECT COUNT(*) AS count FROM Answer WHERE ${where}`, [userId]);
+    return { rows, count };
 }
 
-exports.updateMyInfo = async (userId, email, nickname, hashedPassword) => {
+exports.updateMyInfo = async (userId, email, nickname, hashedPassword, conn = pool) => {
     const sql = `
         UPDATE User
         SET email = ?,
@@ -114,22 +105,22 @@ exports.updateMyInfo = async (userId, email, nickname, hashedPassword) => {
             password = ?
         WHERE id = ?
     `;
-    const [result] = await pool.query(sql, [email, nickname, hashedPassword, userId]);
-    return result.affectedRows;
+    await conn.query(sql, [email, nickname, hashedPassword, userId]);
+    return exports.findById(userId, conn);
 }
 
-exports.findMyItems = async (userId) => {
+exports.findMyItems = async (userId, conn = pool) => {
     const sql = `
         SELECT i.*
         FROM ItemUser iu
         JOIN Item i on i.id = iu.itemId
         WHERE iu.userId = ?
     `;
-    const [result] = await pool.query(sql, [userId]);
+    const [result] = await conn.query(sql, [userId]);
     return result;
 }
 
-exports.findMyPlacedItems = async (userId) => {
+exports.findMyPlacedItems = async (userId, conn = pool) => {
     const sql = `
         SELECT i.*
         FROM ItemUser iu
@@ -137,17 +128,18 @@ exports.findMyPlacedItems = async (userId) => {
         WHERE iu.userId = ?
             and iu.isPlaced = 1
     `;
-    const [result] = await pool.query(sql, [userId]);
+    const [result] = await conn.query(sql, [userId]);
     return result;
 }
 
-exports.updatePlacedItem = async (userId, itemId) => {
+exports.updatePlacedItem = async (userId, itemId, conn = pool) => {
     const sql = `
         UPDATE ItemUser 
         SET isPlaced = 1
         WHERE userId = ? 
             AND itemId = ?
     `;
-    const [result] = await pool.query(sql, [userId, itemId]);
-    return result.affectedRows;
+    await conn.query(sql, [userId, itemId]);
+    const [rows] = await conn.query("SELECT * FROM ItemUser WHERE userId = ? AND itemId = ?", [userId, itemId]);
+    return rows[0] ?? null;
 }
