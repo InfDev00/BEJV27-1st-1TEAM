@@ -1,5 +1,5 @@
-import client, { USE_MOCK } from './client'
 import { mockServer } from '../mocks/mockServer'
+import client, {USE_MOCK, toPage} from './client'
 
 // ── 질문 · 답변 API ──
 
@@ -7,8 +7,7 @@ import { mockServer } from '../mocks/mockServer'
 export async function getQuestions(params) {
   if (USE_MOCK) return mockServer.getQuestions(params)
   const res = await client.get('/questions', { params })
-  const { data, pagination } = res.data
-  return { items: data, total: pagination.totalCount, page: pagination.page, size: pagination.size }
+  return toPage(res)
 }
 
 // 질문 등록

@@ -15,7 +15,6 @@ import { checkNickname } from '../api/userApi'
 import {
   getMyProfile,
   updateMyProfile,
-  getExpHistory,
   getHousingItems,
   equipHousingItem,
   getMyActivity,
@@ -25,6 +24,7 @@ import {
 import { getErrorMessage } from '../api/client'
 import styles from './MyPage.module.css'
 
+// 활동 내역 탭 (value 는 myApi 의 ACTIVITY_URL 키와 같아야 함)
 const ACTIVITY_TABS = [
   { value: 'questions', label: '작성한 질문' },
   { value: 'answers', label: '작성한 답변' },
@@ -32,6 +32,7 @@ const ACTIVITY_TABS = [
   { value: 'likes', label: '좋아요한 질문' },
 ]
 
+// 활동 내역이 0건일 때 탭별 안내 문구
 const ACTIVITY_EMPTY = {
   questions: { title: '아직 작성한 질문이 없어요', description: '궁금한 걸 골라서 첫 질문을 남겨보세요' },
   answers: { title: '아직 작성한 답변이 없어요', description: '다른 사람의 질문에 답변을 남겨보세요' },
@@ -39,19 +40,21 @@ const ACTIVITY_EMPTY = {
   likes: { title: '아직 좋아요한 질문이 없어요', description: '마음에 드는 질문에 좋아요를 눌러보세요' },
 }
 
+// 마이페이지 (로그인 필요)
 export default function MyPage() {
   const { user, logout } = useAuth()
   const { showToast } = useToast()
   const navigate = useNavigate()
 
-  // ① 개인정보 조회/수정 — 상태 C: 수정모드
+  // ① 개인정보 조회 · 수정 (② 레벨 · 경험치도 이 profile 데이터를 사용)
   const [profile, setProfile] = useState(null)
   const [profileError, setProfileError] = useState('')
   const [editing, setEditing] = useState(false)
   const [nickname, setNickname] = useState('')
   const [nicknameMsg, setNicknameMsg] = useState({ type: '', text: '' })
   const [saving, setSaving] = useState(false)
-  
+
+  // 내 프로필 불러오기
   const loadProfile = () => {
     setProfileError('')
     getMyProfile(user.id)
@@ -66,6 +69,7 @@ export default function MyPage() {
     loadProfile()
   }, [])
 
+  // 닉네임 중복 확인
   const handleCheckNickname = async () => {
     if (nickname === profile.nickname) return setNicknameMsg({ type: 'success', text: '현재 닉네임이에요' })
     try {
@@ -76,7 +80,8 @@ export default function MyPage() {
     }
   }
 
-    const handleSaveProfile = async () => {
+  // 개인정보 저장
+  const handleSaveProfile = async () => {
     setSaving(true)
     try {
       const updated = await updateMyProfile(user.id, { nickname })
@@ -90,20 +95,15 @@ export default function MyPage() {
     }
   }
 
-  // ② 레벨·경험치 최근 획득 내역
-  const [expHistory, setExpHistory] = useState(null)
-  useEffect(() => {
-    getExpHistory(user.id).then(setExpHistory)
-  }, [])
-
-  // ③ 하우징 시스템 — 상태 F: 장착 완료 토스트
+  // ③ 홈짐 꾸미기 (보유 아이템 목록 · 장착)
   const [items, setItems] = useState(null)
   const [itemsError, setItemsError] = useState('')
 
+  // 보유 아이템 불러오기
   const loadItems = () => {
     setItemsError('')
     getHousingItems()
-      .then(setItems)
+      .then((page) => setItems(page.items))
       .catch((err) => setItemsError(getErrorMessage(err)))
   }
 
@@ -111,27 +111,29 @@ export default function MyPage() {
     loadItems()
   }, [])
 
+  // 아이템 장착 → 성공하면 목록 다시 불러오기
   const handleEquip = async (itemId) => {
     try {
-      const updated = await equipHousingItem(itemId)
-      setItems(updated)
+      await equipHousingItem(itemId)
+      loadItems()
       showToast('아이템을 장착했어요')
     } catch (err) {
       showToast(getErrorMessage(err), 'error')
     }
   }
 
-  // ④ 활동내역 — 상태 D: 0건
+  // ④ 활동 내역 (탭을 바꿀 때마다 다시 불러옴)
   const [activityTab, setActivityTab] = useState('questions')
   const [activityList, setActivityList] = useState(null)
   const [activityLoading, setActivityLoading] = useState(true)
   const [activityError, setActivityError] = useState('')
 
+  // 선택한 탭의 활동 내역 불러오기
   const loadActivity = (type) => {
     setActivityLoading(true)
     setActivityError('')
     getMyActivity(user.id, type)
-      .then(setActivityList)
+      .then((page) => setActivityList(page.items))
       .catch((err) => setActivityError(getErrorMessage(err)))
       .finally(() => setActivityLoading(false))
   }
@@ -140,18 +142,19 @@ export default function MyPage() {
     loadActivity(activityTab)
   }, [activityTab])
 
-  // ⑤ 신고리스트
+  // ⑤ 내 신고 내역
   const [reports, setReports] = useState(null)
   useEffect(() => {
-    getMyReports(user.id).then(setReports)
+    getMyReports(user.id).then((page) => setReports(page.items))
   }, [])
 
-  // ⑥ 회원탈퇴 — 상태 E: 확인 모달 + 비밀번호 재확인
+  // ⑥ 회원 탈퇴 (확인 모달 + 비밀번호 재확인)
   const [withdrawOpen, setWithdrawOpen] = useState(false)
   const [withdrawPassword, setWithdrawPassword] = useState('')
   const [withdrawError, setWithdrawError] = useState('')
   const [withdrawing, setWithdrawing] = useState(false)
 
+  // 탈퇴 처리 → 성공하면 로그아웃 후 메인으로
   const handleWithdraw = async () => {
     setWithdrawing(true)
     setWithdrawError('')
@@ -169,7 +172,7 @@ export default function MyPage() {
 
   return (
     <PageContainer eyebrow="MY PAGE" title="마이페이지">
-      {/* ① 개인정보 조회/수정 */}
+      {/* ① 개인정보 (조회 모드 / 수정 모드) */}
       <Card
         title="개인정보"
         extra={
@@ -192,7 +195,7 @@ export default function MyPage() {
             <strong>{profile.nickname}</strong>
           </div>
         ) : (
-            <div className={styles.editForm}>
+          <div className={styles.editForm}>
             <Input label="이메일" value={profile.email} disabled hint="이메일은 변경할 수 없어요" />
             <Input
               label="닉네임"
@@ -224,7 +227,7 @@ export default function MyPage() {
         )}
       </Card>
 
-      {/* ② 레벨·경험치 */}
+      {/* ② 레벨 · 경험치 · 포인트 */}
       <Card title="레벨 · 경험치">
         {!profile ? (
           <LoadingSkeleton count={1} />
@@ -241,21 +244,11 @@ export default function MyPage() {
               <span className={styles.expText}>{profile.exp} / {profile.nextExp} EXP</span>
               <span className={styles.point}>{profile.point.toLocaleString()} P</span>
             </div>
-            {expHistory?.length > 0 && (
-              <ul className={styles.expHistory}>
-                {expHistory.map((h) => (
-                  <li key={h.id}>
-                    <span>{h.reason}</span>
-                    <span className={styles.expGain}>+{h.exp} EXP</span>
-                  </li>
-                ))}
-              </ul>
-            )}
           </>
         )}
       </Card>
 
-      {/* ③ 하우징 시스템 */}
+      {/* ③ 홈짐 꾸미기 (칩을 누르면 장착 ↔ 해제) */}
       <Card title="홈짐 꾸미기">
         {itemsError ? (
           <ErrorState message={itemsError} onRetry={loadItems} />
@@ -272,13 +265,13 @@ export default function MyPage() {
         )}
       </Card>
 
-      {/* ④ 활동내역 */}
+      {/* ④ 활동 내역 (로딩 / 에러 / 0건 / 목록) */}
       <Card title="활동 내역">
         <Segmented size="sm" options={ACTIVITY_TABS} value={activityTab} onChange={setActivityTab} ariaLabel="활동 내역 분류" />
         <div className={styles.activityBody}>
           {activityLoading && <LoadingSkeleton count={2} />}
           {!activityLoading && activityError && <ErrorState message={activityError} onRetry={() => loadActivity(activityTab)} />}
-            {!activityLoading && !activityError && activityList?.length === 0 && (
+          {!activityLoading && !activityError && activityList?.length === 0 && (
             <EmptyState title={ACTIVITY_EMPTY[activityTab].title} description={ACTIVITY_EMPTY[activityTab].description}>
               {activityTab === 'questions' && (
                 <Link to="/questions/new">
@@ -297,7 +290,7 @@ export default function MyPage() {
         </div>
       </Card>
 
-      {/* ⑤ 신고리스트 */}
+      {/* ⑤ 내 신고 내역 (처리중 / 처리완료) */}
       <Card title="신고 내역">
         {!reports ? (
           <LoadingSkeleton count={1} />
@@ -317,13 +310,14 @@ export default function MyPage() {
         )}
       </Card>
 
-      {/* ⑥ 회원탈퇴 */}
+      {/* ⑥ 회원 탈퇴 */}
       <Card title="회원 탈퇴">
         <Button variant="dangerFill" onClick={() => setWithdrawOpen(true)}>
           회원 탈퇴하기
         </Button>
       </Card>
 
+      {/* 탈퇴 확인 모달 (비밀번호 입력해야 버튼 활성화) */}
       <Modal
         open={withdrawOpen}
         onClose={() => { setWithdrawOpen(false); setWithdrawPassword(''); setWithdrawError('') }}

@@ -15,6 +15,12 @@ function mockError(status, message) {
   return error
 }
 
+// 목록을 실제 API 와 같은 { items, total, page, size } 모양으로 잘라서 돌려줌
+function paginate(list, { page = 1, size = 10 } = {}) {
+  const start = (page - 1) * size
+  return { items: list.slice(start, start + size), total: list.length, page, size }
+}
+
 // 기타 질문의 카테고리 이름 ('기타 (유산소 · 식단)') — 질문 목록 필터와 같은 값을 써야 함
 const ETC_CATEGORY = QUESTION_TYPES.find((type) => type.value === 'etc').label
 
@@ -172,12 +178,7 @@ const DEFAULT_HOUSING_ITEMS = [
   { id: 4, name: '벽걸이 TV', equipped: false },
   { id: 5, name: '네온 간판', equipped: false },
 ]
-const EXP_HISTORY = [
-  { id: 1, reason: '질문 작성', exp: 10 },
-  { id: 2, reason: '답변 작성', exp: 15 },
-  { id: 3, reason: '내 답변이 채택됨', exp: 30 },
-  { id: 4, reason: '좋아요를 받음', exp: 5 },
-]
+
 let profiles = saved?.profiles ?? {} // { 회원번호: { nickname } } — 수정한 값만 저장
 let housingItems = saved?.housingItems ?? DEFAULT_HOUSING_ITEMS.map((item) => ({ ...item }))
 users.forEach((u) => {
@@ -312,39 +313,34 @@ export const mockServer = {
     return toProfile(user)
   },
 
-  async getExpHistory() {
+  // 보유 아이템 목록
+  async getHousingItems(params) {
     await wait(250)
-    return EXP_HISTORY.map((h) => ({ ...h }))
+    return paginate(housingItems.map((item) => ({ ...item })), params)
   },
 
-  async getHousingItems() {
-    await wait(250)
-    return housingItems.map((item) => ({ ...item }))
-  },
-
-  // 아이템 장착 : 누를 때마다 장착 ↔ 해제 → 바뀐 전체 목록을 돌려줌
+  // 아이템 장착 : 누를 때마다 장착 ↔ 해제 → 바뀐 아이템 하나를 돌려줌
   async equipHousingItem(itemId) {
     await wait(250)
     const item = housingItems.find((i) => i.id === Number(itemId))
     if (!item) throw mockError(404, '존재하지 않는 아이템입니다')
     item.equipped = !item.equipped
     persist()
-    return housingItems.map((i) => ({ ...i }))
+    return { ...item }
   },
 
-  // 활동 내역 : 작성한 질문 / 작성한 답변 / 채택된 답변 / 좋아요한 질문  → [{ id, title }]
-  async getMyActivity(userId, type) {
+  // 활동 내역 : 작성한 질문 / 작성한 답변 / 채택된 답변 / 좋아요한 질문
+  async getMyActivity(userId, type, params) {
     await wait(250)
     const me = Number(userId)
     const byLatest = (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+    let list
     if (type === 'questions') {
-      return questions.filter((q) => q.authorId === me).sort(byLatest).map((q) => ({ id: q.questionId, title: q.title }))
-    }
-    if (type === 'likes') {
-      return questions.filter((q) => q.liked).sort(byLatest).map((q) => ({ id: q.questionId, title: q.title }))
-    }
-    if (type === 'answers' || type === 'solvedAnswers') {
-      return questions
+      list = questions.filter((q) => q.authorId === me).sort(byLatest).map((q) => ({ id: q.questionId, title: q.title }))
+    } else if (type === 'likes') {
+      list = questions.filter((q) => q.liked).sort(byLatest).map((q) => ({ id: q.questionId, title: q.title }))
+    } else if (type === 'answers' || type === 'solvedAnswers') {
+      list = questions
         .flatMap((q) =>
           q.answers
             .filter((a) => a.authorId === me && (type === 'answers' || a.accepted))
@@ -352,18 +348,20 @@ export const mockServer = {
         )
         .sort(byLatest)
         .map(({ id, title }) => ({ id, title }))
+    } else {
+      throw mockError(400, '알 수 없는 활동 종류입니다')
     }
-    throw mockError(400, '알 수 없는 활동 종류입니다')
+    return paginate(list, params)
   },
 
-  // 내가 신고한 목록 (질문 상세에서 접수한 신고)
-  async getMyReports(userId) {
+  // 내가 신고한 목록
+  async getMyReports(userId, params) {
     await wait(250)
-    return reports
+    const list = reports
       .filter((r) => r.reporterId === Number(userId))
       .map((r) => ({ id: r.reportId, targetTitle: r.targetTitle, status: r.status }))
+    return paginate(list, params)
   },
-
   // 회원 탈퇴 : 비밀번호가 맞아야 함 (연습용 서버에서는 새로고침하면 계정이 다시 살아남)
   async deleteAccount(userId, password) {
     await wait()
