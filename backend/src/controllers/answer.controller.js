@@ -1,11 +1,5 @@
 const answerService = require("../services/answer.service");
-const userService = require("../services/user.service");
-
-function getPaging(query) {
-    const page = Math.max(parseInt(query.page) || 1, 1);
-    const size = Math.min(Math.max(parseInt(query.size) || 10, 1), 100);
-    return { page, size };
-}
+const { getPaging } = require("../utils/util");
 
 const getAnswersByQuestionId = async (req, res) => {
     const { questionId } = req.params;
@@ -36,15 +30,8 @@ const updateAnswer = async (req, res) => {
 const acceptAnswer = async (req, res) => {
     const { answerId } = req.params;
 
+    // 채택 + 보상 지급은 service 에서 트랜잭션으로 처리
     const updated = await answerService.acceptAnswer(answerId);
-
-    const answer = await answerService.getAnswerById(answerId);
-
-    // 임의의 값. 추후 수정 예정
-    await Promise.all([
-        userService.updateUserExp(answer.userId, 10),
-        userService.updateUserMoney(answer.userId, 10)
-    ]);
 
     res.json({ message: "답변 채택 성공", data: updated });
 }

@@ -36,14 +36,14 @@ exports.create = async (answer) => {
 
 const UPDATABLE = ["content", "isAccepted"];
 
-exports.update = async (id, json) => {
+exports.update = async (id, json, conn = pool) => {
     const cols = UPDATABLE.filter(col => json[col] !== undefined);
     if (cols.length === 0) return 0;
 
     const sql = `UPDATE Answer SET ${cols.map((col) => `${col} = ?`).join(", ")} WHERE id = ?`;
     const params = [...cols.map((col) => json[col]), id];
 
-    const [result] = await pool.query(sql, params);
+    const [result] = await conn.query(sql, params);
     return result.affectedRows;
 }
 

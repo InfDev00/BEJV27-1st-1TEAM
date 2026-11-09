@@ -15,14 +15,6 @@ exports.findById = async (id) => {
     return user ? new User(user) : null;
 }
 
-exports.updateUserExp = async (id, amount) => {
-    await userRepository.addValue(id, { exp: amount });
-}
-
-exports.updateUserMoney = async (id, amount) => {
-    await userRepository.addValue(id, { money: amount });
-}
-
 exports.getMyQuestions = async (userId) => {
     const rows = await userRepository.findMyQuestions(userId);
     return rows.map(row => new Question(row));

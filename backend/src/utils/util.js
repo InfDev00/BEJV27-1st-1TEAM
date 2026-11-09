@@ -10,6 +10,13 @@ exports.getPaging = (query) => {
     return { page, size };
 }
 
+// service: 404 에러 생성 (throw setNotFound(msg))
+exports.setNotFound = (msg) => {
+    const error = new Error(msg);
+    error.status = 404;
+    return error;
+}
+
 // service: repo 의 { rows, count } 를 Model 로 감싼 페이지 응답으로 변환
 exports.toPage = (result, page, size, Model) => {
     return {
