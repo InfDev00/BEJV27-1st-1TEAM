@@ -26,7 +26,7 @@ exports.findAllByUserId = async (page, size, userId, conn = pool) => {
 }
 
 exports.findAll = async (page, size, userId, sortOption, conn = pool) => {
-    const condition = ["isDrafted = 0", "isBlocked = 0"];
+    const condition = ["isBlocked = 0"];
     const params = []; // SQL 쿼리에서 사용할 파라미터 배열
 
     if (userId > 0) {
@@ -51,8 +51,8 @@ exports.findAll = async (page, size, userId, sortOption, conn = pool) => {
 };
 
 exports.findByTitle = async (page, size, title, conn = pool) => {
-    // 공개 질문만 검색 (차단·임시저장 제외)
-    const where = "title LIKE ? AND isBlocked = 0 AND isDrafted = 0";
+    // 공개 질문만 검색 (차단 제외)
+    const where = "title LIKE ? AND isBlocked = 0";
     const sql = `
         SELECT *
         FROM Question
@@ -71,17 +71,15 @@ exports.create = async (question, conn = pool) => {
             userId,
             title,
             content,
-            isDrafted,
             imgUrl
         )
-        VALUES (?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?)
     `;
 
     const params = [
         question.userId,
         question.title,
         question.content,
-        question.isDrafted ?? 0,
         question.imgUrl ?? null,
     ];
 
@@ -89,7 +87,6 @@ exports.create = async (question, conn = pool) => {
     return exports.findById(result.insertId, conn);
 };
 
-// 일반 사용자 수정 - 임시저장(isDrafted) 수정은 보류
 const NORMAL_UPDATABLE = ["title", "content", "imgUrl"];
 
 exports.updateById = async (id, question, conn = pool) => {

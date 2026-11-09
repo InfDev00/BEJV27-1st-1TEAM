@@ -56,7 +56,7 @@ exports.addValue = async (id, json, conn = pool) => {
 }
 
 exports.findMyQuestions = async (page, size, userId, conn = pool) => {
-    const where = "userId = ? AND isBlocked = 0 AND isDrafted = 0";
+    const where = "userId = ? AND isBlocked = 0";
     const sql = `
         SELECT *
         FROM Question
@@ -75,7 +75,6 @@ exports.findMyHeartQuestions = async (page, size, userId, conn = pool) => {
         JOIN Question q ON ql.questionId = q.id
         WHERE ql.userId = ?
             AND q.isBlocked = 0
-            AND q.isDrafted = 0
     `;
     const sql = `SELECT q.* ${from} ORDER BY ql.createdAt DESC, q.id DESC LIMIT ? OFFSET ?`;
     const [rows] = await conn.query(sql, [userId, size, (page - 1) * size]);

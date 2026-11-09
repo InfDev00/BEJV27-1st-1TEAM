@@ -7,7 +7,6 @@ class Question {
         this.viewCount = row.viewCount;
         this.isMVP = row.isMVP;
         this.isBlocked = row.isBlocked;
-        this.isDrafted = row.isDrafted;
         this.imgUrl = row.imgUrl;
         this.createdAt = row.createdAt;
         this.updatedAt = row.updatedAt;

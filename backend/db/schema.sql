@@ -35,7 +35,6 @@ CREATE TABLE Question (
   viewCount INT NOT NULL DEFAULT 0,
   isMVP TINYINT(1) NOT NULL DEFAULT 0,
   isBlocked TINYINT(1) NOT NULL DEFAULT 0,
-  isDrafted TINYINT(1) NOT NULL DEFAULT 0,
   imgUrl VARCHAR(2048) NULL,
 
   createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -47,7 +46,6 @@ CREATE TABLE Question (
   CONSTRAINT chk_question_viewCount_nonnegative CHECK (viewCount >= 0),
   CONSTRAINT chk_question_isMVP CHECK (isMVP IN (0, 1)),
   CONSTRAINT chk_question_isBlocked CHECK (isBlocked IN (0, 1)),
-  CONSTRAINT chk_question_isDrafted CHECK (isDrafted IN (0, 1)),
   CONSTRAINT fk_question_user 
 	  FOREIGN KEY (userId) REFERENCES User (id) 
 	  ON DELETE CASCADE 
