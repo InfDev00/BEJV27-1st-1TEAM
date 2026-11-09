@@ -112,7 +112,6 @@ const deleteQuestionById = async (req, res) => {
 module.exports = {
     getAllQuestions,
     getQuestionById,
-    getAllPublishedQuestions,
     getQuestionByTitle,
     createQuestion,
     updateQuestionById,

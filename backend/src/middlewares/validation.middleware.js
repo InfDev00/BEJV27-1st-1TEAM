@@ -2,6 +2,7 @@ const answerService = require("../services/answer.service");
 const questionService = require("../services/question.service");
 const userService = require("../services/user.service");
 const USER_ROLE = require("../constants/userRole");
+const REPORT_TYPE = require("../constants/reportType");
 
 function setError(res, code, msg) {
     return res.status(code).json({ message: msg });
@@ -126,6 +127,7 @@ const valdiateParams = (req, res, next) => {
     }
     next();
 }
+
 const validateUserExists = async (req, res, next) => {
     const user = await userService.findById(req.params.userId);
     if (!user) return setError(res, 404, "존재하지 않는 유저입니다.");
@@ -150,6 +152,25 @@ const validateUserExists = async (req, res, next) => {
 //     next();
 // }
 
+const validateCreateReport = (req, res, next) => {
+    const { targetType, targetId } = req.body ?? {};
+
+    if (isBlank(targetType)) {
+        return setError(res, 400, "신고 유형을 입력해 주세요");
+    }
+
+    if (!Object.values(REPORT_TYPE).includes(targetType)) {
+        return setError(res, 400, "옳바른 신고 유형을 선택해주세요");
+    }
+
+    if (targetId <= 0) {
+        return setError(res, 400, "옳바른 신고 대상 ID를 입력해 주세요");
+    }
+
+    next();
+
+}
+
 module.exports = {
     validateRegister,
     validateLogin,
@@ -159,5 +180,6 @@ module.exports = {
     validateQuestionAnswerMatch,
     validateAdmin,
     valdiateParams,
-    validateUserExists
+    validateUserExists,
+    validateCreateReport
 };

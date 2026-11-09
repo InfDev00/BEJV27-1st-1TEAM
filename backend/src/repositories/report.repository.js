@@ -1,6 +1,26 @@
 const pool = require("../config/db");
 const REPORT_TYPE = require("../constants/reportType");
 
+exports.findById = async (id) => {
+    const sql = `
+        SELECT *
+        FROM Report
+        WHERE id = ?    
+    `;
+    const [rows] = await pool.query(sql, [id]);
+    return rows[0] ?? null;
+}
+
+exports.createReport = async (userId, targetType, targetId) => {
+    const sql = `
+        INSERT INTO Report (userId, targetType, targetId)
+        VALUES (?, ?, ?)
+    `
+    const [rows] = await pool.query(sql, [userId, targetType, targetId]);
+    // return rows.affectedRows;
+    return rows;
+}
+
 exports.findAllWithUsers = async (page, size) => {
     const sql1 = `
         SELECT r.id, r.isSolved, r.createdAt,

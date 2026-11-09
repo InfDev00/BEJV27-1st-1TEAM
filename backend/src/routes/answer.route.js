@@ -4,7 +4,6 @@ const answerController = require("../controllers/answer.controller");
 const { validateAnswerOwner, validateQuestionOwner, validateQuestionAnswerMatch } = require("../middlewares/validation.middleware");
 const authMiddleware = require("../middlewares/auth.middleware");
 
-
 const router = express.Router({ mergeParams: true });
 
 router.get("/", answerController.getAnswersByQuestionId);
