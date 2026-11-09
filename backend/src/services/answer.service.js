@@ -7,9 +7,7 @@ function setNotFound(msg) {
     return error;
 }
 
-exports.getAnswers = async (page, size, questionId) => {
-    const result = await answerRepo.findAllByQuestionId(page, size, questionId);
-
+function toPage(result, page, size) {
     return {
         data: result.rows.map(row => new Answer(row)),
         pagination: {
@@ -19,6 +17,16 @@ exports.getAnswers = async (page, size, questionId) => {
             totalPage: Math.ceil(result.count / size)
         }
     };
+}
+
+exports.getAnswersByQuestionId = async (page, size, questionId) => {
+    const result = await answerRepo.findAllByQuestionId(page, size, questionId);
+    return toPage(result, page, size);
+}
+
+exports.getAnswersByUserId = async (page, size, userId) => {
+    const result = await answerRepo.findAllByUserId(page, size, userId);
+    return toPage(result, page, size);
 }
 
 exports.getAnswerById = async (id) => {

@@ -162,7 +162,7 @@ export default function QuestionDetailPage() {
     if (!reportTarget || reporting) return
     setReporting(true)
     try {
-      await createReport({ targetType: reportTarget.type, targetId: reportTarget.id })
+      await createReport({ targetType: reportTarget.type, targetId: reportTarget.id, reason: '기타' })
       setReportTarget(null)
       setNotice('신고가 접수되었습니다. 관리자가 확인 후 처리합니다.')
     } catch (error) {

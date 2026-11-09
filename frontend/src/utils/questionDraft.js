@@ -1,11 +1,11 @@
 // ── 질문 임시 저장 (프론트엔드 전용) ──
 // 서버 없이 브라우저(localStorage)에만 저장함 → 같은 브라우저 · 같은 계정에서만 불러올 수 있음
 // 계정마다 따로 저장해서, 다른 계정으로 로그인했을 때 남의 임시 저장 글이 보이지 않게 함
-// 나중에 백엔드에 임시 저장 API 가 생기면 이 파일의 세 함수만 API 호출로 바꾸면 됨
+// 나중에 백엔드에 임시 저장 API(POST · GET /api/questions/drafts)를 쓰게 되면 이 파일의 세 함수만 API 호출로 바꾸면 됨
 
 const keyOf = (userId) => `bugym-question-draft-${userId ?? 'guest'}`
 
-/** 임시 저장 (draft 에 savedAt 을 붙여서 저장) */
+/** 임시 저장 (draft 에 savedAt 을 붙여서 저장) → 성공 여부 */
 export function saveDraft(userId, draft) {
   try {
     localStorage.setItem(keyOf(userId), JSON.stringify({ ...draft, savedAt: Date.now() }))

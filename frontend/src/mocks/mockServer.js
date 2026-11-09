@@ -1,5 +1,5 @@
 import { getStoredUser, getToken } from '../utils/tokenStorage'
-import { BODY_PARTS, QUESTION_TYPES } from '../constants'
+import { BODY_PARTS, QUESTION_TYPES, ROLE } from '../constants'
 
 // ── 백엔드 완성 전 화면 작업용 가짜 응답 ──
 // 실제 API 와 "같은 모양"의 데이터를 돌려주는 게 핵심
@@ -34,9 +34,9 @@ function loadSaved() {
 }
 
 const users = [
-  { id: 1, email: 'test@bugym.com', password: 'test1234', nickname: '운동하는버그', role: 'USER', state: 'ACTIVE', level: 3, exp: 180, nextExp: 300, point: 1230 },
-  { id: 2, email: 'admin@bugym.com', password: 'admin1234', nickname: '관리자', role: 'ADMIN', state: 'ACTIVE', level: 10, exp: 50, nextExp: 1000, point: 9999 },
-  { id: 3, email: 'blocked@bugym.com', password: 'test1234', nickname: '정지된벌레', role: 'USER', state: 'BLOCKED', level: 1, exp: 0, nextExp: 100, point: 0 },
+  // role : constants 의 ROLE ('USER' | 'ADMIN') — schema.sql ENUM 과 같은 값 (AuthProvider 의 isAdmin 이 이 값으로 관리자를 판단)
+  { id: 1, email: 'test@bugym.com', password: 'test1234', nickname: '운동하는버그', role: ROLE.USER },
+  { id: 2, email: 'admin@bugym.com', password: 'admin1234', nickname: '관리자', role: ROLE.ADMIN },
 ]
 
 // ── 질문 샘플 (제목 · 카테고리 · 운동 · 본문) ──
@@ -162,12 +162,33 @@ function buildSeedReports(list) {
 let reports = saved?.reports ?? buildSeedReports(questions)
 let nextReportId = saved?.nextReportId ?? 105
 
+// ── 마이페이지 · 메인 화면용 : 프로필(닉네임 수정 등)과 홈짐 아이템 ──
+// 레벨 · 경험치 · 포인트는 임시 샘플 값 (백엔드 연결 후에는 API 응답으로 교체)
+const DEFAULT_HOUSING_ITEMS = [
+  { id: 1, name: '러닝머신', equipped: true },
+  { id: 2, name: '덤벨 세트', equipped: true },
+  { id: 3, name: '요가 매트', equipped: false },
+  { id: 4, name: '벽걸이 TV', equipped: false },
+  { id: 5, name: '네온 간판', equipped: false },
+]
+const EXP_HISTORY = [
+  { id: 1, reason: '질문 작성', exp: 10 },
+  { id: 2, reason: '답변 작성', exp: 15 },
+  { id: 3, reason: '내 답변이 채택됨', exp: 30 },
+  { id: 4, reason: '좋아요를 받음', exp: 5 },
+]
+let profiles = saved?.profiles ?? {} // { 회원번호: { nickname } } — 수정한 값만 저장
+let housingItems = saved?.housingItems ?? DEFAULT_HOUSING_ITEMS.map((item) => ({ ...item }))
+users.forEach((u) => {
+  if (profiles[u.id]?.nickname) u.nickname = profiles[u.id].nickname // 새로고침 후에도 바꾼 닉네임 유지
+})
+
 // 데이터를 바꾼 뒤에는 항상 호출해서 localStorage 에 저장
 function persist() {
   try {
     localStorage.setItem(
       STORAGE_KEY,
-      JSON.stringify({ questions, nextAnswerId, nextQuestionId, reports, nextReportId }),
+      JSON.stringify({ questions, nextAnswerId, nextQuestionId, reports, nextReportId, profiles, housingItems }),
     )
   } catch {
     // 저장 공간이 없거나 막혀 있으면 이번 접속 동안만 유지됨
@@ -191,14 +212,6 @@ const toSummary = (q) => ({
   mvp: q.mvp,
 })
 
-
-const housingItems = [
-  { id: 1, name: '기본 운동매트', equipped: true },
-  { id: 2, name: '덤벨 세트', equipped: false },
-  { id: 3, name: '네온 조명', equipped: false },
-  { id: 4, name: '트로피 선반', equipped: false },
-]
-
 function findQuestion(questionId) {
   const question = questions.find((q) => q.questionId === Number(questionId))
   if (!question) throw mockError(404, '존재하지 않는 질문입니다')
@@ -212,19 +225,37 @@ function requireLogin() {
   return user
 }
 
-function requireAdmin() {
-  const user = requireLogin()
-  if (user.role !== 'ADMIN') throw mockError(403, '관리자만 접근할 수 있습니다')
+function findUser(userId) {
+  const user = users.find((u) => u.id === Number(userId))
+  if (!user) throw mockError(404, '존재하지 않는 회원입니다')
   return user
 }
 
+// 마이페이지 · 메인 카드에 보여줄 내 정보 (비밀번호는 제외)
+function toProfile(user) {
+  return {
+    id: user.id,
+    email: user.email,
+    nickname: user.nickname,
+    level: user.role === ROLE.ADMIN ? 10 : 3,
+    exp: 120,
+    nextExp: 300,
+    point: 1250,
+    status: 'active',
+  }
+}
+
+function requireAdmin() {
+  const user = requireLogin()
+  if (user.role !== ROLE.ADMIN) throw mockError(403, '관리자만 접근할 수 있습니다')
+  return user
+}
 
 export const mockServer = {
   async login({ email, password }) {
     await wait()
     const user = users.find((u) => u.email === email && u.password === password)
     if (!user) throw mockError(401, '이메일 또는 비밀번호를 확인하세요')
-    if (user.state === 'BLOCKED') throw mockError(403, '이용이 제한된 계정입니다')
     const { password: _pw, ...safeUser } = user
     return { token: `mock-token-${user.id}`, user: safeUser }
   },
@@ -323,9 +354,99 @@ async getMvpList({ size = 5 } = {}) {
     await wait()
     if (users.some((u) => u.email === email)) throw mockError(409, '사용 중인 이메일입니다')
     if (users.some((u) => u.nickname === nickname)) throw mockError(409, '사용 중인 닉네임입니다')
-    const user = { id: users.length + 1, email, password, nickname, role: 'USER', state: 'ACTIVE', level: 1, exp: 0, nextExp: 100, point: 0 }
+    const user = { id: users.length + 1, email, password, nickname, role: ROLE.USER }
     users.push(user)
-    return { id: user.id }
+    return { userId: user.id }
+  },
+
+  // ── 메인 화면 ──
+  // MVP 질문 : 관리자가 MVP 로 선정한 질문, 좋아요 많은 순
+  async getMvpList({ size = 5 } = {}) {
+    await wait()
+    return questions
+      .filter((q) => q.mvp)
+      .sort((a, b) => b.likeCount - a.likeCount)
+      .slice(0, size)
+      .map((q) => ({ id: q.questionId, questionId: q.questionId, title: q.title, nickname: q.nickname, likeCount: q.likeCount }))
+  },
+
+  // ── 마이페이지 ──
+  async getMyProfile(userId) {
+    await wait(250)
+    return toProfile(findUser(userId))
+  },
+
+  async updateMyProfile(userId, { nickname = '' } = {}) {
+    await wait(250)
+    const user = findUser(userId)
+    const next = String(nickname).trim()
+    if (!next) throw mockError(400, '닉네임을 입력해 주세요')
+    if (users.some((u) => u.id !== user.id && u.nickname === next)) throw mockError(409, '사용 중인 닉네임입니다')
+    user.nickname = next
+    profiles = { ...profiles, [user.id]: { ...profiles[user.id], nickname: next } }
+    persist()
+    return toProfile(user)
+  },
+
+  async getExpHistory() {
+    await wait(250)
+    return EXP_HISTORY.map((h) => ({ ...h }))
+  },
+
+  async getHousingItems() {
+    await wait(250)
+    return housingItems.map((item) => ({ ...item }))
+  },
+
+  // 아이템 장착 : 누를 때마다 장착 ↔ 해제 → 바뀐 전체 목록을 돌려줌
+  async equipHousingItem(itemId) {
+    await wait(250)
+    const item = housingItems.find((i) => i.id === Number(itemId))
+    if (!item) throw mockError(404, '존재하지 않는 아이템입니다')
+    item.equipped = !item.equipped
+    persist()
+    return housingItems.map((i) => ({ ...i }))
+  },
+
+  // 활동 내역 : 작성한 질문 / 작성한 답변 / 채택된 답변 / 좋아요한 질문  → [{ id, title }]
+  async getMyActivity(userId, type) {
+    await wait(250)
+    const me = Number(userId)
+    const byLatest = (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+    if (type === 'questions') {
+      return questions.filter((q) => q.authorId === me).sort(byLatest).map((q) => ({ id: q.questionId, title: q.title }))
+    }
+    if (type === 'likes') {
+      return questions.filter((q) => q.liked).sort(byLatest).map((q) => ({ id: q.questionId, title: q.title }))
+    }
+    if (type === 'answers' || type === 'solvedAnswers') {
+      return questions
+        .flatMap((q) =>
+          q.answers
+            .filter((a) => a.authorId === me && (type === 'answers' || a.accepted))
+            .map((a) => ({ id: a.answerId, title: q.title, createdAt: a.createdAt })),
+        )
+        .sort(byLatest)
+        .map(({ id, title }) => ({ id, title }))
+    }
+    throw mockError(400, '알 수 없는 활동 종류입니다')
+  },
+
+  // 내가 신고한 목록 (질문 상세에서 접수한 신고)
+  async getMyReports(userId) {
+    await wait(250)
+    return reports
+      .filter((r) => r.reporterId === Number(userId))
+      .map((r) => ({ id: r.reportId, targetTitle: r.targetTitle, status: r.status }))
+  },
+
+  // 회원 탈퇴 : 비밀번호가 맞아야 함 (연습용 서버에서는 새로고침하면 계정이 다시 살아남)
+  async deleteAccount(userId, password) {
+    await wait()
+    const user = findUser(userId)
+    if (user.password !== password) throw mockError(403, '비밀번호가 일치하지 않아요')
+    users.splice(users.indexOf(user), 1)
+    return {}
   },
 
   async getQuestions({ page = 1, size = 10, sort = 'latest', status = 'all', keyword = '', category = '', mvp } = {}) {
@@ -385,7 +506,7 @@ async getMvpList({ size = 5 } = {}) {
     const user = requireLogin()
     const q = findQuestion(questionId)
     // 질문 작성자 본인 또는 관리자만 채택 가능
-    if (user.role !== 'ADMIN' && q.authorId !== user.id) throw mockError(403, '질문 작성자 본인만 답변을 채택할 수 있습니다')
+    if (user.role !== ROLE.ADMIN && q.authorId !== user.id) throw mockError(403, '질문 작성자 본인만 답변을 채택할 수 있습니다')
     if (isSolved(q)) throw mockError(409, '이미 채택된 답변이 있습니다')
     const answer = q.answers.find((a) => a.answerId === Number(answerId))
     if (!answer) throw mockError(404, '존재하지 않는 답변입니다')
@@ -407,7 +528,7 @@ async getMvpList({ size = 5 } = {}) {
   async toggleMvp(questionId) {
     await wait(200)
     const user = requireLogin()
-    if (user.role !== 'ADMIN') throw mockError(403, '관리자만 선정할 수 있습니다')
+    if (user.role !== ROLE.ADMIN) throw mockError(403, '관리자만 선정할 수 있습니다')
     const q = findQuestion(questionId)
     q.mvp = !q.mvp
     persist()
@@ -452,10 +573,11 @@ async getMvpList({ size = 5 } = {}) {
   },
 
   // 신고 접수 (로그인 필요) : 질문 또는 답변을 신고하면 관리자 '신고 관리'에 처리 중 상태로 쌓임
-  async createReport({ targetType, targetId } = {}) {
+  async createReport({ targetType, targetId, reason } = {}) {
     await wait(250)
     const user = requireLogin()
     if (targetType !== 'question' && targetType !== 'answer') throw mockError(400, '신고 대상을 확인해 주세요')
+    if (!String(reason ?? '').trim()) throw mockError(400, '신고 사유를 선택해 주세요')
 
     // 신고 대상(질문 / 답변)과 그 작성자를 서버가 직접 찾아서 저장 (화면에서 보낸 값은 믿지 않음)
     let question
@@ -485,6 +607,7 @@ async getMvpList({ size = 5 } = {}) {
       reporterNickname: user.nickname,
       reportedUserId: target.authorId,
       reportedNickname: target.nickname,
+      reason: String(reason).trim(),
       status: 'processing',
       createdAt: new Date().toISOString(),
     }
@@ -500,6 +623,40 @@ async getMvpList({ size = 5 } = {}) {
     let items = [...reports].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
     if (status !== 'all') items = items.filter((r) => r.status === status)
     return { items: items.map((r) => ({ ...r })), total: items.length }
+  },
+
+  // (관리자) 회원이 작성한 질문 목록 — 최신순, 페이지 나눔
+  async getUserQuestions(userId, { page = 1, size = 5 } = {}) {
+    await wait()
+    requireAdmin()
+    const list = questions
+      .filter((q) => q.authorId === Number(userId))
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+      .map(toSummary)
+    const start = (page - 1) * size
+    return { items: list.slice(start, start + size), total: list.length, page, size }
+  },
+
+  // (관리자) 회원이 작성한 답변 목록 — 최신순, 페이지 나눔 (어느 질문에 단 답변인지 함께 내려줌)
+  async getUserAnswers(userId, { page = 1, size = 5 } = {}) {
+    await wait()
+    requireAdmin()
+    const list = questions
+      .flatMap((q) =>
+        q.answers
+          .filter((a) => a.authorId === Number(userId))
+          .map((a) => ({
+            answerId: a.answerId,
+            questionId: q.questionId,
+            questionTitle: q.title,
+            content: a.content,
+            accepted: a.accepted,
+            createdAt: a.createdAt,
+          })),
+      )
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+    const start = (page - 1) * size
+    return { items: list.slice(start, start + size), total: list.length, page, size }
   },
 
   // (관리자) 신고 처리 상태 변경 : processing(처리 중) ↔ done(완료)

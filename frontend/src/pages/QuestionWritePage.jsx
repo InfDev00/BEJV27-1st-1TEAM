@@ -5,15 +5,18 @@ import Card from '../components/common/Card'
 import Input from '../components/common/Input'
 import ConfirmDialog from '../components/common/ConfirmDialog'
 import { ErrorState, LoadingSkeleton } from '../components/common/StatusView'
-import { QUESTION_TYPES, BODY_PARTS } from '../constants'
+import { BODY_PARTS } from '../constants'
 import { createQuestion, getQuestion, updateQuestion } from '../api/questionApi'
 import { useAuth } from '../contexts/useAuth'
 import { useToast } from '../contexts/useToast'
+import { clearDraft, loadDraft, saveDraft } from '../utils/questionDraft'
+import { formatDateTime } from '../utils/formatDate'
 import styles from './QuestionWritePage.module.css'
 
 // ── 질문 작성 · 질문 수정 (같은 화면을 함께 사용) ──
 //   /questions/new                  → 질문 작성
 //   /questions/:questionId/edit     → 질문 수정 : 기존 내용을 불러와 채우고, 작성자 본인(또는 관리자)만 들어올 수 있음
+// 임시 저장 : 질문 작성 화면에서만 사용 (브라우저에만 저장, utils/questionDraft.js)
 
 // 부위 선택에 따라 노출할 운동 기구 목록. 사진은 추후 equipment.image 경로를 추가해 연결합니다.
 const EQUIPMENT_BY_PART = {
@@ -27,6 +30,12 @@ const EQUIPMENT_BY_PART = {
 
 const MAX_CONTENT_LENGTH = 2000
 
+// 부위에 맞는 기구 목록 (선택 가능한 기구 + '기구 없음')
+const getEquipmentOptions = (parts) => [
+  ...new Set(parts.flatMap((part) => EQUIPMENT_BY_PART[part] || [])),
+  '기구 없음',
+]
+
 export default function QuestionWritePage() {
   const navigate = useNavigate()
   const { questionId } = useParams()
@@ -34,18 +43,29 @@ export default function QuestionWritePage() {
   const { user, isAdmin } = useAuth()
   const { showToast } = useToast()
 
-  const [questionType, setQuestionType] = useState('body')
-  const [bodyParts, setBodyParts] = useState(['가슴'])
-  const [selectedEquipment, setSelectedEquipment] = useState('')
-  const [title, setTitle] = useState('')
-  const [content, setContent] = useState('')
+  // 임시 저장한 글이 있으면 처음 화면을 그 내용으로 채움 (질문 작성 화면에 들어올 때 한 번만 읽음, 수정 화면은 제외)
+  const [draft] = useState(() => (questionId ? null : loadDraft(user?.id)))
+  const draftIsEtc = draft?.questionType === 'etc'
+  const draftParts = draftIsEtc || !Array.isArray(draft?.bodyParts)
+    ? []
+    : draft.bodyParts.filter((part) => BODY_PARTS.includes(part))
+
+  const [questionType, setQuestionType] = useState(draftIsEtc ? 'etc' : 'body')
+  const [bodyParts, setBodyParts] = useState(draftIsEtc ? ['기타(유산소,식단)'] : draft ? draftParts : ['가슴'])
+  const [selectedEquipment, setSelectedEquipment] = useState(
+    draft && getEquipmentOptions(draftParts).includes(draft.selectedEquipment) ? draft.selectedEquipment : '',
+  )
+  const [title, setTitle] = useState(typeof draft?.title === 'string' ? draft.title : '')
+  const [content, setContent] = useState(typeof draft?.content === 'string' ? draft.content : '')
   const [showCancel, setShowCancel] = useState(false)
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState(
+    draft?.savedAt ? `임시 저장한 글을 불러왔어요. (${formatDateTime(draft.savedAt)} 저장)` : '',
+  )
   const [submitting, setSubmitting] = useState(false)
   // 수정 화면 : 기존 질문을 불러오는 상태 ('loading' | 'ready' | 'error' | 'notfound')
   const [loadStatus, setLoadStatus] = useState(isEdit ? 'loading' : 'ready')
   const [reloadCount, setReloadCount] = useState(0)
-  const isEtc = questionType === 'etc'
+  const isEtc = bodyParts.includes('기타(유산소,식단)')
 
   // ── 수정 화면 : 기존 질문 불러와서 입력칸 채우기 ──
   useEffect(() => {
@@ -63,7 +83,7 @@ export default function QuestionWritePage() {
         }
         const etc = !(question.bodyParts?.length > 0) // 부위가 없으면 기타(유산소 · 식단) 질문
         setQuestionType(etc ? 'etc' : 'body')
-        setBodyParts(etc ? [] : question.bodyParts)
+        setBodyParts(etc ? ['기타(유산소,식단)'] : question.bodyParts)
         setSelectedEquipment(etc ? '' : question.exercises?.[0] ?? '')
         setTitle(question.title ?? '')
         setContent(question.content ?? '')
@@ -78,30 +98,44 @@ export default function QuestionWritePage() {
   }, [questionId, reloadCount]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const equipmentOptions = useMemo(() => {
-    const related = bodyParts.flatMap((part) => EQUIPMENT_BY_PART[part] || [])
+    const related = getEquipmentOptions(bodyParts).filter((name) => name !== '기구 없음')
     // 수정 화면 : 예전에 고른 기구가 목록에 없어도 선택된 채로 보이게 함
     const current = selectedEquipment && selectedEquipment !== '기구 없음' ? [selectedEquipment] : []
     return [...new Set([...related, ...current]), '기구 없음']
   }, [bodyParts, selectedEquipment])
 
   const toggleBodyPart = (part) => {
-    const next = bodyParts.includes(part)
-      ? bodyParts.filter((item) => item !== part)
-      : [...bodyParts, part]
-    const nextEquipment = [...new Set(next.flatMap((item) => EQUIPMENT_BY_PART[item] || [])), '기구 없음']
+    const isEtcPart = part === '기타(유산소,식단)'
+    const next = isEtcPart
+      ? (bodyParts.includes(part) ? [] : [part])
+      : (bodyParts.includes(part)
+          ? bodyParts.filter((item) => item !== part)
+          : [...bodyParts.filter((item) => item !== '기타(유산소,식단)'), part])
+    const nextEquipment = getEquipmentOptions(next)
+    setQuestionType(next.includes('기타(유산소,식단)') ? 'etc' : 'body')
     setBodyParts(next)
     if (selectedEquipment && !nextEquipment.includes(selectedEquipment)) setSelectedEquipment('')
   }
 
-  const changeQuestionType = (value) => {
-    setQuestionType(value)
-    setMessage('')
-    if (value === 'etc') {
-      setBodyParts([])
-      setSelectedEquipment('')
-    } else {
-      setBodyParts((current) => current.length ? current : ['가슴'])
+  // 임시 저장 : 지금 입력한 내용을 브라우저에 저장 (서버로는 보내지 않음)
+  const handleSaveDraft = () => {
+    const isEmpty = !title.trim() && !content.trim() && (isEtc || !selectedEquipment)
+    if (isEmpty) {
+      setMessage('임시 저장할 내용이 없어요. 제목이나 내용을 먼저 입력해 주세요.')
+      return
     }
+    const saved = saveDraft(user?.id, {
+      questionType,
+      bodyParts: isEtc ? [] : bodyParts,
+      selectedEquipment: isEtc ? '' : selectedEquipment,
+      title,
+      content,
+    })
+    setMessage(
+      saved
+        ? `임시 저장했어요. (${formatDateTime(Date.now())}) 다음에 이 화면에 들어오면 이어서 쓸 수 있어요.`
+        : '임시 저장에 실패했어요. 브라우저 저장 공간을 확인해 주세요.',
+    )
   }
 
   const submit = async (event) => {
@@ -137,6 +171,7 @@ export default function QuestionWritePage() {
         navigate(`/questions/${questionId}`)
       } else {
         await createQuestion(payload)
+        clearDraft(user?.id) // 등록했으니 임시 저장본은 지움
         navigate('/questions')
       }
     } catch (error) {
@@ -189,49 +224,24 @@ export default function QuestionWritePage() {
       </header>
 
       <form className={styles.form} onSubmit={submit}>
-        <Card title="질문 분류" className={styles.sectionCard}>
-          <p className={styles.description}>질문하고 싶은 주제를 선택해 주세요.</p>
-          <div className={styles.typeGrid}>
-            {QUESTION_TYPES.map((item) => (
+        <Card title="궁금한 운동 부위" className={styles.sectionCard}>
+          <p className={styles.description}>궁금한 운동 부위를 선택해 주세요. 기타(유산소,식단)는 다른 부위와 함께 선택할 수 없어요.</p>
+          <div className={styles.chipList}>
+            {BODY_PARTS.map((part) => (
               <button
                 type="button"
-                key={item.value}
-                className={`${styles.typeButton} ${questionType === item.value ? styles.active : ''}`}
-                onClick={() => changeQuestionType(item.value)}
-                aria-pressed={questionType === item.value}
+                key={part}
+                className={`${styles.chip} ${bodyParts.includes(part) ? styles.chipActive : ''}`}
+                onClick={() => toggleBodyPart(part)}
+                aria-pressed={bodyParts.includes(part)}
               >
-                <span className={styles.typeMark}>{questionType === item.value ? '✓' : item.value === 'body' ? '01' : '02'}</span>
-                <span className={styles.typeText}>
-                  <strong>{item.label}</strong>
-                  <small>{item.value === 'body' ? '어깨 · 가슴 · 등 · 하체 등' : '유산소 · 식단 등 자유 주제'}</small>
-                </span>
-                <span className={styles.radio} />
+                {part}
               </button>
             ))}
           </div>
 
           {!isEtc && (
             <div className={styles.selectionArea}>
-              <div className={styles.fieldGroup}>
-                <div className={styles.fieldHeading}>
-                  <label>궁금한 운동 부위</label>
-                  <span>복수 선택 가능</span>
-                </div>
-                <div className={styles.chipList}>
-                  {BODY_PARTS.map((part) => (
-                    <button
-                      type="button"
-                      key={part}
-                      className={`${styles.chip} ${bodyParts.includes(part) ? styles.chipActive : ''}`}
-                      onClick={() => toggleBodyPart(part)}
-                      aria-pressed={bodyParts.includes(part)}
-                    >
-                      {part}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
               <div className={styles.fieldGroup}>
                 <div className={styles.fieldHeading}>
                   <label>궁금한 운동 기구</label>
@@ -296,6 +306,9 @@ export default function QuestionWritePage() {
           </div>
           <div className={styles.actionButtons}>
             <Button variant="secondary" onClick={() => setShowCancel(true)}>취소</Button>
+            {!isEdit && (
+              <Button variant="lime" onClick={handleSaveDraft} disabled={submitting}>임시 저장</Button>
+            )}
             <Button type="submit" disabled={submitting}>
               {isEdit
                 ? (submitting ? '수정 중...' : '수정하기')
@@ -308,7 +321,7 @@ export default function QuestionWritePage() {
       <ConfirmDialog
         open={showCancel}
         title={isEdit ? '수정을 취소할까요?' : '작성을 취소할까요?'}
-        message={isEdit ? '수정한 내용은 저장되지 않습니다.' : '작성 중인 내용은 저장되지 않습니다.'}
+        message={isEdit ? '수정한 내용이 저장되지 않습니다.' : '임시 저장하지 않은 내용은 저장되지 않습니다.'}
         confirmText="나가기"
         danger
         onClose={() => setShowCancel(false)}
