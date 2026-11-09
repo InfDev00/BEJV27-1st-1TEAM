@@ -1,9 +1,13 @@
 const express = require("express");
 const userController = require("../controllers/user.controller");
 const authMiddleware = require("../middlewares/auth.middleware");
-const { validateRegister } = require("../middlewares/validations/auth.validation");
+const { validateRegister, validateEmailQuery, validateNicknameQuery } = require("../middlewares/validations/auth.validation");
 
 const router = express.Router();
+
+// 중복확인 (회원가입 시 사용 → 인증 불필요). 중복이면 409
+router.get("/check-email", validateEmailQuery, userController.checkEmail);
+router.get("/check-nickname", validateNicknameQuery, userController.checkNickname);
 
 router.use("/me", authMiddleware); // /me로 시작하는 url들은 전부 인증 미들웨어 걸기
 // 마이페이지 기능 

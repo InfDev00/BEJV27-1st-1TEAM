@@ -62,7 +62,19 @@ const placeMyItems = async (req, res) => {
     setMsg(res, "아이템 배치 성공", results);
 }
 
+const checkEmail = async (req, res) => {
+    const result = await userService.checkEmail(req.query.email);
+    setMsg(res, "사용 가능한 이메일입니다.", result);
+}
+
+const checkNickname = async (req, res) => {
+    const result = await userService.checkNickname(req.query.nickname);
+    setMsg(res, "사용 가능한 닉네임입니다.", result);
+}
+
 module.exports = {
+    checkEmail,
+    checkNickname,
     getUsers,
     getUserByAuth,
     getMyQuestions,

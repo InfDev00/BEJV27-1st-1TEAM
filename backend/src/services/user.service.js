@@ -8,6 +8,7 @@ const answerRepository = require("../repositories/answer.repository");
 const { setError, toPage } = require("../utils/util");
 const reportRepository = require("../repositories/report.repository");
 const Report = require("../model/report.model");
+const USER_STATE = require("../constants/userState");
 
 exports.getUsers = async (page, size) => {
     const result = await userRepository.findAll(page, size);
@@ -16,6 +17,16 @@ exports.getUsers = async (page, size) => {
 
 exports.findById = async (id) => {
     const user = await userRepository.findById(id);
+    return user ? new User(user) : null;
+}
+
+exports.findByEmail = async (email) => {
+    const user = await userRepository.findByEmail(email);
+    return user ? new User(user) : null;
+}
+
+exports.findByNickname = async (nickname) => {
+    const user = await userRepository.findByNickname(nickname);
     return user ? new User(user) : null;
 }
 
@@ -52,6 +63,18 @@ exports.updateMyInfo = async (userId, email, nickname, password) => {
     const updatedUser = await userRepository.updateMyInfo(userId, email, nickname, hashedPassword);
     if (!updatedUser) throw setError(404, "존재하지 않는 사용자입니다.");
     return new User(updatedUser);
+}
+
+// 중복이면 409. 탈퇴 유저는 제외. 
+exports.checkEmail = async (email) => {
+    const user = await userRepository.findByEmail(email);
+    if (user && user.state !== USER_STATE.WITHDRAWN) throw setError(409, "사용 중인 이메일입니다.");
+}
+
+// 중복이면 409. 탈퇴 유저 닉네임을 제외하면 회원 가입에서 막히므로 막아야 함
+exports.checkNickname = async (nickname) => {
+    const user = await userRepository.findByNickname(nickname);
+    if (user) throw setError(409, "사용 중인 닉네임입니다.");
 }
 
 exports.findAllReportsByUserId = async (page, size, userId) => {
