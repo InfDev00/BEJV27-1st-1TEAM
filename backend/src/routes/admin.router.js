@@ -10,8 +10,7 @@ const router = express.Router();
 
 router.post("/questions/:questionId/mvp", authMiddleware, validateAdmin, validateParams, adminController.setMVP);
 
-router.get("/reports", authMiddleware, validateAdmin, validateParams, adminController.getReports);
-router.get("/reports/unsolved/count", authMiddleware, validateAdmin, adminController.getUnsolvedReportCount);
+router.get("/reports", authMiddleware, validateAdmin, adminController.getReports);
 router.put("/reports/:reportId/solve", authMiddleware, validateAdmin, validateParams, adminController.solveReport);
 
 router.get("/users/:userId", authMiddleware, validateAdmin, validateParams, adminController.getUser);

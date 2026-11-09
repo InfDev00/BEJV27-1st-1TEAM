@@ -32,14 +32,10 @@ exports.setMVPQuestion = async (id) => {
     });
 }
 
-exports.getReports = async (page, size) => {
-    const result = await reportRepo.findAllWithUsers(page, size);
+// solved: 1(해결) / 0(미해결) / null(전체)
+exports.getReports = async (page, size, solved) => {
+    const result = await reportRepo.findAllWithUsersBySolved(page, size, solved);
     return toPage(result, page, size, Report);
-}
-
-exports.getUnsolvedReportCount = async () => {
-    const count = await reportRepo.countUnsolved();
-    return { count };
 }
 
 exports.solveReport = async (id) => {
