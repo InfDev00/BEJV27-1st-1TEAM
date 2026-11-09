@@ -5,8 +5,6 @@ const { validateRegister } = require("../middlewares/validation.middleware");
 
 const router = express.Router();
 
-router.get("/", userController.getUsers);
-
 router.use("/me", authMiddleware); // /me로 시작하는 url들은 전부 인증 미들웨어 걸기
 // 마이페이지 기능 
 // 작성한 질문 목록

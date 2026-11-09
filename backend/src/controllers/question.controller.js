@@ -50,7 +50,7 @@ const getAllQuestions = async (req, res) => {
 };
 
 const getQuestionByTitle = async (req, res) => {
-    const { title } = req.query;
+    const title = req.query.title ?? ""; // 검색어 없으면 LIKE '%%' → 전체
     const { page, size } = getPaging(req.query);
     const { data, pagination } = await questionService.getQuestionByTitle(page, size, title);
     res.status(200).json(
