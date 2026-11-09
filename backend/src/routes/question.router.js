@@ -16,7 +16,7 @@ router.get("/search", questionController.getQuestionByTitle);
 router.get("/:id", questionController.getQuestionById);
 
 router.post("/", authMiddleware, validateQuestion, questionController.createQuestion);
-router.put("/:id", authMiddleware, validateQuestion, validateQuestionOwner, questionController.updateQuestionById);
+router.patch("/:id", authMiddleware, validateQuestion, validateQuestionOwner, questionController.updateQuestionById);
 router.delete("/:id", authMiddleware, validateQuestionOwner, questionController.deleteQuestionById);
 
 module.exports = router;
