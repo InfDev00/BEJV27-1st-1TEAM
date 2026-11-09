@@ -141,7 +141,7 @@ export default function QuestionDetailPage() {
     if (deleting || answerDeleteTarget === null) return
     setDeleting(true)
     try {
-      await deleteAnswer(answerDeleteTarget)
+      await deleteAnswer(questionId, answerDeleteTarget)
       setAnswerDeleteTarget(null)
       showToast('답변을 삭제했어요')
       refresh()
