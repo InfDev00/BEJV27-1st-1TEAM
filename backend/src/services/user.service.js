@@ -4,11 +4,12 @@ const User = require("../model/user.model");
 const Question = require("../model/question.model");
 const Answer = require("../model/answer.model");
 const Item = require("../model/item.model");
-const { setNotFound } = require("../utils/util");
+const answerRepository = require("../repositories/answer.repository");
+const { setNotFound, toPage } = require("../utils/util");
 
-exports.getUsers = async () => {
-    const rows = await userRepository.findAll();
-    return rows.map(row => new User(row));
+exports.getUsers = async (page, size) => {
+    const result = await userRepository.findAll(page, size);
+    return toPage(result, page, size, User);
 }
 
 exports.findById = async (id) => {
@@ -16,24 +17,24 @@ exports.findById = async (id) => {
     return user ? new User(user) : null;
 }
 
-exports.getMyQuestions = async (userId) => {
-    const rows = await userRepository.findMyQuestions(userId);
-    return rows.map(row => new Question(row));
+exports.getMyQuestions = async (page, size, userId) => {
+    const result = await userRepository.findMyQuestions(page, size, userId);
+    return toPage(result, page, size, Question);
 };
 
-exports.getMyAnswers = async (userId) => {
-    const rows = await userRepository.findMyAnswers(userId);
-    return rows.map(row => new Answer(row));
+exports.getMyAnswers = async (page, size, userId) => {
+    const result = await answerRepository.findAllByUserId(page, size, userId);
+    return toPage(result, page, size, Answer);
 }
 
-exports.getHeartQuestions = async (userId) => {
-    const rows = await userRepository.findMyHeartQuestions(userId);
-    return rows.map(row => new Question(row));
+exports.getHeartQuestions = async (page, size, userId) => {
+    const result = await userRepository.findMyHeartQuestions(page, size, userId);
+    return toPage(result, page, size, Question);
 }
 
-exports.getIsAcceptedAnswers = async (userId) => {
-    const rows = await userRepository.findMyIsAcceptedAnswers(userId);
-    return rows.map(row => new Answer(row));
+exports.getIsAcceptedAnswers = async (page, size, userId) => {
+    const result = await userRepository.findMyIsAcceptedAnswers(page, size, userId);
+    return toPage(result, page, size, Answer);
 }
 
 exports.updateMyInfo = async (userId, email, nickname, password) => {

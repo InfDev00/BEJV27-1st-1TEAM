@@ -12,18 +12,16 @@ exports.getQuestionById = async (id) => {
     return new Question(row);
 };
 
-exports.getAllQuestions = async (userId, page, size, sort) => {
+exports.getAllQuestions = async (page, size, userId, sort) => {
     const sortOption = (sort === "latest" ? "createdAt DESC" : "createdAt");
-    const limit = size;
-    const offset = (page - 1) * size;
 
-    const result = await questionRepo.findAll(userId, limit, offset, sortOption);
+    const result = await questionRepo.findAll(page, size, userId, sortOption);
     return toPage(result, page, size, Question);
 };
 
-exports.getQuestionByTitle = async (title) => {
-    const rows = await questionRepo.findByTitle(title);
-    return rows.map((row) => new Question(row));
+exports.getQuestionByTitle = async (page, size, title) => {
+    const result = await questionRepo.findByTitle(page, size, title);
+    return toPage(result, page, size, Question);
 };
 
 exports.create = async (question) => {

@@ -38,7 +38,7 @@ const getAllQuestions = async (req, res) => {
         }
     }
 
-    const { data, pagination } = await questionService.getAllQuestions(userId, page, size, sort);
+    const { data, pagination } = await questionService.getAllQuestions(page, size, userId, sort);
 
     res.status(200).json(
         {
@@ -51,11 +51,13 @@ const getAllQuestions = async (req, res) => {
 
 const getQuestionByTitle = async (req, res) => {
     const { title } = req.query;
-    const questions = await questionService.getQuestionByTitle(title);
+    const { page, size } = getPaging(req.query);
+    const { data, pagination } = await questionService.getQuestionByTitle(page, size, title);
     res.status(200).json(
         {
             message: "질문 제목으로 조회 성공",
-            data: questions
+            data,
+            pagination
         }
     );
 }

@@ -25,7 +25,7 @@ exports.findAllByUserId = async (page, size, userId, conn = pool) => {
     return { rows, count };
 }
 
-exports.findAll = async (userId, limit, offset, sortOption, conn = pool) => {
+exports.findAll = async (page, size, userId, sortOption, conn = pool) => {
     const condition = ["isDrafted = 0", "isBlocked = 0"];
     const params = []; // SQL 쿼리에서 사용할 파라미터 배열
 
@@ -43,21 +43,24 @@ exports.findAll = async (userId, limit, offset, sortOption, conn = pool) => {
         ORDER BY ${sortOption}
         LIMIT ? OFFSET ?
     `;
-    const [rows] = await conn.query(sql, [...params, limit, offset]);
+    const [rows] = await conn.query(sql, [...params, size, (page - 1) * size]);
 
     const sql2 = `SELECT COUNT(*) AS count FROM Question WHERE ${where}`;
     const [[{ count }]] = await conn.query(sql2, params);
     return { rows, count };
 };
 
-exports.findByTitle = async (title, conn = pool) => {
+exports.findByTitle = async (page, size, title, conn = pool) => {
     const sql = `
-        SELECT * 
-        FROM Question 
+        SELECT *
+        FROM Question
         WHERE title LIKE ?
+        ORDER BY createdAt DESC, id DESC
+        LIMIT ? OFFSET ?
     `;
-    const [rows] = await conn.query(sql, [`%${title}%`]);
-    return rows;
+    const [rows] = await conn.query(sql, [`%${title}%`, size, (page - 1) * size]);
+    const [[{ count }]] = await conn.query("SELECT COUNT(*) AS count FROM Question WHERE title LIKE ?", [`%${title}%`]);
+    return { rows, count };
 }
 
 exports.create = async (question, conn = pool) => {

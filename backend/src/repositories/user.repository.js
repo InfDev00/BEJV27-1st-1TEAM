@@ -1,10 +1,11 @@
 const pool = require("../config/db");
 
 // 관리자에서만 호출되므로 state에 따른 처리 미포함
-exports.findAll = async (conn = pool) => {
-    const sql = "SELECT * FROM User ORDER BY id";
-    const [rows] = await conn.query(sql);
-    return rows;
+exports.findAll = async (page, size, conn = pool) => {
+    const sql = "SELECT * FROM User ORDER BY id LIMIT ? OFFSET ?";
+    const [rows] = await conn.query(sql, [size, (page - 1) * size]);
+    const [[{ count }]] = await conn.query("SELECT COUNT(*) AS count FROM User");
+    return { rows, count };
 }
 
 exports.findByEmail = async (email, conn = pool) => {
@@ -54,54 +55,46 @@ exports.addValue = async (id, json, conn = pool) => {
     return exports.findById(id, conn);
 }
 
-exports.findMyQuestions = async (userId, conn = pool) => {
+exports.findMyQuestions = async (page, size, userId, conn = pool) => {
+    const where = "userId = ? AND isBlocked = 0 AND isDrafted = 0";
     const sql = `
         SELECT *
         FROM Question
-        WHERE userId = ?
-            AND isBlocked = 0
-            AND isDrafted = 0
-        ORDER BY createdAt desc
+        WHERE ${where}
+        ORDER BY createdAt DESC, id DESC
+        LIMIT ? OFFSET ?
     `;
-    const [result] = await conn.query(sql, [userId]);
-    return result;
+    const [rows] = await conn.query(sql, [userId, size, (page - 1) * size]);
+    const [[{ count }]] = await conn.query(`SELECT COUNT(*) AS count FROM Question WHERE ${where}`, [userId]);
+    return { rows, count };
 }
 
-exports.findMyAnswers = async (userId, conn = pool) => {
-    const sql = `
-        SELECT * 
-        FROM Answer
-        WHERE userId = ?
-        ORDER BY createdAt desc
-    `;
-    const [result] = await conn.query(sql, [userId]);
-    return result;
-}
-
-exports.findMyHeartQuestions = async (userId, conn = pool) => {
-    const sql = `
-        SELECT q.*
+exports.findMyHeartQuestions = async (page, size, userId, conn = pool) => {
+    const from = `
         FROM QuestionLike ql
         JOIN Question q ON ql.questionId = q.id
         WHERE ql.userId = ?
             AND q.isBlocked = 0
             AND q.isDrafted = 0
-        ORDER BY ql.createdAt desc
     `;
-    const [result] = await conn.query(sql, [userId]);
-    return result;
+    const sql = `SELECT q.* ${from} ORDER BY ql.createdAt DESC, q.id DESC LIMIT ? OFFSET ?`;
+    const [rows] = await conn.query(sql, [userId, size, (page - 1) * size]);
+    const [[{ count }]] = await conn.query(`SELECT COUNT(*) AS count ${from}`, [userId]);
+    return { rows, count };
 }
 
-exports.findMyIsAcceptedAnswers = async (userId, conn = pool) => {
+exports.findMyIsAcceptedAnswers = async (page, size, userId, conn = pool) => {
+    const where = "userId = ? AND isAccepted = 1";
     const sql = `
         SELECT *
         FROM Answer
-        WHERE userId = ?
-            and isAccepted = 1
-        ORDER BY updatedAt desc
+        WHERE ${where}
+        ORDER BY updatedAt DESC, id DESC
+        LIMIT ? OFFSET ?
     `;
-    const [result] = await conn.query(sql, [userId]);
-    return result;
+    const [rows] = await conn.query(sql, [userId, size, (page - 1) * size]);
+    const [[{ count }]] = await conn.query(`SELECT COUNT(*) AS count FROM Answer WHERE ${where}`, [userId]);
+    return { rows, count };
 }
 
 exports.updateMyInfo = async (userId, email, nickname, hashedPassword, conn = pool) => {
