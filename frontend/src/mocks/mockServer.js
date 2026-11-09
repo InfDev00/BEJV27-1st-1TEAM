@@ -1,5 +1,5 @@
 import { getStoredUser, getToken } from '../utils/tokenStorage'
-import { BODY_PARTS, QUESTION_TYPES, ROLE } from '../constants'
+import { BODY_PARTS, QUESTION_TYPES, ROLE, USER_STATE } from '../constants'
 
 // ── 백엔드 완성 전 화면 작업용 가짜 응답 ──
 // 실제 API 와 "같은 모양"의 데이터를 돌려주는 게 핵심
@@ -35,8 +35,9 @@ function loadSaved() {
 
 const users = [
   // role : constants 의 ROLE ('USER' | 'ADMIN') — schema.sql ENUM 과 같은 값 (AuthProvider 의 isAdmin 이 이 값으로 관리자를 판단)
-  { id: 1, email: 'test@bugym.com', password: 'test1234', nickname: '운동하는버그', role: ROLE.USER },
-  { id: 2, email: 'admin@bugym.com', password: 'admin1234', nickname: '관리자', role: ROLE.ADMIN },
+  { id: 1, email: 'test@bugym.com', password: 'test1234', nickname: '운동하는버그', role: ROLE.USER, state: USER_STATE.ACTIVE },
+  { id: 2, email: 'admin@bugym.com', password: 'admin1234', nickname: '관리자', role: ROLE.ADMIN, state: USER_STATE.ACTIVE },
+  { id: 3, email: 'blocked@bugym.com', password: 'test1234', nickname: '정지된벌레', role: ROLE.USER, state: USER_STATE.BLOCKED },
 ]
 
 // ── 질문 샘플 (제목 · 카테고리 · 운동 · 본문) ──
@@ -256,6 +257,7 @@ export const mockServer = {
     await wait()
     const user = users.find((u) => u.email === email && u.password === password)
     if (!user) throw mockError(401, '이메일 또는 비밀번호를 확인하세요')
+    if (user.state === USER_STATE.BLOCKED) throw mockError(403, '이용이 제한된 계정입니다')
     const { password: _pw, ...safeUser } = user
     return { token: `mock-token-${user.id}`, user: safeUser }
   },
@@ -264,84 +266,6 @@ export const mockServer = {
     await wait(250)
     if (users.some((u) => u.email === email)) throw mockError(409, '사용 중인 이메일입니다')
     return { available: true }
-  },
-
-  async getMyProfile(userId) {
-  await wait(250)
-  const user = users.find((u) => u.id === userId)
-  if (!user) throw mockError(404, '존재하지 않는 회원입니다')
-  const { password: _pw, ...safeUser } = user
-  return safeUser
-},
-
-async getMvpList({ size = 5 } = {}) {
-    await wait()
-    return questions
-      .filter((q) => q.mvp)
-      .slice(0, size)
-      .map((q) => ({ id: q.questionId, ...toSummary(q) }))
-},
-    async updateMyProfile(userId, data) {
-    await wait()
-    const user = users.find((u) => u.id === userId)
-    if (!user) throw mockError(404, '존재하지 않는 회원입니다')
-    Object.assign(user, data)
-    const { password: _pw, ...safeUser } = user
-    return safeUser
-  },
-
-  async getExpHistory(/*userId : 실제 API에서 사용, MOCK은 고정 데이터*/) {
-    await wait(200)
-    return [
-      { id: 1, reason: '질문이 채택되었어요', exp: 20, createdAt: new Date(Date.now() - 1000 * 60 * 60 * 3).toISOString() },
-      { id: 2, reason: '답변을 작성했어요', exp: 5, createdAt: new Date(Date.now() - 1000 * 60 * 60 * 26).toISOString() },
-      { id: 3, reason: '질문을 작성했어요', exp: 5, createdAt: new Date(Date.now() - 1000 * 60 * 60 * 50).toISOString() },
-    ]
-  },
-
-  async getHousingItems() {
-    await wait(250)
-    return housingItems.map((item) => ({ ...item }))
-  },
-
-  async equipHousingItem(itemId) {
-    await wait(250)
-    housingItems.forEach((item) => { item.equipped = item.id === itemId })
-    return housingItems.map((item) => ({ ...item }))
-  },
-
-  // ❓ 작성한 답변·채택된 답변은 answer mock 데이터가 아직 없어서 빈 배열 반환
-  // ❓ 좋아요한 질문도 QuestionLike mock 매핑이 아직 없어서 임시로 좋아요 많은 질문으로 대체
-  async getMyActivity(userId, type) {
-    await wait()
-    const me = users.find((u) => u.id === userId)
-    if (type === 'questions') {
-      return questions
-        .filter((q) => q.nickname === me?.nickname)
-        .map((q) => ({ id: q.questionId, title: q.title }))
-    }
-    if (type === 'likes') {
-      return questions
-        .filter((q) => q.likeCount > 15)
-        .slice(0, 5)
-        .map((q) => ({ id: q.questionId, title: q.title }))
-    }
-    return []
-  },
-
-  async getMyReports(userId) {
-    await wait(200)
-    const me = users.find((u) => u.id === userId)
-    return reports.filter((r) => r.reporterNickname === me?.nickname)
-  },
-
-  async deleteAccount(userId, password) {
-    await wait()
-    const user = users.find((u) => u.id === userId)
-    if (!user) throw mockError(404, '존재하지 않는 회원입니다')
-    if (user.password !== password) throw mockError(403, '비밀번호가 일치하지 않아요')
-    const index = users.indexOf(user)
-    users.splice(index, 1)
   },
 
   async checkNickname(nickname) {
@@ -354,7 +278,7 @@ async getMvpList({ size = 5 } = {}) {
     await wait()
     if (users.some((u) => u.email === email)) throw mockError(409, '사용 중인 이메일입니다')
     if (users.some((u) => u.nickname === nickname)) throw mockError(409, '사용 중인 닉네임입니다')
-    const user = { id: users.length + 1, email, password, nickname, role: ROLE.USER }
+    const user = { id: users.length + 1, email, password, nickname, role: ROLE.USER, state: USER_STATE.ACTIVE }
     users.push(user)
     return { userId: user.id }
   },

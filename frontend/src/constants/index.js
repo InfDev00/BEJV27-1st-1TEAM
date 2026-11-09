@@ -37,6 +37,11 @@ export const ROLE = { USER: 'USER', ADMIN: 'ADMIN' }
 /** 회원 상태 (schema.sql ENUM) */
 export const USER_STATE = { ACTIVE: 'ACTIVE', BLOCKED: 'BLOCKED', WITHDRAWN: 'WITHDRAWN' }
 
+/** 회원가입 규칙 (11/5 BE 회의 · schema.sql 기준) */
+export const EMAIL_RULE = { max: 100 }
+export const PASSWORD_RULE = { min: 8, max: 20 }
+export const NICKNAME_RULE = { min: 2, max: 30 }
+
 /** 신고 사유 */
 export const REPORT_REASONS = ['욕설 · 비방', '광고 · 홍보', '잘못된 정보', '기타']
 
