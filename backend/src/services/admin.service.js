@@ -75,7 +75,7 @@ async function assertUserExists(userId) {
 
 exports.getUserByUserId = async (userId) => {
     const result = await userRepo.findById(userId);
-    return User(result);
+    return new User(result);
 }
 
 exports.getAnswersByUserId = async (page, size, userId) => {

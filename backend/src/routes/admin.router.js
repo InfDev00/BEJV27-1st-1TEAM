@@ -14,6 +14,7 @@ router.get("/reports", authMiddleware, validateAdmin, validateParams, adminContr
 router.get("/reports/unsolved/count", authMiddleware, validateAdmin, adminController.getUnsolvedReportCount);
 router.put("/reports/:reportId/solve", authMiddleware, validateAdmin, validateParams, adminController.solveReport);
 
+router.get("/users/:userId", authMiddleware, validateAdmin, validateParams, adminController.getUser);
 router.put("/users/:userId/block", authMiddleware, validateAdmin, validateParams, adminController.blockUser);
 router.put("/users/:userId/unblock", authMiddleware, validateAdmin, validateParams, adminController.unblockUser);
 router.get("/users/:userId/answers", authMiddleware, validateAdmin, validateParams, adminController.getUserAnswers);
