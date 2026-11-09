@@ -10,13 +10,13 @@ const mvpHistoryRepo = require("../repositories/mvpHistory.repository");
 const userRepo = require("../repositories/user.repository");
 const USER_STATE = require("../constants/userState");
 const USER_ROLE = require("../constants/userRole");
-const { toPage, setNotFound } = require("../utils/util");
+const { toPage, setError } = require("../utils/util");
 
 // mvp 이력 반환
 exports.setMVPQuestion = async (id) => {
     return await pool.withTransaction(async (conn) => {
         const question = await questionRepo.findById(id, conn);
-        if (!question) throw setNotFound("존재하지 않는 질문입니다.");
+        if (!question) throw setError(404, "존재하지 않는 질문입니다.");
 
         // 이력은 create 하기 전에 조회해야 함
         const prevHistory = await mvpHistoryRepo.findByQuestionId(id, conn);
@@ -44,7 +44,7 @@ exports.getUnsolvedReportCount = async () => {
 
 exports.solveReport = async (id) => {
     const report = await reportRepo.updateSolved(id);
-    if (!report) throw setNotFound("존재하지 않는 신고입니다.");
+    if (!report) throw setError(404, "존재하지 않는 신고입니다.");
     return new Report(report);
 }
 
@@ -69,12 +69,18 @@ exports.updateUserState = async (id, state) => {
     return new User(updated);
 }
 
+async function assertUserExists(userId) {
+    if (!(await userRepo.findById(userId))) throw setError(404, "존재하지 않는 유저입니다.");
+}
+
 exports.getAnswersByUserId = async (page, size, userId) => {
+    await assertUserExists(userId);
     const result = await answerRepo.findAllByUserId(page, size, userId);
     return toPage(result, page, size, Answer);
 }
 
 exports.getQuestionsByUserId = async (page, size, userId) => {
+    await assertUserExists(userId);
     const result = await questionRepo.findAllByUserId(page, size, userId);
     return toPage(result, page, size, Question);
 }

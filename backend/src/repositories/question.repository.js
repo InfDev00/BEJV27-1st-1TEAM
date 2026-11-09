@@ -51,15 +51,17 @@ exports.findAll = async (page, size, userId, sortOption, conn = pool) => {
 };
 
 exports.findByTitle = async (page, size, title, conn = pool) => {
+    // 공개 질문만 검색 (차단·임시저장 제외)
+    const where = "title LIKE ? AND isBlocked = 0 AND isDrafted = 0";
     const sql = `
         SELECT *
         FROM Question
-        WHERE title LIKE ?
+        WHERE ${where}
         ORDER BY createdAt DESC, id DESC
         LIMIT ? OFFSET ?
     `;
     const [rows] = await conn.query(sql, [`%${title}%`, size, (page - 1) * size]);
-    const [[{ count }]] = await conn.query("SELECT COUNT(*) AS count FROM Question WHERE title LIKE ?", [`%${title}%`]);
+    const [[{ count }]] = await conn.query(`SELECT COUNT(*) AS count FROM Question WHERE ${where}`, [`%${title}%`]);
     return { rows, count };
 }
 

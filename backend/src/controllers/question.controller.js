@@ -13,30 +13,11 @@ const getQuestionById = async (req, res) => {
     );
 };
 
+// userId·sort 형식 검증은 validateQuestionQuery 에서 처리
 const getAllQuestions = async (req, res) => {
-    let userId = req.query.userId;
     const { page, size } = getPaging(req.query);
-    let sort = req.query.sort || SORT_STATE.LATEST;
-
-    if (userId === undefined || userId === "") { // 빈값이거나 undefined이면 0으로 처리
-        userId = 0; // 레포에서 0이면 전체 공개 질문 조회하도록 처리
-    } else {
-        const check = parseInt(userId);
-
-        if (check <= 0 || isNaN(check)) {
-            return res.status(400).json({ message: "올바른 형식의 userId를 입력해 주세요" });
-        }
-    }
-
-    if (typeof sort !== "string") {
-        return res.status(400).json({ message: "올바른 형식의 sort를 입력해 주세요" });
-    } else {
-        const check = sort;
-
-        if (check !== SORT_STATE.LATEST && check !== SORT_STATE.OLDEST) {
-            sort = SORT_STATE.LATEST; // 기본값으로 설정
-        }
-    }
+    const userId = req.query.userId ? Number(req.query.userId) : 0; // 0 이면 전체 공개 질문
+    const sort = req.query.sort === SORT_STATE.OLDEST ? SORT_STATE.OLDEST : SORT_STATE.LATEST; // 그 외 값은 최신순
 
     const { data, pagination } = await questionService.getAllQuestions(page, size, userId, sort);
 
@@ -50,7 +31,7 @@ const getAllQuestions = async (req, res) => {
 };
 
 const getQuestionByTitle = async (req, res) => {
-    const { title } = req.query;
+    const title = req.query.title ?? ""; // 검색어 없으면 LIKE '%%' → 전체
     const { page, size } = getPaging(req.query);
     const { data, pagination } = await questionService.getQuestionByTitle(page, size, title);
     res.status(200).json(

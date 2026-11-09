@@ -1,7 +1,6 @@
 const userService = require("../services/user.service");
 const jwt = require("jsonwebtoken");
 const USER_STATE = require("../constants/userState.js");
-const USER_ROLE = require("../constants/userRole.js");
 
 function setUnauthorized(res, msg) {
     return res.status(401).json({ message: msg });
