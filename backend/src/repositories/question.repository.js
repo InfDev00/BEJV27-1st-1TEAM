@@ -123,13 +123,12 @@ exports.deleteById = async (id, conn = pool) => {
     return question;
 }
 
-// 이미 MVP 였다면 null 반환 (보상 중복 지급 방지 신호)
-exports.updateMVP = async (id, conn = pool) => {
+exports.updateMVP = async (id, isMVP, conn = pool) => {
     const sql = `
     UPDATE Question
-    SET isMVP = 1
-    WHERE id = ? AND isMVP = 0`;
-    const [result] = await conn.query(sql, [id]);
+    SET isMVP = ?
+    WHERE id = ? AND isMVP <> ?`;
+    const [result] = await conn.query(sql, [isMVP, id, isMVP]);
     if (result.affectedRows === 0) return null;
     return exports.findById(id, conn);
 }

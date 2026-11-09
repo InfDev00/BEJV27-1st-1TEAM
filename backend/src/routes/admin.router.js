@@ -8,7 +8,7 @@ const { validateAdmin } = require("../middlewares/validations/admin.validation")
 
 const router = express.Router();
 
-router.post("/questions/:questionId/mvp", authMiddleware, validateAdmin, validateParams, adminController.setMVP);
+router.patch("/questions/:questionId/mvp", authMiddleware, validateAdmin, validateParams, adminController.toggleMVP);
 
 router.get("/reports", authMiddleware, validateAdmin, adminController.getReports);
 router.patch("/reports/:reportId/solve", authMiddleware, validateAdmin, validateParams, adminController.solveReport);

@@ -12,23 +12,26 @@ const USER_STATE = require("../constants/userState");
 const USER_ROLE = require("../constants/userRole");
 const { toPage, setError } = require("../utils/util");
 
-// mvp 이력 반환
-exports.setMVPQuestion = async (id) => {
+// MVP 이면 해제, 아니면 선정. 변경된 질문 반환
+exports.toggleMVPQuestion = async (id) => {
     return await pool.withTransaction(async (conn) => {
         const question = await questionRepo.findById(id, conn);
         if (!question) throw setError(404, "존재하지 않는 질문입니다.");
 
-        // 이력은 create 하기 전에 조회해야 함
-        const prevHistory = await mvpHistoryRepo.findByQuestionId(id, conn);
+        const nextMVP = question.isMVP ? 0 : 1;
+        const json = await questionRepo.updateMVP(id, nextMVP, conn);
+        if (!json) throw setError(409, "MVP 상태가 이미 변경되었습니다. 다시 시도해 주세요.");
 
-        await questionRepo.updateMVP(id, conn);
-        const history = await mvpHistoryRepo.create(id, conn);
+        if (nextMVP === 1) {
+            const prevHistory = await mvpHistoryRepo.findByQuestionId(id, conn);
+            await mvpHistoryRepo.create(id, conn);
 
-        // 이전에 MVP 이력이 없을 때만 보상
-        if (!prevHistory) {
-            await userRepo.addValue(question.userId, { money: 10 }, conn);
+            // 이전에 MVP 이력이 없을 때만 보상
+            if (!prevHistory) {
+                await userRepo.addValue(question.userId, { money: 10 }, conn);
+            }
         }
-        return history;
+        return new Question(json);
     });
 }
 

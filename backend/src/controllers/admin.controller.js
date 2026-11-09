@@ -2,12 +2,12 @@ const adminService = require("../services/admin.service");
 const USER_STATE = require("../constants/userState");
 const { setMsg, getPaging } = require("../utils/util");
 
-const setMVP = async (req, res) => {
+const toggleMVP = async (req, res) => {
     const { questionId } = req.params;
 
-    const affectedRows = await adminService.setMVPQuestion(questionId);
+    const question = await adminService.toggleMVPQuestion(questionId);
 
-    setMsg(res, "MVP 선정 성공", affectedRows);
+    setMsg(res, question.isMVP ? "MVP 선정 성공" : "MVP 해제 성공", question);
 }
 
 const getReports = async (req, res) => {
@@ -68,6 +68,6 @@ const getUserQuestions = async (req, res) => {
 }
 
 module.exports = {
-    setMVP, getReports, solveReport, blockUser, unblockUser,
+    toggleMVP, getReports, solveReport, blockUser, unblockUser,
     getUser, getUserAnswers, getUserQuestions
 };
