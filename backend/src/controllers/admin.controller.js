@@ -14,7 +14,7 @@ const getReports = async (req, res) => {
     const { page, size } = getPaging(req.query);
 
     const { data, pagination } = await adminService.getReports(page, size);
-    res.json({ message: "신고 목록 조회 성공", data, pagination });
+    setMsg(res, "신고 목록 조회 성공", data, pagination);
 }
 
 const getUnsolvedReportCount = async (req, res) => {
@@ -51,7 +51,7 @@ const getUserAnswers = async (req, res) => {
     const { page, size } = getPaging(req.query);
 
     const { data, pagination } = await adminService.getAnswersByUserId(page, size, userId);
-    res.status(200).json({ message: "사용자 답변 전체 조회 성공", data, pagination });
+    setMsg(res, "사용자 답변 전체 조회 성공", data, pagination);
 }
 
 const getUserQuestions = async (req, res) => {
@@ -59,7 +59,7 @@ const getUserQuestions = async (req, res) => {
     const { page, size } = getPaging(req.query);
 
     const { data, pagination } = await adminService.getQuestionsByUserId(page, size, userId);
-    res.status(200).json({ message: "사용자 질문 전체 조회 성공", data, pagination });
+    setMsg(res, "사용자 질문 전체 조회 성공", data, pagination);
 }
 
 module.exports = { setMVP, getReports, getUnsolvedReportCount, solveReport, blockUser, unblockUser, getUserAnswers, getUserQuestions };
