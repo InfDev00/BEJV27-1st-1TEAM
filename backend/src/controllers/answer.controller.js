@@ -18,26 +18,20 @@ const createAnswer = async (req, res) => {
     res.status(201).json(answer);
 }
 
+// req.question / req.answer 는 validation 미들웨어가 검증 후 넣어 둔 행
 const updateAnswer = async (req, res) => {
-    const { questionId, answerId } = req.params;
-    const { content } = req.body;
-
-    const updated = await answerService.updateAnswer(answerId, questionId, req.user.id, content);
+    const updated = await answerService.updateAnswer(req.answer, req.body.content);
     res.json({ message: "답변 수정 성공", data: updated });
 }
 
 const acceptAnswer = async (req, res) => {
-    const { questionId, answerId } = req.params;
-
-    // 소유권 확인 + 채택 + 보상 지급은 service 에서 처리
-    const updated = await answerService.acceptAnswer(answerId, questionId, req.user.id);
-
+    // 채택 여부 확인 + 채택 + 보상 지급은 service 에서 처리
+    const updated = await answerService.acceptAnswer(req.question, req.params.answerId);
     res.json({ message: "답변 채택 성공", data: updated });
 }
 
 const deleteAnswer = async (req, res) => {
-    const { questionId, answerId } = req.params;
-    const deleted = await answerService.deleteAnswer(answerId, questionId, req.user.id);
+    const deleted = await answerService.deleteAnswer(req.answer);
     res.json({ message: "답변 삭제 성공", data: deleted });
 }
 

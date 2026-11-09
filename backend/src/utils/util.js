@@ -17,6 +17,19 @@ exports.setError = (code, msg) => {
     return error;
 }
 
+// validation: 에러 응답 전송 (return sendError(res, 400, msg))
+exports.sendError = (res, code, msg) => {
+    return res.status(code).json({ message: msg });
+}
+
+// validation: 숫자는 및 문자열은 문자열로, 그 외(객체·배열·boolean·null·undefined)는 null
+exports.toStr = (v) => (typeof v === "string" || typeof v === "number") ? String(v) : null;
+
+exports.isBlank = (v) => v === null || v.trim() === "";
+
+// validation: 양의 정수만 true.
+exports.isPositiveInt = (v) => /^[1-9]\d*$/.test(exports.toStr(v) ?? "");
+
 // service: repo 의 { rows, count } 를 Model 로 감싼 페이지 응답으로 변환
 exports.toPage = (result, page, size, Model) => {
     return {

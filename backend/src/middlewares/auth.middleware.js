@@ -1,7 +1,6 @@
 const userService = require("../services/user.service");
 const jwt = require("jsonwebtoken");
 const USER_STATE = require("../constants/userState.js");
-const USER_ROLE = require("../constants/userRole.js");
 
 function setUnauthorized(res, msg) {
     return res.status(401).json({ message: msg });
@@ -35,10 +34,4 @@ const authMiddleware = async (req, res, next) => {
     }
 };
 
-// authMiddleware 뒤에 사용 (req.user 필요)
-const validateAdmin = (req, res, next) => {
-    if (req.user.role !== USER_ROLE.ADMIN) return res.status(403).json({ message: "관리자 권한입니다." });
-    next();
-}
-
-module.exports = { authMiddleware, validateAdmin };
+module.exports = authMiddleware;

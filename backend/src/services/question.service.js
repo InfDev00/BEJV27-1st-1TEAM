@@ -1,14 +1,7 @@
 const Question = require("../model/question.model");
 const questionRepo = require("../repositories/question.repository");
 const { setError, toPage } = require("../utils/util");
-
-// 질문 존재(404) + 작성자 본인인지(403) 확인
-async function findOwnQuestion(id, userId) {
-    const question = await questionRepo.findById(id);
-    if (!question) throw setError(404, "존재하지 않는 질문입니다.");
-    if (question.userId !== userId) throw setError(403, "본인 질문이 아닙니다.");
-    return question;
-}
+// 수정·삭제의 질문 존재·작성자 확인은 validation(validateQuestionOwner)에서 처리
 
 exports.getQuestionById = async (id) => {
     const row = await questionRepo.findById(id);
@@ -37,15 +30,13 @@ exports.create = async (question) => {
     return new Question(result);
 };
 
-exports.updateQuestionById = async (id, userId, question) => {
-    await findOwnQuestion(id, userId);
+exports.updateQuestionById = async (id, question) => {
     const updated = await questionRepo.updateById(id, question);
     if (!updated) throw setError(404, "존재하지 않는 질문입니다.");
     return new Question(updated);
 };
 
-exports.deleteQuestionById = async (id, userId) => {
-    await findOwnQuestion(id, userId);
+exports.deleteQuestionById = async (id) => {
     const deleted = await questionRepo.deleteById(id);
     if (!deleted) throw setError(404, "존재하지 않는 질문입니다.");
     return new Question(deleted);

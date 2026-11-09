@@ -13,30 +13,11 @@ const getQuestionById = async (req, res) => {
     );
 };
 
+// userId·sort 형식 검증은 validateQuestionQuery 에서 처리
 const getAllQuestions = async (req, res) => {
-    let userId = req.query.userId;
     const { page, size } = getPaging(req.query);
-    let sort = req.query.sort || SORT_STATE.LATEST;
-
-    if (userId === undefined || userId === "") { // 빈값이거나 undefined이면 0으로 처리
-        userId = 0; // 레포에서 0이면 전체 공개 질문 조회하도록 처리
-    } else {
-        const check = parseInt(userId);
-
-        if (check <= 0 || isNaN(check)) {
-            return res.status(400).json({ message: "올바른 형식의 userId를 입력해 주세요" });
-        }
-    }
-
-    if (typeof sort !== "string") {
-        return res.status(400).json({ message: "올바른 형식의 sort를 입력해 주세요" });
-    } else {
-        const check = sort;
-
-        if (check !== SORT_STATE.LATEST && check !== SORT_STATE.OLDEST) {
-            sort = SORT_STATE.LATEST; // 기본값으로 설정
-        }
-    }
+    const userId = req.query.userId ? Number(req.query.userId) : 0; // 0 이면 전체 공개 질문
+    const sort = req.query.sort === SORT_STATE.OLDEST ? SORT_STATE.OLDEST : SORT_STATE.LATEST; // 그 외 값은 최신순
 
     const { data, pagination } = await questionService.getAllQuestions(page, size, userId, sort);
 
@@ -79,7 +60,7 @@ const createQuestion = async (req, res) => {
 const updateQuestionById = async (req, res) => {
     const { id } = req.params;
     const question = req.body;
-    const updated = await questionService.updateQuestionById(id, req.user.id, question);
+    const updated = await questionService.updateQuestionById(id, question);
     res.status(200).json(
         {
             message: "질문 수정 성공",
@@ -90,7 +71,7 @@ const updateQuestionById = async (req, res) => {
 
 const deleteQuestionById = async (req, res) => {
     const { id } = req.params;
-    const deleted = await questionService.deleteQuestionById(id, req.user.id);
+    const deleted = await questionService.deleteQuestionById(id);
     res.status(200).json(
         {
             message: "질문 삭제 성공",
