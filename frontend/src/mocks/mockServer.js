@@ -539,12 +539,12 @@ export const mockServer = {
   },
 
   // (관리자) 신고 목록 — 최신순, status 로 거르기 가능
-  async getReports({ status = 'all' } = {}) {
+  async getReports({ status = 'all', ...params } = {}) {
     await wait()
     requireAdmin()
     let items = [...reports].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
     if (status !== 'all') items = items.filter((r) => r.status === status)
-    return { items: items.map((r) => ({ ...r })), total: items.length }
+    return paginate(items.map((r) => ({ ...r })), params)
   },
 
   // (관리자) 회원이 작성한 질문 목록 — 최신순, 페이지 나눔
@@ -581,15 +581,15 @@ export const mockServer = {
     return { items: list.slice(start, start + size), total: list.length, page, size }
   },
 
-  // (관리자) 신고 처리 상태 변경 : processing(처리 중) ↔ done(완료)
-  async updateReportStatus(reportId, status) {
+  // (관리자) 신고 처리 완료 : processing → done (되돌리기 없음)
+  async solveReport(reportId) {
     await wait(250)
     requireAdmin()
-    if (status !== 'processing' && status !== 'done') throw mockError(400, '처리 상태를 확인해 주세요')
     const report = reports.find((r) => r.reportId === Number(reportId))
     if (!report) throw mockError(404, '존재하지 않는 신고입니다')
-    report.status = status
+    if (report.status === 'done') throw mockError(409, '이미 처리된 신고입니다')
+    report.status = 'done'
     persist()
-    return { reportId: report.reportId, status }
+    return { reportId: report.reportId, status: report.status }
   },
 }

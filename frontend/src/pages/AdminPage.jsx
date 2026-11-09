@@ -8,7 +8,8 @@ import Segmented from '../components/common/Segmented'
 import Pagination from '../components/common/Pagination'
 import BugAvatar from '../components/common/BugAvatar'
 import ConfirmDialog from '../components/common/ConfirmDialog'
-import { getReports, updateReportStatus } from '../api/reportApi'
+import { getReports, solveReport } from '../api/reportApi'
+import { getErrorMessage } from '../api/client'
 import { getUserAnswers, getUserQuestions } from '../api/adminApi'
 import { formatDate } from '../utils/formatDate'
 import styles from './AdminPage.module.css'
@@ -58,6 +59,9 @@ const initialMembers = [
 // 회원이 작성한 글 조회 : 한 번에 보여줄 개수
 const ACTIVITY_PAGE_SIZE = 5
 
+// 신고 목록 : 한 페이지에 보여줄 개수
+const REPORT_PAGE_SIZE = 5
+
 const mvpItems = [
   {
     id: 21,
@@ -87,6 +91,8 @@ const mvpItems = [
 
 export default function AdminPage() {
   const [tab, setTab] = useState('reports')
+  const [reportTotal, setReportTotal] = useState(0)     // 서버가 알려준 전체 신고 수 (페이지 계산용)
+  const [unsolvedCount, setUnsolvedCount] = useState(0) // 미처리 신고 개수
   const [reports, setReports] = useState([])
   const [reportsStatus, setReportsStatus] = useState('loading') // 'loading' | 'ready' | 'error'
   const [reloadCount, setReloadCount] = useState(0)
@@ -102,15 +108,14 @@ export default function AdminPage() {
   const [activity, setActivity] = useState({ key: '', items: [], total: 0, error: false })
   const [notice, setNotice] = useState('')
 
-  const pageSize = 5
-
-  // 신고 목록 불러오기
+  // 신고 목록 불러오기 (필터 · 페이지가 바뀔 때마다 서버에서 한 페이지씩)
   useEffect(() => {
     let ignore = false
-    getReports()
-      .then(({ items }) => {
+    getReports({ status: reportFilter, page, size: REPORT_PAGE_SIZE })
+      .then(({ items, total }) => {
         if (ignore) return
         setReports(items.map(toReportRow))
+        setReportTotal(total)
         setReportsStatus('ready')
       })
       .catch(() => {
@@ -119,6 +124,13 @@ export default function AdminPage() {
     return () => {
       ignore = true
     }
+  }, [reloadCount, reportFilter, page])
+
+  // 미처리 신고 개수 (미해결 목록의 total 을 사용)
+  useEffect(() => {
+    getReports({ status: 'processing', size: 1 })
+      .then(({ total }) => setUnsolvedCount(total))
+      .catch(() => {})
   }, [reloadCount])
 
   // 회원이 작성한 글 불러오기 : 회원 · 탭 · 페이지가 바뀔 때마다 (key 가 다르면 '불러오는 중')
@@ -147,17 +159,13 @@ export default function AdminPage() {
     setActivityPage(1)
   }
 
-  // 신고 검색 및 필터링
+  // 신고 검색 (지금은 현재 페이지 안에서만 검색 — BE 검색 쿼리 확정 후 서버 검색으로 변경)
   const filteredReports = useMemo(
     () =>
-      reports.filter(
-        (r) =>
-          (reportFilter === 'all' || r.status === reportFilter) &&
-          `${r.title} ${r.reporter} ${r.reported}`
-            .toLowerCase()
-            .includes(search.toLowerCase()),
+      reports.filter((r) =>
+        `${r.title} ${r.reporter} ${r.reported}`.toLowerCase().includes(search.toLowerCase()),
       ),
-    [reports, reportFilter, search],
+    [reports, search],
   )
 
   // 회원 검색
@@ -171,22 +179,14 @@ export default function AdminPage() {
     [members, search],
   )
 
-  // 현재 페이지에 보여줄 신고 목록
-  const visibleReports = filteredReports.slice(
-    (page - 1) * pageSize,
-    page * pageSize,
-  )
-
-  // 신고 상태 변경
-  const changeReportStatus = async (id, status) => {
+  // 신고 처리 완료 → 목록 · 미처리 개수 다시 불러오기
+  const handleSolve = async (id) => {
     try {
-      await updateReportStatus(id, status)
-      setReports((prev) =>
-        prev.map((r) => (r.id === id ? { ...r, status } : r)),
-      )
-      setNotice('신고 상태를 변경했습니다.')
+      await solveReport(id)
+      setNotice('신고를 완료 처리했습니다.')
+      setReloadCount((n) => n + 1)
     } catch (error) {
-      setNotice(error.response?.data?.message || '신고 상태를 변경하지 못했어요.')
+      setNotice(getErrorMessage(error))
     }
   }
 
@@ -228,11 +228,7 @@ export default function AdminPage() {
       <div className={styles.statGrid}>
         <Card>
           <span className={styles.statLabel}>신고 접수 건수</span>
-          <strong className={styles.statNumber}>
-            {
-              reports.filter((r) => r.status === 'processing').length
-            }
-          </strong>
+          <strong className={styles.statNumber}>{unsolvedCount}</strong>
           <span className={styles.statHint}>처리 대기 신고</span>
         </Card>
       </div>
@@ -258,7 +254,7 @@ export default function AdminPage() {
           title="신고 관리"
           extra={
             <span className={styles.muted}>
-              총 {filteredReports.length}건
+              총 {reportTotal}건
             </span>
           }
           className={styles.panel}
@@ -306,7 +302,7 @@ export default function AdminPage() {
               </thead>
 
               <tbody>
-                {visibleReports.map((r) => (
+                {filteredReports.map((r) => (
                   <tr key={r.id}>
                     <td>#{r.id}</td>
                     <td>{r.target}</td>
@@ -334,25 +330,11 @@ export default function AdminPage() {
 
                     <td>
                       {r.status === 'processing' ? (
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          onClick={() =>
-                            changeReportStatus(r.id, 'done')
-                          }
-                        >
+                        <Button size="sm" variant="secondary" onClick={() => handleSolve(r.id)}>
                           완료 처리
                         </Button>
                       ) : (
-                        <Button
-                          size="sm"
-                          variant="lime"
-                          onClick={() =>
-                            changeReportStatus(r.id, 'processing')
-                          }
-                        >
-                          완료
-                        </Button>
+                        <span className={styles.muted}>처리됨</span>
                       )}
                     </td>
                   </tr>
@@ -384,7 +366,7 @@ export default function AdminPage() {
                   </tr>
                 )}
 
-                {reportsStatus === 'ready' && visibleReports.length === 0 && (
+                {reportsStatus === 'ready' && filteredReports.length === 0 && (
                   <tr>
                     <td colSpan="8" className={styles.empty}>
                       검색 결과가 없습니다.
@@ -398,10 +380,7 @@ export default function AdminPage() {
           <div className={styles.pagination}>
             <Pagination
               page={page}
-              totalPages={Math.max(
-                1,
-                Math.ceil(filteredReports.length / pageSize),
-              )}
+              totalPages={Math.max(1, Math.ceil(reportTotal / REPORT_PAGE_SIZE))}
               onChange={setPage}
             />
           </div>
