@@ -19,27 +19,25 @@ const createAnswer = async (req, res) => {
 }
 
 const updateAnswer = async (req, res) => {
-    const { answerId } = req.params;
+    const { questionId, answerId } = req.params;
     const { content } = req.body;
 
-    // 답변 수정 개수 반환
-    const updated = await answerService.updateAnswer(answerId, content);
+    const updated = await answerService.updateAnswer(answerId, questionId, req.user.id, content);
     res.json({ message: "답변 수정 성공", data: updated });
 }
 
 const acceptAnswer = async (req, res) => {
-    const { answerId } = req.params;
+    const { questionId, answerId } = req.params;
 
-    // 채택 + 보상 지급은 service 에서 트랜잭션으로 처리
-    const updated = await answerService.acceptAnswer(answerId);
+    // 소유권 확인 + 채택 + 보상 지급은 service 에서 처리
+    const updated = await answerService.acceptAnswer(answerId, questionId, req.user.id);
 
     res.json({ message: "답변 채택 성공", data: updated });
 }
 
 const deleteAnswer = async (req, res) => {
-    const { answerId } = req.params;
-    // 답변 삭제 개수 반환
-    const deleted = await answerService.deleteAnswer(answerId);
+    const { questionId, answerId } = req.params;
+    const deleted = await answerService.deleteAnswer(answerId, questionId, req.user.id);
     res.json({ message: "답변 삭제 성공", data: deleted });
 }
 

@@ -1,8 +1,8 @@
 const express = require("express");
 
 const questionController = require("../controllers/question.controller");
-const { validateQuestion, validateQuestionOwner } = require("../middlewares/validation.middleware");
-const authMiddleware = require("../middlewares/auth.middleware");
+const { validateQuestion } = require("../middlewares/validation.middleware");
+const { authMiddleware } = require("../middlewares/auth.middleware");
 
 const answerRouter = require("./answer.route");
 
@@ -16,7 +16,8 @@ router.get("/search", questionController.getQuestionByTitle);
 router.get("/:id", questionController.getQuestionById);
 
 router.post("/", authMiddleware, validateQuestion, questionController.createQuestion);
-router.put("/:id", authMiddleware, validateQuestionOwner, validateQuestion, questionController.updateQuestionById);
-router.delete("/:id", authMiddleware, validateQuestionOwner, questionController.deleteQuestionById);
+// 소유권 검사는 question.service 에서 처리
+router.put("/:id", authMiddleware, validateQuestion, questionController.updateQuestionById);
+router.delete("/:id", authMiddleware, questionController.deleteQuestionById);
 
 module.exports = router;

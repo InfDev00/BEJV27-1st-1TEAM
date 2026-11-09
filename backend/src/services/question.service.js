@@ -1,6 +1,14 @@
 const Question = require("../model/question.model");
 const questionRepo = require("../repositories/question.repository");
-const { setNotFound, toPage } = require("../utils/util");
+const { setError, toPage } = require("../utils/util");
+
+// 질문 존재(404) + 작성자 본인인지(403) 확인
+async function findOwnQuestion(id, userId) {
+    const question = await questionRepo.findById(id);
+    if (!question) throw setError(404, "존재하지 않는 질문입니다.");
+    if (question.userId !== userId) throw setError(403, "본인 질문이 아닙니다.");
+    return question;
+}
 
 exports.getQuestionById = async (id) => {
     const row = await questionRepo.findById(id);
@@ -29,14 +37,16 @@ exports.create = async (question) => {
     return new Question(result);
 };
 
-exports.updateQuestionById = async (id, question) => {
-    const updated = await questionRepo.updateById(id, question); // Todo : 본인 작성 게시물의 경우만 수정 가능
-    if (!updated) throw setNotFound("존재하지 않는 질문입니다.");
+exports.updateQuestionById = async (id, userId, question) => {
+    await findOwnQuestion(id, userId);
+    const updated = await questionRepo.updateById(id, question);
+    if (!updated) throw setError(404, "존재하지 않는 질문입니다.");
     return new Question(updated);
 };
 
-exports.deleteQuestionById = async (id) => {
+exports.deleteQuestionById = async (id, userId) => {
+    await findOwnQuestion(id, userId);
     const deleted = await questionRepo.deleteById(id);
-    if (!deleted) throw setNotFound("존재하지 않는 질문입니다.");
+    if (!deleted) throw setError(404, "존재하지 않는 질문입니다.");
     return new Question(deleted);
 };

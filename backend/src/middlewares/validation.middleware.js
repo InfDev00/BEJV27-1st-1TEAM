@@ -1,14 +1,13 @@
-const answerService = require("../services/answer.service");
-const questionService = require("../services/question.service");
-const userService = require("../services/user.service");
-const USER_ROLE = require("../constants/userRole");
+// 입력 형식 검증만 담당 (DB 조회 없음). 존재·소유권 검사는 service 에서.
 const REPORT_TYPE = require("../constants/reportType");
 
 function setError(res, code, msg) {
     return res.status(code).json({ message: msg });
 }
 
-const isBlank = (v) => !v || v.trim() === "";
+const toStr = (v) => (typeof v === "string" || typeof v === "number") ? String(v) : null;
+const isBlank = (v) => v === null || v.trim() === "";
+const isPositiveInt = (v) => /^[1-9]\d*$/.test(toStr(v) ?? "");
 const isValidEmail = (v) => typeof v === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 const isValidPassword = (v) => typeof v === "string" && /^[\x21-\x7E]{8,20}$/.test(v);
 const isValidNickname = (v) => typeof v === "string" && /^[가-힣a-zA-Z0-9]{2,30}$/.test(v);
@@ -32,7 +31,8 @@ const validateRegister = (req, res, next) => {
 }
 
 const validateLogin = (req, res, next) => {
-    const { email, password } = req.body ?? {};
+    const email = toStr(req.body?.email);
+    const password = toStr(req.body?.password);
 
     if (isBlank(email)) {
         return setError(res, 400, "이메일을 입력해 주세요");
@@ -43,63 +43,15 @@ const validateLogin = (req, res, next) => {
     if (isBlank(password)) {
         return setError(res, 400, "비밀번호를 입력해 주세요");
     }
-    next();
-}
 
-const validateAnswerOwner = async (req, res, next) => {
-    const { answerId } = req.params;
-    const userId = req.user.id;
-
-    const answer = await answerService.getAnswerById(answerId);
-
-    if (!answer) {
-        return setError(res, 404, "답변을 찾을 수 없습니다.");
-    }
-    if (answer.userId !== userId) {
-        return setError(res, 403, "본인 답변이 아닙니다.");
-    }
-    next();
-}
-
-const validateQuestionOwner = async (req, res, next) => {
-    const questionId = req.params.questionId ?? req.params.id;
-    const userId = req.user.id;
-
-    const question = await questionService.getQuestionById(questionId);
-
-    if (question?.userId !== userId) {
-        return setError(res, 403, "본인 질문이 아닙니다.");
-    }
-    next();
-}
-
-// const validateQuestion = async (req, res, next) => {
-//     const { questionId } = req.params;
-
-//     const question = await questionService.getQuestionById(questionId);
-
-//     if (question.isBlocked || question.isDrafted) {
-//         return setError(res, 403, "접근할 수 없는 질문입니다.");
-//     }
-//     next();
-// }
-
-const validateQuestionAnswerMatch = async (req, res, next) => {
-    const { questionId, answerId } = req.params;
-
-    const answer = await answerService.getAnswerById(answerId);
-
-    if (!answer) {
-        return setError(res, 404, "답변을 찾을 수 없습니다.");
-    }
-    if (answer.questionId !== Number(questionId)) {
-        return setError(res, 403, "질문의 답변이 아닙니다.");
-    }
+    req.body.email = email;       // 이후 계층에는 문자열만 전달
+    req.body.password = password;
     next();
 }
 
 const validateQuestion = (req, res, next) => {
-    const { title, content } = req.body ?? {};
+    const title = toStr(req.body?.title);
+    const content = toStr(req.body?.content);
 
     if (isBlank(title)) {
         return setError(res, 400, "질문 제목을 입력해 주세요");
@@ -113,24 +65,26 @@ const validateQuestion = (req, res, next) => {
         return setError(res, 400, "질문 내용을 입력해 주세요");
     }
 
+    req.body.title = title;       // 이후 계층에는 문자열만 전달
+    req.body.content = content;
     next();
 }
 
-const validateAdmin = (req, res, next) => {
-    if (req.user.role != USER_ROLE.ADMIN) return setError(res, 403, "관리자 권한입니다.");
-    next();
-}
+const validateAnswer = (req, res, next) => {
+    const content = toStr(req.body?.content);
 
-const valdiateParams = (req, res, next) => {
-    for (const [key, value] of Object.entries(req.params)) {
-        if (!/^[1-9]\d*$/.test(value)) return setError(res, 400, `잘못된 ${key} 입니다.`);
+    if (isBlank(content)) {
+        return setError(res, 400, "답변 내용을 입력해 주세요");
     }
+
+    req.body.content = content;   // 이후 계층에는 문자열만 전달
     next();
 }
 
-const validateUserExists = async (req, res, next) => {
-    const user = await userService.findById(req.params.userId);
-    if (!user) return setError(res, 404, "존재하지 않는 유저입니다.");
+const validateParams = (req, res, next) => {
+    for (const [key, value] of Object.entries(req.params)) {
+        if (!isPositiveInt(value)) return setError(res, 400, `잘못된 ${key} 입니다.`);
+    }
     next();
 }
 
@@ -153,7 +107,8 @@ const validateUserExists = async (req, res, next) => {
 // }
 
 const validateCreateReport = (req, res, next) => {
-    const { targetType, targetId } = req.body ?? {};
+    const targetType = toStr(req.body?.targetType);
+    const targetId = req.body?.targetId;
 
     if (isBlank(targetType)) {
         return setError(res, 400, "신고 유형을 입력해 주세요");
@@ -163,10 +118,12 @@ const validateCreateReport = (req, res, next) => {
         return setError(res, 400, "옳바른 신고 유형을 선택해주세요");
     }
 
-    if (targetId <= 0) {
+    if (!isPositiveInt(targetId)) {
         return setError(res, 400, "옳바른 신고 대상 ID를 입력해 주세요");
     }
 
+    req.body.targetType = targetType;
+    req.body.targetId = Number(targetId);   // 이후 계층에는 숫자로 전달
     next();
 
 }
@@ -175,11 +132,7 @@ module.exports = {
     validateRegister,
     validateLogin,
     validateQuestion,
-    validateAnswerOwner,
-    validateQuestionOwner,
-    validateQuestionAnswerMatch,
-    validateAdmin,
-    valdiateParams,
-    validateUserExists,
+    validateAnswer,
+    valdiateParams: validateParams,
     validateCreateReport
 };

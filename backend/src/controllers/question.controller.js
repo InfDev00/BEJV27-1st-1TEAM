@@ -79,7 +79,7 @@ const createQuestion = async (req, res) => {
 const updateQuestionById = async (req, res) => {
     const { id } = req.params;
     const question = req.body;
-    const updated = await questionService.updateQuestionById(id, question);
+    const updated = await questionService.updateQuestionById(id, req.user.id, question);
     res.status(200).json(
         {
             message: "질문 수정 성공",
@@ -90,7 +90,7 @@ const updateQuestionById = async (req, res) => {
 
 const deleteQuestionById = async (req, res) => {
     const { id } = req.params;
-    const deleted = await questionService.deleteQuestionById(id);
+    const deleted = await questionService.deleteQuestionById(id, req.user.id);
     res.status(200).json(
         {
             message: "질문 삭제 성공",

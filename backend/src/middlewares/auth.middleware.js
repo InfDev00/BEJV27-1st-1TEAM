@@ -35,4 +35,10 @@ const authMiddleware = async (req, res, next) => {
     }
 };
 
-module.exports = authMiddleware;
+// authMiddleware 뒤에 사용 (req.user 필요)
+const validateAdmin = (req, res, next) => {
+    if (req.user.role !== USER_ROLE.ADMIN) return res.status(403).json({ message: "관리자 권한입니다." });
+    next();
+}
+
+module.exports = { authMiddleware, validateAdmin };

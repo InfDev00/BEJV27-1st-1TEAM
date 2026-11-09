@@ -10,10 +10,10 @@ exports.getPaging = (query) => {
     return { page, size };
 }
 
-// service: 404 에러 생성 (throw setNotFound(msg))
-exports.setNotFound = (msg) => {
+// service: 상태 코드가 붙은 에러 생성 (throw setError(404, msg))
+exports.setError = (code, msg) => {
     const error = new Error(msg);
-    error.status = 404;
+    error.status = code;
     return error;
 }
 
