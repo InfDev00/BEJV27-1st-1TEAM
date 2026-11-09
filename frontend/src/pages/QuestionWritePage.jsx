@@ -6,6 +6,7 @@ import Input from '../components/common/Input'
 import ConfirmDialog from '../components/common/ConfirmDialog'
 import { ErrorState, LoadingSkeleton } from '../components/common/StatusView'
 import { BODY_PARTS } from '../constants'
+import { getExercisesByBodyParts } from '../utils/exerciseData'
 import { createQuestion, getQuestion, updateQuestion } from '../api/questionApi'
 import { useAuth } from '../contexts/useAuth'
 import { useToast } from '../contexts/useToast'
@@ -18,23 +19,13 @@ import styles from './QuestionWritePage.module.css'
 //   /questions/:questionId/edit     → 질문 수정 : 기존 내용을 불러와 채우고, 작성자 본인(또는 관리자)만 들어올 수 있음
 // 임시 저장 : 질문 작성 화면에서만 사용 (브라우저에만 저장, utils/questionDraft.js)
 
-// 부위 선택에 따라 노출할 운동 기구 목록. 사진은 추후 equipment.image 경로를 추가해 연결합니다.
-const EQUIPMENT_BY_PART = {
-  '어깨': ['덤벨', '바벨', '숄더 프레스 머신', '사이드 레터럴 레이즈 머신', '케이블 머신', '스미스 머신'],
-  '복근(코어)': ['복근 운동 머신', '케이블 머신', 'AB 롤아웃', '로만 체어', '짐볼', '매트'],
-  '가슴': ['벤치 프레스', '덤벨', '스미스 머신', '체스트 프레스 머신', '펙덱 플라이 머신', '케이블 머신'],
-  '팔(이두/삼두)': ['덤벨', '바벨', '케이블 머신', '암 컬 머신', '딥스 머신', 'EZ바'],
-  '등': ['랫 풀다운 머신', '시티드 로우 머신', '바벨', '덤벨', '풀업 바', '케이블 머신'],
-  '하체': ['레그 프레스', '레그 익스텐션 머신', '레그 컬 머신', '스쿼트 랙', '덤벨', '힙 어브덕션 머신'],
-}
-
-const MAX_CONTENT_LENGTH = 2000
-
-// 부위에 맞는 기구 목록 (선택 가능한 기구 + '기구 없음')
+// 선택한 운동 부위에 해당하는 운동 데이터는 CSV에서 불러옵니다.
 const getEquipmentOptions = (parts) => [
-  ...new Set(parts.flatMap((part) => EQUIPMENT_BY_PART[part] || [])),
+  ...getExercisesByBodyParts(parts).map((exercise) => exercise.name),
   '기구 없음',
 ]
+
+const MAX_CONTENT_LENGTH = 2000
 
 export default function QuestionWritePage() {
   const navigate = useNavigate()
@@ -249,21 +240,43 @@ export default function QuestionWritePage() {
                 </div>
                 {bodyParts.length > 0 ? (
                   <div className={styles.equipmentGrid}>
-                    {equipmentOptions.map((equipment, index) => (
-                      <button
-                        type="button"
-                        key={equipment}
-                        className={`${styles.equipmentButton} ${selectedEquipment === equipment ? styles.equipmentActive : ''} ${equipment === '기구 없음' ? styles.noEquipment : ''}`}
-                        onClick={() => setSelectedEquipment(equipment)}
-                        aria-pressed={selectedEquipment === equipment}
-                      >
-                        <span className={styles.equipmentVisual} aria-hidden="true">
-                          {equipment === '기구 없음' ? <span className={styles.noneIcon}>−</span> : <span className={styles.equipmentNumber}>{String(index + 1).padStart(2, '0')}</span>}
-                        </span>
-                        <span className={styles.equipmentName}>{equipment}</span>
-                        <span className={styles.equipmentCheck}>{selectedEquipment === equipment ? '✓' : ''}</span>
-                      </button>
-                    ))}
+                    {equipmentOptions.map((equipment, index) => {
+                      const exercise = getExercisesByBodyParts(bodyParts).find((item) => item.name === equipment)
+                      const isNone = equipment === '기구 없음'
+                      return (
+                        <button
+                          type="button"
+                          key={exercise?.id ?? 'no-equipment'}
+                          className={`${styles.equipmentButton} ${selectedEquipment === equipment ? styles.equipmentActive : ''} ${isNone ? styles.noEquipment : ''}`}
+                          onClick={() => setSelectedEquipment(equipment)}
+                          aria-pressed={selectedEquipment === equipment}
+                          title={exercise?.description ?? equipment}
+                        >
+                          <span className={styles.equipmentVisual} aria-hidden="true">
+                            {isNone ? (
+                              <span className={styles.noneIcon}>−</span>
+                            ) : exercise?.image ? (
+                              <>
+                                <img
+                                  src={exercise.image}
+                                  alt=""
+                                  loading="lazy"
+                                  onError={(event) => { event.currentTarget.hidden = true }}
+                                />
+                                <span className={styles.equipmentNumber}>{String(exercise.id).padStart(2, '0')}</span>
+                              </>
+                            ) : (
+                              <span className={styles.equipmentNumber}>{String(index + 1).padStart(2, '0')}</span>
+                            )}
+                          </span>
+                          <span className={styles.equipmentName}>{equipment}</span>
+                          {exercise?.description && (
+                            <span className={styles.equipmentDescription}>{exercise.description}</span>
+                          )}
+                          <span className={styles.equipmentCheck}>{selectedEquipment === equipment ? '✓' : ''}</span>
+                        </button>
+                      )
+                    })}
                   </div>
                 ) : (
                   <p className={styles.emptyEquipment}>운동 부위를 선택하면 관련 기구가 표시됩니다.</p>
