@@ -1,5 +1,5 @@
 import { getStoredUser, getToken } from '../utils/tokenStorage'
-import { BODY_PARTS, QUESTION_TYPES, ROLE } from '../constants'
+import { BODY_PARTS, QUESTION_TYPES, ROLE, USER_STATE } from '../constants'
 
 // ── 백엔드 완성 전 화면 작업용 가짜 응답 ──
 // 실제 API 와 "같은 모양"의 데이터를 돌려주는 게 핵심
@@ -35,8 +35,9 @@ function loadSaved() {
 
 const users = [
   // role : constants 의 ROLE ('USER' | 'ADMIN') — schema.sql ENUM 과 같은 값 (AuthProvider 의 isAdmin 이 이 값으로 관리자를 판단)
-  { id: 1, email: 'test@bugym.com', password: 'test1234', nickname: '운동하는버그', role: ROLE.USER },
-  { id: 2, email: 'admin@bugym.com', password: 'admin1234', nickname: '관리자', role: ROLE.ADMIN },
+  { id: 1, email: 'test@bugym.com', password: 'test1234', nickname: '운동하는버그', role: ROLE.USER, state: USER_STATE.ACTIVE },
+  { id: 2, email: 'admin@bugym.com', password: 'admin1234', nickname: '관리자', role: ROLE.ADMIN, state: USER_STATE.ACTIVE },
+  { id: 3, email: 'blocked@bugym.com', password: 'test1234', nickname: '정지된벌레', role: ROLE.USER, state: USER_STATE.BLOCKED },
 ]
 
 // ── 질문 샘플 (제목 · 카테고리 · 운동 · 본문) ──
@@ -256,6 +257,7 @@ export const mockServer = {
     await wait()
     const user = users.find((u) => u.email === email && u.password === password)
     if (!user) throw mockError(401, '이메일 또는 비밀번호를 확인하세요')
+    if (user.state === USER_STATE.BLOCKED) throw mockError(403, '이용이 제한된 계정입니다')
     const { password: _pw, ...safeUser } = user
     return { token: `mock-token-${user.id}`, user: safeUser }
   },
@@ -276,7 +278,7 @@ export const mockServer = {
     await wait()
     if (users.some((u) => u.email === email)) throw mockError(409, '사용 중인 이메일입니다')
     if (users.some((u) => u.nickname === nickname)) throw mockError(409, '사용 중인 닉네임입니다')
-    const user = { id: users.length + 1, email, password, nickname, role: ROLE.USER }
+    const user = { id: users.length + 1, email, password, nickname, role: ROLE.USER, state: USER_STATE.ACTIVE }
     users.push(user)
     return { userId: user.id }
   },
