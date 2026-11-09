@@ -24,11 +24,6 @@ exports.getAnswersByQuestionId = async (page, size, questionId) => {
     return toPage(result, page, size);
 }
 
-exports.getAnswersByUserId = async (page, size, userId) => {
-    const result = await answerRepo.findAllByUserId(page, size, userId);
-    return toPage(result, page, size);
-}
-
 exports.getAnswerById = async (id) => {
     const result = await answerRepo.findById(id);
     return result ? new Answer(result) : null;

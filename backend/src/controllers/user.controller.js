@@ -1,25 +1,8 @@
 const userService = require("../services/user.service");
-const USER_STATE = require("../constants/userState");
 
 const getUsers = async (req, res) => {
     const users = await userService.getUsers();
     res.status(200).json(users);
-}
-
-const blockUser = async (req, res) => {
-    const { userId } = req.params;
-
-    const affectedRows = await userService.updateUserState(userId, USER_STATE.BLOCKED);
-
-    res.status(200).json({ message: "유저 차단 성공", data: affectedRows });
-}
-
-const unblockUser = async (req, res) => {
-    const { userId } = req.params;
-
-    const affectedRows = await userService.updateUserState(userId, USER_STATE.ACTIVE);
-
-    res.status(200).json({ message: "유저 차단 해제 성공", data: affectedRows });
 }
 
 const getMyQuestions = async (req, res) => {
@@ -68,8 +51,6 @@ const placeMyItems = async (req, res) => {
 
 module.exports = {
     getUsers,
-    blockUser,
-    unblockUser,
     getMyQuestions,
     getMyAnswers,
     getHeartQuestions,

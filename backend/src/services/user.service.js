@@ -4,8 +4,6 @@ const User = require("../model/user.model");
 const Question = require("../model/question.model");
 const Answer = require("../model/answer.model");
 const Item = require("../model/item.model");
-const USER_STATE = require("../constants/userState");
-const USER_ROLE = require("../constants/userRole");
 
 exports.getUsers = async () => {
     const rows = await userRepository.findAll();
@@ -15,26 +13,6 @@ exports.getUsers = async () => {
 exports.findById = async (id) => {
     const user = await userRepository.findById(id);
     return user ? new User(user) : null;
-}
-
-exports.updateUserState = async (id, state) => {
-    const user = await userRepository.findById(id);
-    if (!user) {
-        const error = new Error("존재하지 않는 유저입니다.");
-        error.status = 404;
-        throw error;
-    }
-    if (user.role === USER_ROLE.ADMIN) {
-        const error = new Error("관리자 유저입니다.");
-        error.status = 400;
-        throw error;
-    }
-    if (user.state === USER_STATE.WITHDRAWN) {
-        const error = new Error("탈퇴한 유저입니다.");
-        error.status = 400;
-        throw error;
-    }
-    return await userRepository.update(id, { state: state });
 }
 
 exports.updateUserExp = async (id, amount) => {

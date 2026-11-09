@@ -15,18 +15,6 @@ const getAnswersByQuestionId = async (req, res) => {
     res.json(answers);
 }
 
-const getAnswersByUserId = async (req, res) => {
-    const { userId } = req.params;
-    const { page, size } = getPaging(req.query);
-
-    const { data, pagination } = await answerService.getAnswersByUserId(page, size, userId);
-    res.status(200).json({
-        message: "사용자 답변 전체 조회 성공",
-        data: data,
-        pagination: pagination
-    });
-}
-
 const createAnswer = async (req, res) => {
     const { questionId } = req.params;
     const userId = req.user.id;
@@ -68,4 +56,4 @@ const deleteAnswer = async (req, res) => {
     res.json({ message: "답변 삭제 성공", data: deleted });
 }
 
-module.exports = { getAnswersByQuestionId, getAnswersByUserId, createAnswer, updateAnswer, acceptAnswer, deleteAnswer }
+module.exports = { getAnswersByQuestionId, createAnswer, updateAnswer, acceptAnswer, deleteAnswer }
