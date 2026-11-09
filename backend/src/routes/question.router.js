@@ -14,11 +14,11 @@ router.use("/:questionId/answers", answerRouter);
 router.get("/", validateQuestionQuery, questionController.getAllQuestions);
 router.get("/search", questionController.getQuestionByTitle);
 
-router.get("/:id", questionController.getQuestionById);
+router.get("/:id", validateParams, questionController.getQuestionById);
 
 router.post("/", authMiddleware, validateQuestion, questionController.createQuestion);
-router.patch("/:id", authMiddleware, validateQuestion, validateQuestionOwner, questionController.updateQuestionById);
-router.delete("/:id", authMiddleware, validateQuestionOwner, questionController.deleteQuestionById);
+router.patch("/:id", authMiddleware, validateParams, validateQuestion, validateQuestionOwner, questionController.updateQuestionById);
+router.delete("/:id", authMiddleware, validateParams, validateQuestionOwner, questionController.deleteQuestionById);
 
 router.post("/:id/likes", authMiddleware, validateParams, questionController.createLike);
 router.delete("/:id/likes", authMiddleware, validateParams, questionController.deleteLike);
