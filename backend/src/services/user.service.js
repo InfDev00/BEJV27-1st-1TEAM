@@ -6,6 +6,8 @@ const Answer = require("../model/answer.model");
 const Item = require("../model/item.model");
 const answerRepository = require("../repositories/answer.repository");
 const { setError, toPage } = require("../utils/util");
+const reportRepository = require("../repositories/report.repository");
+const Report = require("../model/report.model");
 
 exports.getUsers = async (page, size) => {
     const result = await userRepository.findAll(page, size);
@@ -50,6 +52,11 @@ exports.updateMyInfo = async (userId, email, nickname, password) => {
     const updatedUser = await userRepository.updateMyInfo(userId, email, nickname, hashedPassword);
     if (!updatedUser) throw setError(404, "존재하지 않는 사용자입니다.");
     return new User(updatedUser);
+}
+
+exports.findAllReportsByUserId = async (page, size, userId) => {
+    const result = await reportRepository.findAllWithUsersByUserId(page, size, userId);
+    return toPage(result, page, size, Report);
 }
 
 exports.getMyItems = async (userId) => {

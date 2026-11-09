@@ -43,6 +43,12 @@ const updateMyInfo = async (req, res) => {
     setMsg(res, "내 정보 수정 성공", results);
 }
 
+const getReportsByAuth = async (req, res) => {
+    const { page, size } = getPaging(req.query);
+    const { data, pagination } = await userService.findAllReportsByUserId(page, size, req.user.id);
+    setMsg(res, "본인 신고글 조회 성공", data, pagination);
+}
+
 const getMyItems = async (req, res) => {
     const userId = req.user.id;
     const results = await userService.getMyItems(userId);
@@ -64,6 +70,7 @@ module.exports = {
     getHeartQuestions,
     getIsAcceptedAnswers,
     updateMyInfo,
+    getReportsByAuth,
     getMyItems,
     placeMyItems
 };

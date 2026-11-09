@@ -24,4 +24,6 @@ router.get("/me/housing", userController.getMyItems);
 // 내 홈짐/아이템 정보 수정 - 배치 아이템 여부 변경
 router.put("/me/housing/:id", userController.placeMyItems);
 
+router.get("/me/reports", userController.getReportsByAuth);
+
 module.exports = router;

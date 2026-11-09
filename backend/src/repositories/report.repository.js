@@ -20,7 +20,10 @@ exports.createReport = async (userId, targetType, targetId, conn = pool) => {
     return exports.findById(result.insertId, conn);
 }
 
-exports.findAllWithUsers = async (page, size, conn = pool) => {
+async function findAll(page, size, userId) {
+    const where = userId ? `WHERE r.userId = ?` : "";
+    const filter = userId ? [userId] : [];
+
     const sql1 = `
         SELECT r.id, r.isSolved, r.createdAt,
                u1.id AS reportUserId, u1.nickname AS reportUserName,
@@ -33,13 +36,23 @@ exports.findAllWithUsers = async (page, size, conn = pool) => {
         LEFT JOIN Answer a ON r.targetType = ? AND a.id = r.targetId
         JOIN User u1 ON u1.id = r.userId
         LEFT JOIN User u2 ON u2.id = COALESCE(q.userId, a.userId)
+        ${where}
         ORDER BY r.createdAt DESC, r.id DESC
         LIMIT ? OFFSET ?
     `;
-    const [rows] = await conn.query(sql1, [REPORT_TYPE.QUESTION, REPORT_TYPE.ANSWER, size, (page - 1) * size]);
+    const [rows] = await conn.query(sql1,
+        [REPORT_TYPE.QUESTION, REPORT_TYPE.ANSWER, ...filter, size, (page - 1) * size]);
 
-    const [[{ count }]] = await conn.query("SELECT COUNT(*) AS count FROM Report");
+    const [[{ count }]] = await conn.query(`SELECT COUNT(*) AS count FROM Report r ${where}`, filter);
     return { rows, count };
+}
+
+exports.findAllWithUsers = async (page, size, conn = pool) => {
+    return findAll(page, size, null, conn);
+}
+
+exports.findAllWithUsersByUserId = async (page, size, userId, conn = pool) => {
+    return findAll(page, size, userId, conn);
 }
 
 exports.countUnsolved = async (conn = pool) => {
