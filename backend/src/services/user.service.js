@@ -38,6 +38,14 @@ exports.getIsAcceptedAnswers = async (page, size, userId) => {
 }
 
 exports.updateMyInfo = async (userId, email, nickname, password) => {
+    // 다른 계정(탈퇴 계정 포함 — UNIQUE 는 상태와 무관)이 쓰는 이메일·닉네임이면 409
+    const [byEmail, byNickname] = await Promise.all([
+        userRepository.findByEmail(email),
+        userRepository.findByNickname(nickname),
+    ]);
+    if (byEmail && byEmail.id !== userId) throw setError(409, "이미 사용 중인 이메일입니다.");
+    if (byNickname && byNickname.id !== userId) throw setError(409, "이미 사용 중인 닉네임입니다.");
+
     const hashedPassword = await bcrypt.hash(password.toLowerCase(), 10);
     const updatedUser = await userRepository.updateMyInfo(userId, email, nickname, hashedPassword);
     if (!updatedUser) throw setError(404, "존재하지 않는 사용자입니다.");
