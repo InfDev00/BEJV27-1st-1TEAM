@@ -27,7 +27,5 @@ exports.createReport = async (userId, targetType, targetId) => {
     }
 
     const result = await reportRepository.createReport(userId, targetType, targetId);
-
-    const json = await reportRepository.findById(result.insertId);
-    return new Report(json);
+    return new Report(result);
 } 

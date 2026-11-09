@@ -4,6 +4,7 @@ const User = require("../model/user.model");
 const Question = require("../model/question.model");
 const Answer = require("../model/answer.model");
 const Item = require("../model/item.model");
+const { setNotFound } = require("../utils/util");
 
 exports.getUsers = async () => {
     const rows = await userRepository.findAll();
@@ -37,16 +38,8 @@ exports.getIsAcceptedAnswers = async (userId) => {
 
 exports.updateMyInfo = async (userId, email, nickname, password) => {
     const hashedPassword = await bcrypt.hash(password.toLowerCase(), 10);
-    const affectedRows = await userRepository.updateMyInfo(userId, email, nickname, hashedPassword,
-    );
-
-    if (affectedRows === 0) {
-        const error = new Error("존재하지 않는 사용자입니다.");
-        error.status = 404;
-        throw error;
-    }
-
-    const updatedUser = await userRepository.findById(userId);
+    const updatedUser = await userRepository.updateMyInfo(userId, email, nickname, hashedPassword);
+    if (!updatedUser) throw setNotFound("존재하지 않는 사용자입니다.");
     return new User(updatedUser);
 }
 
@@ -56,13 +49,8 @@ exports.getMyItems = async (userId) => {
 }
 
 exports.placeMyItems = async (userId, itemId) => {
-    const affeted = await userRepository.updatePlacedItem(userId, itemId);
-
-    if (affeted === 0) {
-        const error = new Error("아이템이 배치되지 않았습니다.");
-        error.status = 404;
-        throw error;
-    }
+    const placed = await userRepository.updatePlacedItem(userId, itemId);
+    if (!placed) throw setNotFound("아이템이 배치되지 않았습니다.");
 
     const rows = await userRepository.findMyPlacedItems(userId);
     return rows.map(row => new Item(row));

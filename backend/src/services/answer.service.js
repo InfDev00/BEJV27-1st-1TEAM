@@ -16,9 +16,7 @@ exports.getAnswerById = async (id) => {
 
 exports.createAnswer = async (userId, questionId, content) => {
     const result = await answerRepo.create({ userId, questionId, content });
-
-    const json = await answerRepo.findById(result.insertId);
-    return new Answer(json);
+    return new Answer(result);
 }
 
 exports.updateAnswer = async (id, content) => {
@@ -28,7 +26,8 @@ exports.updateAnswer = async (id, content) => {
         throw setNotFound("답변을 찾을 수 없습니다.");
     }
 
-    return await answerRepo.update(id, { content });
+    const updated = await answerRepo.update(id, { content });
+    return new Answer(updated);
 }
 
 exports.acceptAnswer = async (id) => {
@@ -47,11 +46,12 @@ exports.acceptAnswer = async (id) => {
     }
 
     // 임의의 보상 값. 추후 수정 예정
-    return await pool.withTransaction(async (conn) => {
+    const updated = await pool.withTransaction(async (conn) => {
         const updated = await answerRepo.update(id, { isAccepted: 1 }, conn);
         await userRepo.addValue(answer.userId, { exp: 10, money: 10 }, conn);
         return updated;
     });
+    return new Answer(updated);
 }
 
 exports.deleteAnswer = async (id) => {
@@ -61,5 +61,6 @@ exports.deleteAnswer = async (id) => {
         throw setNotFound("답변을 찾을 수 없습니다.");
     }
 
-    return await answerRepo.delete(id);
+    const deleted = await answerRepo.delete(id);
+    return new Answer(deleted);
 }

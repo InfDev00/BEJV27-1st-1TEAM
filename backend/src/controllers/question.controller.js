@@ -1,5 +1,6 @@
 const questionService = require("../services/question.service");
 const SORT_STATE = require("../constants/sortState");
+const { getPaging } = require("../utils/util");
 
 const getQuestionById = async (req, res) => {
     const { id } = req.params; // id = 질문번호
@@ -14,8 +15,7 @@ const getQuestionById = async (req, res) => {
 
 const getAllQuestions = async (req, res) => {
     let userId = req.query.userId;
-    const page = parseInt(req.query.page) || 1;
-    const size = parseInt(req.query.size) || 10;
+    const { page, size } = getPaging(req.query);
     let sort = req.query.sort || SORT_STATE.LATEST;
 
     if (userId === undefined || userId === "") { // 빈값이거나 undefined이면 0으로 처리
@@ -38,12 +38,13 @@ const getAllQuestions = async (req, res) => {
         }
     }
 
-    const questions = await questionService.getAllQuestions(userId, page, size, sort);
+    const { data, pagination } = await questionService.getAllQuestions(userId, page, size, sort);
 
     res.status(200).json(
         {
             message: "공개된 질문 조회 성공",
-            data: questions
+            data,
+            pagination
         }
     );
 };
@@ -64,7 +65,7 @@ const createQuestion = async (req, res) => {
     const { title, content, isDrafted, imgUrl } = req.body;
     const userId = req.user.id;
 
-    const result = await questionService.createQuestion({ userId, title, content, isDrafted, imgUrl });
+    const result = await questionService.create({ userId, title, content, isDrafted, imgUrl });
     res.status(201).json(
         {
             message: "질문 생성 성공",
@@ -76,22 +77,22 @@ const createQuestion = async (req, res) => {
 const updateQuestionById = async (req, res) => {
     const { id } = req.params;
     const question = req.body;
-    const affectedRows = await questionService.updateQuestionById(id, question);
+    const updated = await questionService.updateQuestionById(id, question);
     res.status(200).json(
         {
             message: "질문 수정 성공",
-            data: { affectedRows }
+            data: updated
         }
     );
 };
 
 const deleteQuestionById = async (req, res) => {
     const { id } = req.params;
-    const affectedRows = await questionService.deleteQuestionById(id);
+    const deleted = await questionService.deleteQuestionById(id);
     res.status(200).json(
         {
             message: "질문 삭제 성공",
-            data: { affectedRows }
+            data: deleted
         }
     );
 };

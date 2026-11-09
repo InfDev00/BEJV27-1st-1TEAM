@@ -1,27 +1,26 @@
 const pool = require("../config/db");
 const REPORT_TYPE = require("../constants/reportType");
 
-exports.findById = async (id) => {
+exports.findById = async (id, conn = pool) => {
     const sql = `
         SELECT *
         FROM Report
         WHERE id = ?    
     `;
-    const [rows] = await pool.query(sql, [id]);
+    const [rows] = await conn.query(sql, [id]);
     return rows[0] ?? null;
 }
 
-exports.createReport = async (userId, targetType, targetId) => {
+exports.createReport = async (userId, targetType, targetId, conn = pool) => {
     const sql = `
         INSERT INTO Report (userId, targetType, targetId)
         VALUES (?, ?, ?)
     `
-    const [rows] = await pool.query(sql, [userId, targetType, targetId]);
-    // return rows.affectedRows;
-    return rows;
+    const [result] = await conn.query(sql, [userId, targetType, targetId]);
+    return exports.findById(result.insertId, conn);
 }
 
-exports.findAllWithUsers = async (page, size) => {
+exports.findAllWithUsers = async (page, size, conn = pool) => {
     const sql1 = `
         SELECT r.id, r.isSolved, r.createdAt,
                u1.id AS reportUserId, u1.nickname AS reportUserName,
@@ -37,18 +36,19 @@ exports.findAllWithUsers = async (page, size) => {
         ORDER BY r.createdAt DESC, r.id DESC
         LIMIT ? OFFSET ?
     `;
-    const [rows] = await pool.query(sql1, [REPORT_TYPE.QUESTION, REPORT_TYPE.ANSWER, size, (page - 1) * size]);
+    const [rows] = await conn.query(sql1, [REPORT_TYPE.QUESTION, REPORT_TYPE.ANSWER, size, (page - 1) * size]);
 
-    const sql2 = `
-        SELECT COUNT(*) AS totalCount, SUM(isSolved = 0) AS unsolvedCount
-        FROM Report
-    `;
-    const [[{ totalCount, unsolvedCount }]] = await pool.query(sql2);
-    return { rows, totalCount, unsolvedCount: Number(unsolvedCount) };
+    const [[{ count }]] = await conn.query("SELECT COUNT(*) AS count FROM Report");
+    return { rows, count };
 }
 
-exports.updateSolved = async (id) => {
+exports.countUnsolved = async (conn = pool) => {
+    const [[{ count }]] = await conn.query("SELECT COUNT(*) AS count FROM Report WHERE isSolved = 0");
+    return count;
+}
+
+exports.updateSolved = async (id, conn = pool) => {
     const sql = "UPDATE Report SET isSolved = 1 WHERE id = ?";
-    const [result] = await pool.query(sql, [id]);
-    return result.affectedRows;
+    await conn.query(sql, [id]);
+    return exports.findById(id, conn);
 }
