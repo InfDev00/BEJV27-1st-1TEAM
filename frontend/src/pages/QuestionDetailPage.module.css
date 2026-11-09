@@ -1,5 +1,5 @@
 .page {
-  width: min(100% - 32px, 560px);
+  width: min(100% - 32px, 1080px);
   margin: 0 auto;
   padding: 24px 0 56px;
   color: var(--color-text);
@@ -421,7 +421,7 @@
 
 @media (max-width: 520px) {
   .page {
-    width: min(100% - 24px, 560px);
+    width: min(100% - 24px, 1080px);
     padding-top: 18px;
   }
 
