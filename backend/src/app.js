@@ -19,7 +19,7 @@ app.use("/api/auth", authRouter);
 app.use("/api/users", userRouter);
 app.use("/api/questions", questionRouter);
 app.use("/api/admin", adminRouter);
-app.use("/api/report", reportRouter);
+app.use("/api/reports", reportRouter);
 
 app.use(errorMiddleware);
 
