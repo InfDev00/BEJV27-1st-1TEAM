@@ -18,8 +18,8 @@ exports.getQuestionById = async (id, userId) => {
     return new Question(row);
 };
 
-exports.getAllQuestions = async (page, size, userId, myId, sort, mvpOnly, status) => {
-    const result = await questionRepo.findAll(page, size, userId, myId, sort, mvpOnly, status);
+exports.getAllQuestions = async (page, size, userId, myId, sort, mvpOnly, status, keyword) => {
+    const result = await questionRepo.findAll(page, size, userId, myId, sort, mvpOnly, status, keyword);
     return toPage(result, page, size, Question);
 };
 

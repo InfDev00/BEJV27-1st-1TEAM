@@ -38,16 +38,7 @@ function toAnswer(a) {
   }
 }
 
-// 질문 목록 조회 (검색어가 있으면 제목 검색 API 사용 · BE 응답을 { items, total, page, size } 로 변환)
-export async function getQuestions(params = {}) {
-  if (USE_MOCK) return mockServer.getQuestions(params)
-  const { keyword, ...rest } = params
-  const res = keyword
-    ? await client.get('/questions/search', { params: { title: keyword, page: rest.page, size: rest.size } })
-    : await client.get('/questions', { params: rest })
-  const page = toPage(res)
-  return { ...page, items: page.items.map(toQuestion) }
-}
+
 // 질문 등록
 export async function createQuestion(payload) {
   if (USE_MOCK) return mockServer.createQuestion(payload)
@@ -67,21 +58,51 @@ export async function deleteQuestion(questionId) {
   return res.data.data
 }
 
-// 질문 상세 조회 (질문 + 답변 목록을 동시에 요청해서 합침)
-export async function getQuestion(questionId) {
-  if (USE_MOCK) return mockServer.getQuestion(questionId)
-  const [questionRes, answerRes] = await Promise.all([
-    client.get(`/questions/${questionId}`),
-    client.get(`/questions/${questionId}/answers`),
-  ])
-  const answers = answerRes.data.data.map(toAnswer)
-  return {
-    ...toQuestion(questionRes.data.data),
-    answers,
-    answerCount: answers.length,
-    solved: answers.some((a) => a.accepted),
+// 질문 목록 조회 (질문 + 답변 목록을 동시에 요청해서 합침)
+export async function getQuestions(params = {}) {
+    if (USE_MOCK) return mockServer.getQuestions(params)
+  
+    const { keyword, ...rest } = params
+  
+    const res = keyword?.trim()
+      ? await client.get('/questions/search', {
+          params: {
+            ...rest,
+            title: keyword.trim()
+          }
+        })
+      : await client.get('/questions', {
+          params: rest
+        })
+  
+    const page = toPage(res)
+  
+    return {
+      ...page,
+      items: page.items.map(toQuestion)
+    }
   }
-}
+
+
+ // 질문 상세 조회 (질문 + 답변 목록)
+  export async function getQuestion(questionId) {
+    if (USE_MOCK) return mockServer.getQuestion(questionId)
+  
+    const [questionRes, answersRes] = await Promise.all([
+      client.get(`/questions/${questionId}`),
+      client.get(`/questions/${questionId}/answers`),
+    ])
+  
+    const question = toQuestion(questionRes.data.data)
+    const answers = answersRes.data.data.map(toAnswer)
+  
+    return {
+      ...question,
+      answers,
+      solved: answers.some((answer) => answer.accepted),
+    }
+  }
+
 
 // 답변 등록
 export async function createAnswer(questionId, content) {

@@ -1,4 +1,5 @@
 // 질문 입력 검증 + 질문 조회·상태 검증 (조회한 행은 req.question 으로 전달)
+const USER_ROLE = require("../../constants/userRole");
 const questionRepo = require("../../repositories/question.repository");
 const { sendError, toStr, isBlank, isPositiveInt } = require("../../utils/util");
 
@@ -39,11 +40,19 @@ const validateQuestionQuery = (req, res, next) => {
 // :questionId(또는 :id) 질문이 있고(404) 로그인 유저가 작성자인지(403) 확인. 조회한 행은 req.question
 const validateQuestionOwner = async (req, res, next) => {
     const question = await questionRepo.findById(req.params.questionId ?? req.params.id);
-    if (!question) return sendError(res, 404, "존재하지 않는 질문입니다.");
-    if (question.userId !== req.user.id) return sendError(res, 403, "본인 질문이 아닙니다.");
 
+    if (!question) {
+        return sendError(res, 404, "존재하지 않는 질문입니다.");
+    }
+
+    const isOwner = Number(question.userId) === Number(req.user.id);
+    const isAdmin = req.user.role === USER_ROLE.ADMIN;
+
+    if (!isOwner && !isAdmin) {
+        return sendError(res, 403, "질문 삭제 또는 수정 권한이 없습니다.");
+    }
     req.question = question;
     next();
-}
+};
 
 module.exports = { validateQuestion, validateQuestionQuery, validateQuestionOwner };

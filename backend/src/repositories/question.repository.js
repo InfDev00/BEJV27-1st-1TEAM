@@ -70,7 +70,7 @@ exports.findAllByUserId = async (page, size, userId, conn = pool) => {
     return { rows, count };
 }
 
-exports.findAll = async (page, size, userId, myId, sort, mvpOnly = false, status = "all", conn = pool) => {
+exports.findAll = async (page, size, userId, myId, sort, mvpOnly = false, status = "all", keyword="", conn = pool) => {
     let sortOption;
 
     if (sort === "likes") {
@@ -83,6 +83,11 @@ exports.findAll = async (page, size, userId, myId, sort, mvpOnly = false, status
     const condition = ["q.isBlocked = 0"];
     const params = []; // SQL 쿼리에서 사용할 파라미터 배열
 
+
+    if (keyword) {
+        condition.push("q.title LIKE ?");
+        params.push(`%${keyword}%`);
+    }
     if (userId > 0) {
         condition.push("q.userId = ?");
         params.push(userId);
