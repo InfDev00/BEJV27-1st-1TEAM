@@ -362,11 +362,10 @@ export const mockServer = {
       .map((r) => ({ id: r.reportId, targetTitle: r.targetTitle, status: r.status }))
     return paginate(list, params)
   },
-  // 회원 탈퇴 : 비밀번호가 맞아야 함 (연습용 서버에서는 새로고침하면 계정이 다시 살아남)
-  async deleteAccount(userId, password) {
+  // 회원 탈퇴 (연습용 서버에서는 새로고침하면 계정이 다시 살아남)
+  async deleteAccount(userId) {
     await wait()
     const user = findUser(userId)
-    if (user.password !== password) throw mockError(403, '비밀번호가 일치하지 않아요')
     users.splice(users.indexOf(user), 1)
     return {}
   },

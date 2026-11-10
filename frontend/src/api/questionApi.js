@@ -3,11 +3,42 @@ import client, {USE_MOCK, toPage} from './client'
 
 // ── 질문 · 답변 API ──
 
-// 질문 목록 조회 (BE 응답을 { items, total, page, size } 로 변환)
+// BE 질문 → 화면용 질문 (id → questionId, userId → authorId, isMVP → mvp, 없는 필드는 기본값)
+function toQuestion(q) {
+  return {
+    ...q,
+    questionId: q.id,
+    authorId: q.userId,
+    mvp: Boolean(q.isMVP),
+    nickname: q.nickname ?? '',
+    category: q.category ?? '',
+    bodyParts: q.bodyParts ?? [],
+    exercises: q.exercises ?? [],
+    likeCount: q.likeCount ?? 0,
+    liked: Boolean(q.liked),
+    answerCount: q.answerCount ?? 0,
+    solved: Boolean(q.solved),
+  }
+}
+
+// BE 답변 → 화면용 답변 (id → answerId, userId → authorId, isAccepted → accepted)
+function toAnswer(a) {
+  return {
+    ...a,
+    answerId: a.id,
+    authorId: a.userId,
+    accepted: Boolean(a.isAccepted),
+    nickname: a.nickname ?? '',
+    level: a.level ?? 1,
+  }
+}
+
+// 질문 목록 조회
 export async function getQuestions(params) {
   if (USE_MOCK) return mockServer.getQuestions(params)
   const res = await client.get('/questions', { params })
-  return toPage(res)
+  const page = toPage(res)
+  return { ...page, items: page.items.map(toQuestion) }
 }
 
 // 질문 등록
@@ -29,14 +60,20 @@ export async function deleteQuestion(questionId) {
   return res.data.data
 }
 
-// 질문 상세 조회 (질문 + 답변 목록)
+// 질문 상세 조회 (질문 + 답변 목록을 동시에 요청해서 합침)
 export async function getQuestion(questionId) {
   if (USE_MOCK) return mockServer.getQuestion(questionId)
-  const detail = (await client.get(`/questions/${questionId}`)).data
-  if (Array.isArray(detail.answers)) return detail
-  const answerRes = await client.get(`/questions/${questionId}/answers`)
-  const answers = Array.isArray(answerRes.data) ? answerRes.data : answerRes.data?.items ?? []
-  return { ...detail, answers }
+  const [questionRes, answerRes] = await Promise.all([
+    client.get(`/questions/${questionId}`),
+    client.get(`/questions/${questionId}/answers`),
+  ])
+  const answers = answerRes.data.data.map(toAnswer)
+  return {
+    ...toQuestion(questionRes.data.data),
+    answers,
+    answerCount: answers.length,
+    solved: answers.some((a) => a.accepted),
+  }
 }
 
 // 답변 등록

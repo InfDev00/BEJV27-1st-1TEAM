@@ -3,18 +3,28 @@ import { mockServer } from '../mocks/mockServer'
 
 // ── 마이페이지 / 내 정보 API ──
 
+// 레벨 하나에 필요한 경험치 (레벨 규칙 확정 전 임시값)
+const EXP_PER_LEVEL = 100
+
+// BE 회원 정보 → 화면용 프로필 (money → point, level · nextExp 는 exp 로 계산)
+function toProfile(user) {
+  const exp = user.exp ?? 0
+  const level = Math.floor(exp / EXP_PER_LEVEL) + 1
+  return { ...user, point: user.money ?? 0, level, nextExp: level * EXP_PER_LEVEL }
+}
+
 // 내 프로필 조회 (BE 미구현)
 export async function getMyProfile(userId) {
   if (USE_MOCK) return mockServer.getMyProfile(userId)
   const res = await client.get('/users/me')
-  return res.data.data
+  return toProfile(res.data.data)
 }
 
 // 내 정보 수정
 export async function updateMyProfile(userId, data) {
   if (USE_MOCK) return mockServer.updateMyProfile(userId, data)
   const res = await client.patch('/users/me', data)
-  return res.data.data
+  return toProfile(res.data.data)
 }
 
 // 보유 아이템(홈짐) 목록 조회
@@ -53,9 +63,9 @@ export async function getMyReports(userId, params) {
   return toPage(res)
 }
 
-// 회원 탈퇴 (소프트 삭제, 비밀번호 재확인)
-export async function deleteAccount(userId, password) {
-  if (USE_MOCK) return mockServer.deleteAccount(userId, password)
-  const res = await client.patch('/auth/unregister', { password })
+// 회원 탈퇴 (소프트 삭제)
+export async function deleteAccount(userId) {
+  if (USE_MOCK) return mockServer.deleteAccount(userId)
+  const res = await client.patch('/auth/unregister')
   return res.data.data
 }

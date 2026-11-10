@@ -148,23 +148,20 @@ export default function MyPage() {
     getMyReports(user.id).then((page) => setReports(page.items))
   }, [])
 
-  // ⑥ 회원 탈퇴 (확인 모달 + 비밀번호 재확인)
+  // ⑥ 회원 탈퇴 (확인 모달)
   const [withdrawOpen, setWithdrawOpen] = useState(false)
-  const [withdrawPassword, setWithdrawPassword] = useState('')
-  const [withdrawError, setWithdrawError] = useState('')
   const [withdrawing, setWithdrawing] = useState(false)
 
   // 탈퇴 처리 → 성공하면 로그아웃 후 메인으로
   const handleWithdraw = async () => {
     setWithdrawing(true)
-    setWithdrawError('')
     try {
-      await deleteAccount(user.id, withdrawPassword)
+      await deleteAccount(user.id)
       logout()
       showToast('탈퇴 처리가 완료됐어요')
       navigate('/')
     } catch (err) {
-      setWithdrawError(getErrorMessage(err))
+      showToast(getErrorMessage(err), 'error')
     } finally {
       setWithdrawing(false)
     }
@@ -317,29 +314,21 @@ export default function MyPage() {
         </Button>
       </Card>
 
-      {/* 탈퇴 확인 모달 (비밀번호 입력해야 버튼 활성화) */}
+      {/* 탈퇴 확인 모달 */}
       <Modal
         open={withdrawOpen}
-        onClose={() => { setWithdrawOpen(false); setWithdrawPassword(''); setWithdrawError('') }}
+        onClose={() => setWithdrawOpen(false)}
         title="정말 탈퇴할까요?"
         footer={
           <>
             <Button variant="secondary" onClick={() => setWithdrawOpen(false)}>취소</Button>
-            <Button variant="dangerFill" onClick={handleWithdraw} disabled={withdrawing || !withdrawPassword}>
+            <Button variant="dangerFill" onClick={handleWithdraw} disabled={withdrawing}>
               탈퇴하기
             </Button>
           </>
         }
       >
         <p style={{ marginTop: 0 }}>보유 포인트와 아이템이 모두 사라지고 되돌릴 수 없어요.</p>
-        <Input
-          label="비밀번호 확인"
-          type="password"
-          placeholder="비밀번호 입력"
-          value={withdrawPassword}
-          onChange={(e) => setWithdrawPassword(e.target.value)}
-          error={withdrawError}
-        />
       </Modal>
     </PageContainer>
   )
