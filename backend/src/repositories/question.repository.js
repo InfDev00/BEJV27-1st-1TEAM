@@ -21,6 +21,10 @@ exports.findById = async (id, userId, conn = pool) => {
 
             Q.title,
             Q.content,
+            Q.tagId,
+        Q.machineId,
+        T.name AS tagName,
+        M.name AS machineName,
             Q.viewCount,
 
             (
@@ -48,6 +52,8 @@ exports.findById = async (id, userId, conn = pool) => {
             Q.createdAt,
             Q.updatedAt
         FROM Question Q
+        LEFT JOIN Tag T ON T.id = Q.tagId
+        LEFT JOIN Machine M ON M.id = Q.machineId
         JOIN User U ON U.id = Q.userId
         WHERE Q.id = ?
     `;
@@ -138,6 +144,10 @@ exports.findAll = async (page, size, userId, myId, sort, mvpOnly = false, status
 
             Q.title,
             Q.content,
+            Q.tagId,
+            Q.machineId,
+            T.name AS tagName,
+            M.name AS machineName,
             Q.viewCount,
 
             (
@@ -172,6 +182,8 @@ exports.findAll = async (page, size, userId, myId, sort, mvpOnly = false, status
             Q.createdAt,
             Q.updatedAt
         FROM Question Q
+        LEFT JOIN Tag T ON T.id = Q.tagId
+        LEFT JOIN Machine M ON M.id = Q.machineId
         JOIN User U ON U.id = Q.userId
         WHERE ${where}
         ORDER BY ${sortOption}
@@ -219,9 +231,11 @@ exports.create = async (question, conn = pool) => {
             userId,
             title,
             content,
-            imgUrl
+            imgUrl,
+            tagId,
+            machineId
         )
-        VALUES (?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?)
     `;
 
     const params = [
@@ -229,13 +243,15 @@ exports.create = async (question, conn = pool) => {
         question.title,
         question.content,
         question.imgUrl ?? null,
+        question.tagId ?? null,
+        question.machineId ?? null
     ];
 
     const [result] = await conn.query(sql, params);
     return exports.findById(result.insertId, 0, conn);
 };
 
-const NORMAL_UPDATABLE = ["title", "content", "imgUrl"];
+const NORMAL_UPDATABLE = ["title", "content", "imgUrl","tagId", "machineId"];
 
 exports.updateById = async (id, question, conn = pool) => {
     const cols = NORMAL_UPDATABLE.filter(

@@ -13,6 +13,7 @@ import { useToast } from '../contexts/useToast'
 import { clearDraft, loadDraft, saveDraft } from '../utils/questionDraft'
 import { formatDateTime } from '../utils/formatDate'
 import styles from './QuestionWritePage.module.css'
+import client from '../api/client'
 
 // ── 질문 작성 · 질문 수정 (같은 화면을 함께 사용) ──
 //   /questions/new                  → 질문 작성
@@ -57,6 +58,38 @@ export default function QuestionWritePage() {
   const [loadStatus, setLoadStatus] = useState(isEdit ? 'loading' : 'ready')
   const [reloadCount, setReloadCount] = useState(0)
   const isEtc = bodyParts.includes('기타(유산소,식단)')
+  const [tags, setTags] = useState([])
+
+  const selectedTag = tags.find(
+    (tag) => tag.name === bodyParts[0]
+  )
+  
+  const selectedTagId = selectedTag?.id ?? null
+  
+  const selectedMachine = selectedTag?.machines?.find(
+    (machine) => machine.name === selectedEquipment
+  )
+  
+  const selectedMachineId = selectedMachine?.id ?? null
+
+
+useEffect(() => {
+  let cancelled = false
+
+  client.get('/tags')
+    .then((res) => {
+      if (!cancelled) setTags(res.data.data ?? [])
+    })
+    .catch(() => {
+      if (!cancelled) {
+        setMessage('운동부위 정보를 불러오지 못했습니다.')
+      }
+    })
+
+  return () => {
+    cancelled = true
+  }
+}, [])
 
   // ── 수정 화면 : 기존 질문 불러와서 입력칸 채우기 ──
   useEffect(() => {
@@ -141,15 +174,29 @@ export default function QuestionWritePage() {
       return
     }
 
+    if (!selectedTagId) {
+        setMessage('운동부위 정보를 확인할 수 없습니다.')
+        return
+      }
+      
+      if (
+        !isEtc &&
+        selectedEquipment !== '기구 없음' &&
+        !selectedMachineId
+      ) {
+        setMessage('선택한 운동이 DB에 등록되어 있지 않습니다.')
+        return
+      }
     setSubmitting(true)
     setMessage('')
     const payload = {
       type: questionType,
       title: title.trim(),
       content: content.trim(),
-      category: isEtc ? '기타 (유산소 · 식단)' : bodyParts[0],
-      bodyParts: isEtc ? [] : bodyParts,
-      exercises: isEtc ? [] : [selectedEquipment],
+      tagId: selectedTagId,
+      machineId: isEtc || selectedEquipment === '기구 없음'
+        ? null
+        : selectedMachineId,
     }
     try {
       if (isEdit) {

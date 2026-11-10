@@ -18,7 +18,7 @@ exports.findAll = async () => {
             });
         }
 
-        if (!row.machineId !== null) {
+        if (row.machineId !== null) {
             tags.get(row.tagId).machines.push({
                 id: row.machineId,
                 name: row.machineName,
