@@ -39,7 +39,7 @@ export default function QuestionWritePage() {
   const draftIsEtc = draft?.questionType === 'etc'
   const draftParts = draftIsEtc || !Array.isArray(draft?.bodyParts)
     ? []
-    : draft.bodyParts.filter((part) => BODY_PARTS.includes(part))
+    : draft.bodyParts.filter((part) => BODY_PARTS.includes(part)).slice(0, 1)
 
   const [questionType, setQuestionType] = useState(draftIsEtc ? 'etc' : 'body')
   const [bodyParts, setBodyParts] = useState(draftIsEtc ? ['기타(유산소,식단)'] : draft ? draftParts : ['가슴'])
@@ -74,7 +74,7 @@ export default function QuestionWritePage() {
         }
         const etc = !(question.bodyParts?.length > 0) // 부위가 없으면 기타(유산소 · 식단) 질문
         setQuestionType(etc ? 'etc' : 'body')
-        setBodyParts(etc ? ['기타(유산소,식단)'] : question.bodyParts)
+        setBodyParts(etc ? ['기타(유산소,식단)'] : question.bodyParts.slice(0, 1))
         setSelectedEquipment(etc ? '' : question.exercises?.[0] ?? '')
         setTitle(question.title ?? '')
         setContent(question.content ?? '')
@@ -97,11 +97,7 @@ export default function QuestionWritePage() {
 
   const toggleBodyPart = (part) => {
     const isEtcPart = part === '기타(유산소,식단)'
-    const next = isEtcPart
-      ? (bodyParts.includes(part) ? [] : [part])
-      : (bodyParts.includes(part)
-          ? bodyParts.filter((item) => item !== part)
-          : [...bodyParts.filter((item) => item !== '기타(유산소,식단)'), part])
+    const next = bodyParts.includes(part) ? [] : [part]
     const nextEquipment = getEquipmentOptions(next)
     setQuestionType(next.includes('기타(유산소,식단)') ? 'etc' : 'body')
     setBodyParts(next)
