@@ -4,17 +4,17 @@ import { toReport } from './reportApi'
 
 // ── 마이페이지 / 내 정보 API ──
 
-// 레벨 하나에 필요한 경험치 (레벨 규칙 확정 전 임시값)
+// 레벨 하나에 필요한 경험치 (100마다 레벨업)
 const EXP_PER_LEVEL = 100
 
 // BE 회원 정보 → 화면용 프로필 (money → point, level · nextExp 는 exp 로 계산)
 function toProfile(user) {
   const exp = user.exp ?? 0
-  const level = Math.floor(exp / EXP_PER_LEVEL) + 1
+  const level = user.level ?? Math.floor(exp / EXP_PER_LEVEL) + 1
   return { ...user, point: user.money ?? 0, level, nextExp: level * EXP_PER_LEVEL }
 }
 
-// 내 프로필 조회 (BE 미구현)
+// 내 프로필 조회
 export async function getMyProfile(userId) {
   if (USE_MOCK) return mockServer.getMyProfile(userId)
   const res = await client.get('/users/me')

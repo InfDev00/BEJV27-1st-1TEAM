@@ -82,7 +82,7 @@ export async function getQuestion(questionId) {
 export async function createAnswer(questionId, content) {
   if (USE_MOCK) return mockServer.createAnswer(questionId, { content })
   const res = await client.post(`/questions/${questionId}/answers`, { content })
-  return toAnswer(res.data.data ?? res.data)
+  return toAnswer(res.data.data)
 }
 
 // 답변 수정 (화면은 아직 없음)
