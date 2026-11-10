@@ -77,9 +77,9 @@ export async function toggleLike(questionId, current) {
   }
 }
 
-// (관리자) MVP 선정
+// (관리자) MVP 선정 / 해제 (누를 때마다 바뀜)
 export async function toggleMvp(questionId, currentMvp) {
   if (USE_MOCK) return mockServer.toggleMvp(questionId)
-  const res = await client.post(`/admin/questions/${questionId}/mvp`)
+  const res = await client.patch(`/admin/questions/${questionId}/mvp`)
   return { mvp: res.data?.data?.mvp ?? !currentMvp }
 }

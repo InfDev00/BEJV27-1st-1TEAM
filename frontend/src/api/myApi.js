@@ -56,6 +56,6 @@ export async function getMyReports(userId, params) {
 // 회원 탈퇴 (소프트 삭제, 비밀번호 재확인)
 export async function deleteAccount(userId, password) {
   if (USE_MOCK) return mockServer.deleteAccount(userId, password)
-  const res = await client.patch('/users/unregister', { password })
+  const res = await client.patch('/auth/unregister', { password })
   return res.data.data
 }
