@@ -7,6 +7,7 @@ const userRouter = require("./routes/user.route");
 const questionRouter = require("./routes/question.router");
 const adminRouter = require("./routes/admin.router");
 const reportRouter = require("./routes/report.router");
+const tagRouter = require("./routes/tag.router");
 
 const errorMiddleware = require("./middlewares/error.middleware");
 
@@ -20,6 +21,7 @@ app.use("/api/users", userRouter);
 app.use("/api/questions", questionRouter);
 app.use("/api/admin", adminRouter);
 app.use("/api/reports", reportRouter);
+app.use("/api/tags", tagRouter);
 
 app.use(errorMiddleware);
 
