@@ -18,20 +18,31 @@ const getQuestionById = async (req, res) => {
 // userId·sort 형식 검증은 validateQuestionQuery 에서 처리
 const getAllQuestions = async (req, res) => {
     const { page, size } = getPaging(req.query);
-    const userId = req.query.userId ? Number(req.query.userId) : 0; // 0 이면 전체 공개 질문
-    const sort = req.query.sort === SORT_STATE.OLDEST ? SORT_STATE.OLDEST : SORT_STATE.LATEST; // 그 외 값은 최신순
+
+    const userId = req.query.userId
+        ? Number(req.query.userId)
+        : 0;
+
+    const sort = req.query.sort === SORT_STATE.OLDEST
+        ? SORT_STATE.OLDEST
+        : SORT_STATE.LATEST;
+
+    const mvpOnly =
+        req.query.mvp === "true" ||
+        req.query.mvp === "1";
 
     const myId = req.user?.id ?? 0;
 
-    const { data, pagination } = await questionService.getAllQuestions(page, size, userId, myId, sort);
+    const { data, pagination } =
+        await questionService.getAllQuestions(
+            page, size, userId, myId, sort, mvpOnly
+        );
 
-    res.status(200).json(
-        {
-            message: "공개된 질문 조회 성공",
-            data,
-            pagination
-        }
-    );
+    res.status(200).json({
+        message: "공개된 질문 조회 성공",
+        data,
+        pagination
+    });
 };
 
 const getAllQuestionsByMVP = async (req, res) => {

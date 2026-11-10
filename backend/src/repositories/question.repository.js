@@ -70,7 +70,7 @@ exports.findAllByUserId = async (page, size, userId, conn = pool) => {
     return { rows, count };
 }
 
-exports.findAll = async (page, size, userId, myId, sort, conn = pool) => {
+exports.findAll = async (page, size, userId, myId, sort, mvpOnly = false, conn = pool) => {
     const sortOption = (sort === "latest" ? "q.createdAt DESC" : "q.createdAt");
     const condition = ["q.isBlocked = 0"];
     const params = []; // SQL 쿼리에서 사용할 파라미터 배열
@@ -79,7 +79,9 @@ exports.findAll = async (page, size, userId, myId, sort, conn = pool) => {
         condition.push("q.userId = ?");
         params.push(userId);
     }
-
+    if (mvpOnly) {
+        condition.push("q.isMVP = 1");
+    }
     const where = condition.join(" AND ");
 
     const sql = `

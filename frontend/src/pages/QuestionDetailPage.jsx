@@ -44,7 +44,8 @@ export default function QuestionDetailPage() {
   const [openMenu, setOpenMenu] = useState(null)
 
   useEffect(() => {
-    let ignore = false // 다른 질문으로 이동했을 때 이전 요청 결과가 덮어쓰지 않게
+    let ignore = false
+  
     getQuestion(questionId)
       .then((question) => {
         if (!ignore) setState({ id: questionId, question, error: null })
@@ -52,6 +53,7 @@ export default function QuestionDetailPage() {
       .catch((error) => {
         if (!ignore) setState({ id: questionId, question: null, error })
       })
+  
     return () => {
       ignore = true
     }
