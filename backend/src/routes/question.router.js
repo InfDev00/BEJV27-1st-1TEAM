@@ -14,6 +14,8 @@ router.use("/:questionId/answers", answerRouter);
 router.get("/", validateQuestionQuery, questionController.getAllQuestions);
 router.get("/search", questionController.getQuestionByTitle);
 
+router.get("/mvp", questionController.getAllQuestionsByMVP);
+
 router.get("/:id", validateParams, questionController.getQuestionById);
 
 router.post("/", authMiddleware, validateQuestion, questionController.createQuestion);

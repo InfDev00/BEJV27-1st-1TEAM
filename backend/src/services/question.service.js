@@ -25,6 +25,11 @@ exports.getQuestionByTitle = async (page, size, title) => {
     return toPage(result, page, size, Question);
 };
 
+exports.getAllQuestionsByMVP = async (page, size) => {
+    const result = await questionRepo.findAllByMVP(page, size);
+    return toPage(result, page, size, Question);
+}
+
 exports.create = async (question) => {
     const result = await questionRepo.create(question);
     return new Question(result);

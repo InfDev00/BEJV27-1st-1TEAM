@@ -30,6 +30,13 @@ const getAllQuestions = async (req, res) => {
     );
 };
 
+const getAllQuestionsByMVP = async (req, res) => {
+    const { page, size } = getPaging(req.query);
+    const { data, pagination } = await questionService.getAllQuestionsByMVP(page, size);
+
+    setMsg(res.status(200), "MVP 목록 조회 성공", data, pagination);
+}
+
 const getQuestionByTitle = async (req, res) => {
     const title = req.query.title ?? ""; // 검색어 없으면 LIKE '%%' → 전체
     const { page, size } = getPaging(req.query);
@@ -94,6 +101,7 @@ module.exports = {
     getAllQuestions,
     getQuestionById,
     getQuestionByTitle,
+    getAllQuestionsByMVP,
     createQuestion,
     updateQuestionById,
     deleteQuestionById,

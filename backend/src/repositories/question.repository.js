@@ -50,6 +50,20 @@ exports.findAll = async (page, size, userId, sortOption, conn = pool) => {
     return { rows, count };
 };
 
+exports.findAllByMVP = async (page, size, conn = pool) => {
+    const sql1 = `SELECT * FROM Question 
+        WHERE isMVP = 1 AND isBlocked = 0 
+        ORDER BY createdAt DESC, id DESC 
+        LIMIT ? OFFSET ?`;
+    const sql2 = `SELECT COUNT(*) AS count FROM Question WHERE isMVP = 1 AND isBlocked = 0`;
+
+    const [[rows], [[{ count }]]] = await Promise.all([
+        conn.query(sql1, [size, (page - 1) * size]), conn.query(sql2)
+    ]);
+
+    return { rows, count };
+}
+
 exports.findByTitle = async (page, size, title, conn = pool) => {
     // 공개 질문만 검색 (차단 제외)
     const where = "title LIKE ? AND isBlocked = 0";
