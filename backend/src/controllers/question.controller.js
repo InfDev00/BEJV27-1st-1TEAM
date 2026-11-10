@@ -4,7 +4,7 @@ const { getPaging, setMsg } = require("../utils/util");
 
 const getQuestionById = async (req, res) => {
     const { id } = req.params; // id = 질문번호
-    const userId = req.user.id;
+    const userId = req.user?.id ?? 0; // 비로그인이면 0
 
     const question = await questionService.getQuestionById(id, userId);
     res.status(200).json(
