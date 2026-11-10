@@ -426,8 +426,8 @@ export const mockServer = {
     await wait(250)
     const user = requireLogin()
     const q = findQuestion(questionId)
-    // 질문 작성자 본인 또는 관리자만 채택 가능
-    if (user.role !== ROLE.ADMIN && q.authorId !== user.id) throw mockError(403, '질문 작성자 본인만 답변을 채택할 수 있습니다')
+    // 질문 작성자 본인만 채택 가능 (BE 와 같은 규칙)
+    if (q.authorId !== user.id) throw mockError(403, '질문 작성자 본인만 답변을 채택할 수 있습니다')
     if (isSolved(q)) throw mockError(409, '이미 채택된 답변이 있습니다')
     const answer = q.answers.find((a) => a.answerId === Number(answerId))
     if (!answer) throw mockError(404, '존재하지 않는 답변입니다')

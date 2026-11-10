@@ -85,7 +85,7 @@ export default function QuestionDetailPage() {
   const isMine = (authorId) => user !== null && user.id === authorId
   const canManage = (authorId) => isAdmin || isMine(authorId)
   const canManageQuestion = canManage(question?.authorId)
-
+  const canAccept = isMine(question?.authorId) // 채택은 질문 작성자 본인만 (BE 와 같은 규칙)
   const showError = (error, fallback) =>
     showToast(error.response?.data?.message || fallback, 'error')
 
@@ -212,8 +212,8 @@ export default function QuestionDetailPage() {
   const handleAcceptAnswer = async (answerId) => {
     // 한 번 채택된 답변이 있으면 다른 답변으로 변경하거나 채택을 취소할 수 없습니다.
     if (hasAcceptedAnswer) return
-    // 채택은 질문 작성자 본인 또는 관리자만 가능 (화면에서 막는 것 — 실제 권한 검사는 백엔드에서 반드시 해야 함)
-    if (!canManage(question.authorId)) {
+    // 채택은 질문 작성자 본인만 가능 (화면에서 막는 것 — 실제 권한 검사는 백엔드에서 함)
+    if (!canAccept) {
       return showToast('질문 작성자 본인만 답변을 채택할 수 있습니다.', 'error')
     }
     try {
@@ -417,7 +417,7 @@ export default function QuestionDetailPage() {
 
               <p className={styles.answerBody}>{item.content}</p>
 
-              {!hasAcceptedAnswer && (
+              {canAccept && !hasAcceptedAnswer && (
                 <div className={styles.answerActions}>
                   <Button variant="lime" size="sm" onClick={() => handleAcceptAnswer(item.answerId)}>
                     답변 채택
