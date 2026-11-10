@@ -40,17 +40,18 @@ const validateLogin = (req, res, next) => {
     next();
 }
 
-// 중복확인: GET /users/check-email?email=
+// 중복확인: GET /users/check-email?email= (body 의 email 도 허용)
+// Express 5 는 body 없는 요청에서 req.body 가 undefined 라 ?. 필요
 const validateEmailQuery = (req, res, next) => {
-    if (!isValidEmail(req.query.email)) {
+    if (!isValidEmail(req.query.email || req.body?.email)) {
         return sendError(res, 400, "올바른 이메일 형식을 입력해 주세요");
     }
     next();
 }
 
-// 중복확인: GET /users/check-nickname?nickname=
+// 중복확인: GET /users/check-nickname?nickname=, 내 정보 수정: PATCH /users/me (body.nickname)
 const validateNicknameQuery = (req, res, next) => {
-    if (!isValidNickname(req.query.nickname)) {
+    if (!isValidNickname(req.query.nickname || req.body?.nickname)) {
         return sendError(res, 400, "이름은 한글,영문,숫자로 2글자 이상 입력해 주세요");
     }
     next();
