@@ -33,14 +33,16 @@ function toAnswer(a) {
   }
 }
 
-// 질문 목록 조회
-export async function getQuestions(params) {
+// 질문 목록 조회 (검색어가 있으면 제목 검색 API 사용 · BE 응답을 { items, total, page, size } 로 변환)
+export async function getQuestions(params = {}) {
   if (USE_MOCK) return mockServer.getQuestions(params)
-  const res = await client.get('/questions', { params })
+  const { keyword, ...rest } = params
+  const res = keyword
+    ? await client.get('/questions/search', { params: { title: keyword, page: rest.page, size: rest.size } })
+    : await client.get('/questions', { params: rest })
   const page = toPage(res)
   return { ...page, items: page.items.map(toQuestion) }
 }
-
 // 질문 등록
 export async function createQuestion(payload) {
   if (USE_MOCK) return mockServer.createQuestion(payload)
