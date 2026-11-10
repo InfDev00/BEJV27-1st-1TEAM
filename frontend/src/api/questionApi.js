@@ -3,33 +3,38 @@ import client, {USE_MOCK, toPage} from './client'
 
 // ── 질문 · 답변 API ──
 
-// BE 질문 → 화면용 질문 (id → questionId, userId → authorId, isMVP → mvp, 없는 필드는 기본값)
+// BE 질문 → 화면용 질문 (author 구조 · 옛 userId 구조 둘 다 대응)
 export function toQuestion(q) {
+  const author = q.author ?? {}
   return {
     ...q,
     questionId: q.id,
-    authorId: q.userId,
+    authorId: author.id ?? q.userId,
+    nickname: author.nickname ?? q.nickname ?? '',
+    level: author.level ?? q.level ?? 1,
+    profileImage: author.imgUrl ?? null,
     mvp: Boolean(q.isMVP),
-    nickname: q.nickname ?? '',
     category: q.category ?? '',
     bodyParts: q.bodyParts ?? [],
     exercises: q.exercises ?? [],
     likeCount: q.likeCount ?? 0,
-    liked: Boolean(q.liked),
+    liked: Boolean(q.isLiked ?? q.liked),
     answerCount: q.answerCount ?? 0,
     solved: Boolean(q.solved),
   }
 }
 
-// BE 답변 → 화면용 답변 (id → answerId, userId → authorId, isAccepted → accepted)
+// BE 답변 → 화면용 답변 (author 구조 · 옛 userId 구조 둘 다 대응)
 function toAnswer(a) {
+  const author = a.author ?? {}
   return {
     ...a,
     answerId: a.id,
-    authorId: a.userId,
+    authorId: author.id ?? a.userId,
     accepted: Boolean(a.isAccepted),
-    nickname: a.nickname ?? '',
-    level: a.level ?? 1,
+    nickname: author.nickname ?? a.nickname ?? '',
+    level: author.level ?? a.level ?? 1,
+    profileImage: author.imgUrl ?? null,
   }
 }
 
