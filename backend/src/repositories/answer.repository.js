@@ -14,19 +14,22 @@ exports.findAllByQuestionId = async (page, size, questionId, conn = pool) => {
             A.content,
             U.id AS userId,
             U.nickname,
-            I.imgUrl AS profileImgUrl,
+            (
+                SELECT I.imgUrl
+                FROM ItemUser IU
+                JOIN Item I ON I.id = IU.itemId
+                WHERE IU.userId = U.id
+                  AND IU.isPlaced = 1
+                  AND I.category = 'EGG'
+            ) AS profileImgUrl,
             U.exp,
             A.isAccepted,
             A.createdAt,
             A.updatedAt
         FROM Answer A
         JOIN User U ON U.id = A.userId
-        JOIN ItemUser IU ON IU.userId = U.id
-        JOIN Item I on I.id = IU.itemId
-        WHERE questionId = ? 
-            AND I.category = 'EGG'
-            AND IU.isPlaced = 1 
-        ORDER BY isAccepted DESC, createdAt 
+        WHERE A.questionId = ?
+        ORDER BY A.isAccepted DESC, A.createdAt
         LIMIT ? OFFSET ?
     `;
     const [rows] = await conn.query(sql, [questionId, size, (page - 1) * size]);
@@ -42,7 +45,23 @@ exports.findAllByUserId = async (page, size, userId, conn = pool) => {
 }
 
 exports.findById = async (id, conn = pool) => {
-    const sql = "SELECT * FROM Answer WHERE id = ?";
+    const sql = `
+        SELECT
+            A.*,
+            U.nickname,
+            (
+                SELECT I.imgUrl
+                FROM ItemUser IU
+                JOIN Item I ON I.id = IU.itemId
+                WHERE IU.userId = U.id
+                  AND IU.isPlaced = 1
+                  AND I.category = 'EGG'
+            ) AS profileImgUrl,
+            U.exp
+        FROM Answer A
+        JOIN User U ON U.id = A.userId
+        WHERE A.id = ?
+    `;
     const [rows] = await conn.query(sql, [id]);
     return rows[0] ?? null;
 }

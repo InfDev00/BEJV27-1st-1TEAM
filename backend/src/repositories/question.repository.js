@@ -48,8 +48,6 @@ exports.findById = async (id, userId, conn = pool) => {
             Q.updatedAt
         FROM Question Q
         JOIN User U ON U.id = Q.userId
-        JOIN ItemUser IU ON IU.userId = U.id
-        JOIN Item I on I.id = IU.itemId
         WHERE Q.id = ?
     `;
     const [rows] = await conn.query(sql, [userId, id]);
@@ -130,8 +128,6 @@ exports.findAll = async (page, size, userId, myId, sort, conn = pool) => {
             Q.updatedAt
         FROM Question Q
         JOIN User U ON U.id = Q.userId
-        JOIN ItemUser IU ON IU.userId = U.id
-        JOIN Item I on I.id = IU.itemId
         WHERE ${where}
         ORDER BY ${sortOption}
         LIMIT ? OFFSET ?
