@@ -1,5 +1,6 @@
 import client, { USE_MOCK, toPage } from './client'
 import { mockServer } from '../mocks/mockServer'
+import { toReport } from './reportApi'
 
 // ── 마이페이지 / 내 정보 API ──
 
@@ -56,11 +57,12 @@ export async function getMyActivity(userId, type, params) {
   return toPage(res)
 }
 
-// 내가 신고한 목록 
+// 내가 신고한 목록
 export async function getMyReports(userId, params) {
-  if (USE_MOCK) return mockServer.getMyReports(userId, params)
+  if (USE_MOCK) return mockServer.getMyReports(userId)
   const res = await client.get('/users/me/reports', { params })
-  return toPage(res)
+  const page = toPage(res)
+  return { ...page, items: page.items.map(toReport) }
 }
 
 // 회원 탈퇴 (소프트 삭제)
