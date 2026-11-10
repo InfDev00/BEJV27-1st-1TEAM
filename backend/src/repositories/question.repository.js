@@ -35,22 +35,56 @@ exports.findAll = async (page, size, userId, sort, conn = pool) => {
         params.push(userId);
     }
 
+    condition.push("I.category = 'EGG'");
+    condition.push("IU.isPlaced = 1");
     const where = condition.join(" AND ");
 
     const sql = `
-        SELECT q.*,
-            u.nickname AS userNickname,
-            (SELECT COUNT(*) FROM Answer a WHERE a.questionId = q.id) AS answerCount,
-            i.imgUrl AS profileImgUrl
-        FROM Question q
-        JOIN User u ON u.id = q.userId
-        LEFT JOIN (ItemUser iu JOIN Item i ON i.id = iu.itemId AND i.category = 'EGG')
-            ON iu.userId = u.id AND iu.isPlaced = 1
+        SELECT 
+            Q.id,
+
+            U.id userId,
+            U.nickname AS userNickname,
+            I.imgUrl AS profileImgUrl,
+            U.exp,
+
+            Q.title,
+            Q.content,
+            Q.viewCount,
+
+            (
+                SELECT COUNT(*)
+                FROM QuestionLike QL
+                WHERE QL.questionId = Q.id
+            ) AS likeCount,
+
+            (
+                SELECT COUNT(*)
+                FROM Answer A
+                WHERE A.questionId = Q.id
+            ) AS answerCount,
+
+            EXISTS (
+                SELECT 1
+                FROM QuestionLike QL
+                WHERE QL.questionId = Q.id
+                  AND QL.userId = ?
+            ) AS isLiked,
+
+            Q.isMVP,
+            Q.isBlocked,
+            Q.imgUrl,
+            Q.createdAt,
+            Q.updatedAt
+        FROM Question Q
+        JOIN User U ON U.id = Q.userId
+        JOIN ItemUser IU ON IU.userId = U.id
+        JOIN Item I on I.id = IU.itemId
         WHERE ${where}
         ORDER BY ${sortOption}
         LIMIT ? OFFSET ?
     `;
-    const [rows] = await conn.query(sql, [...params, size, (page - 1) * size]);
+    const [rows] = await conn.query(sql, [userId, ...params, size, (page - 1) * size]);
 
     const sql2 = `SELECT COUNT(*) AS count FROM Question q WHERE ${where}`;
     const [[{ count }]] = await conn.query(sql2, params);

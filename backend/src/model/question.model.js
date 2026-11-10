@@ -6,19 +6,19 @@ class Question {
             id: row.userId,
             nickname: row.userNickname,
             imgUrl: row.profileImgUrl,
-            level: row.exp / 100
+            level: Math.floor(row.exp / 100)
         }
 
         this.title = row.title;
         this.content = row.content;
 
         this.viewCount = row.viewCount;
-        this.likeCount = Number(row.likeCount ?? 0);
-        this.answerCount = Number(row.answerCount ?? 0);
-        this.isLiked = Number(row.isLiked ?? 0) === 1;
+        this.likeCount = row.likeCount;
+        this.answerCount = row.answerCount;
+        this.isLiked = row.isLiked == 1;
 
-        this.isMVP = Number(row.isMVP) === 1;
-        this.isBlocked = Number(row.isBlocked) === 1;
+        this.isMVP = row.isMVP == 1;
+        this.isBlocked = row.isBlocked == 1;
         this.imgUrl = row.imgUrl;
 
         this.createdAt = row.createdAt;

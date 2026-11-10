@@ -7,7 +7,28 @@ exports.findAll = async (questionId, conn = pool) => {
 }
 
 exports.findAllByQuestionId = async (page, size, questionId, conn = pool) => {
-    const sql = "SELECT * FROM Answer WHERE questionId = ? ORDER BY isAccepted DESC, createdAt LIMIT ? OFFSET ?";
+    const sql = `
+        SELECT 
+            A.id,
+            A.questionId,
+            A.content,
+            U.id AS userId,
+            U.nickname,
+            I.imgUrl AS profileImgUrl,
+            U.exp,
+            A.isAccepted,
+            A.createdAt,
+            A.updatedAt
+        FROM Answer A
+        JOIN User U ON U.id = A.userId
+        JOIN ItemUser IU ON IU.userId = U.id
+        JOIN Item I on I.id = IU.itemId
+        WHERE questionId = ? 
+            AND I.category = 'EGG'
+            AND IU.isPlaced = 1 
+        ORDER BY isAccepted DESC, createdAt 
+        LIMIT ? OFFSET ?
+    `;
     const [rows] = await conn.query(sql, [questionId, size, (page - 1) * size]);
     const [[{ count }]] = await conn.query("SELECT COUNT(*) AS count FROM Answer WHERE questionId = ?", [questionId]);
     return { rows, count };
