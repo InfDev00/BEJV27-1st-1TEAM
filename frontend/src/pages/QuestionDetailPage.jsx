@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import Button from '../components/common/Button'
 import Card from '../components/common/Card'
@@ -43,15 +43,29 @@ export default function QuestionDetailPage() {
   // 열려 있는 ... 메뉴 (질문: 'question', 답변: 'answer-답변id', 없으면 null) — 한 번에 하나만 열림
   const [openMenu, setOpenMenu] = useState(null)
 
+  const requestRef = useRef(null)
+
   useEffect(() => {
     let ignore = false
+    const key = `${questionId}-${reloadCount}`
   
-    getQuestion(questionId)
+    if (requestRef.current?.key !== key) {
+      requestRef.current = {
+        key,
+        promise: getQuestion(questionId),
+      }
+    }
+  
+    requestRef.current.promise
       .then((question) => {
-        if (!ignore) setState({ id: questionId, question, error: null })
+        if (!ignore) {
+          setState({ id: questionId, question, error: null })
+        }
       })
       .catch((error) => {
-        if (!ignore) setState({ id: questionId, question: null, error })
+        if (!ignore) {
+          setState({ id: questionId, question: null, error })
+        }
       })
   
     return () => {

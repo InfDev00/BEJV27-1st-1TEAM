@@ -23,8 +23,8 @@ const getAllQuestions = async (req, res) => {
         ? Number(req.query.userId)
         : 0;
 
-    const sort = req.query.sort === SORT_STATE.OLDEST
-        ? SORT_STATE.OLDEST
+        const sort = Object.values(SORT_STATE).includes(req.query.sort)
+        ? req.query.sort
         : SORT_STATE.LATEST;
 
     const mvpOnly =

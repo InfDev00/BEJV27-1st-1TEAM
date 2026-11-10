@@ -71,7 +71,15 @@ exports.findAllByUserId = async (page, size, userId, conn = pool) => {
 }
 
 exports.findAll = async (page, size, userId, myId, sort, mvpOnly = false, status = "all", conn = pool) => {
-    const sortOption = (sort === "latest" ? "q.createdAt DESC" : "q.createdAt");
+    let sortOption;
+
+    if (sort === "likes") {
+    sortOption = "likeCount DESC, Q.createdAt DESC, Q.id DESC";
+    } else if (sort === "oldest") {
+    sortOption = "Q.createdAt ASC, Q.id ASC";
+    } else {
+    sortOption = "Q.createdAt DESC, Q.id DESC";
+    }
     const condition = ["q.isBlocked = 0"];
     const params = []; // SQL 쿼리에서 사용할 파라미터 배열
 
@@ -152,7 +160,7 @@ exports.findAll = async (page, size, userId, myId, sort, mvpOnly = false, status
                 WHERE A.questionId = Q.id
                   AND A.isAccepted = 1
             ) AS solved,
-            
+
             Q.isMVP,
             Q.isBlocked,
             Q.imgUrl,
