@@ -188,6 +188,7 @@ CREATE TABLE ItemUser (
   userId INT NOT NULL,
   itemId INT NOT NULL,
   isPlaced TINYINT(1) NOT NULL DEFAULT 0,
+  eggExp INT NULL,
 
   CONSTRAINT pk_itemUser PRIMARY KEY (userId, itemId),
   CONSTRAINT fk_itemUser_user 
