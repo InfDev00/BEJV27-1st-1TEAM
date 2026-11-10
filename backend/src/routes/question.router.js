@@ -16,7 +16,7 @@ router.get("/search", questionController.getQuestionByTitle);
 
 router.get("/mvp", questionController.getAllQuestionsByMVP);
 
-router.get("/:id", authMiddleware, validateParams, questionController.getQuestionById);
+router.get("/:id", authMiddleware.optional, validateParams, questionController.getQuestionById);
 
 router.post("/", authMiddleware, validateQuestion, questionController.createQuestion);
 router.patch("/:id", authMiddleware, validateParams, validateQuestion, validateQuestionOwner, questionController.updateQuestionById);
