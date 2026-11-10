@@ -561,11 +561,9 @@ export default function AdminPage() {
                               {a.accepted && <Badge variant="adopted">✓ 채택된 답변</Badge>}
                               <span className={styles.muted}>{formatDate(a.createdAt)}</span>
                             </div>
-                            <Link to={`/questions/${a.questionId}`} className={styles.activityTitle}
->
-                              {a.questionTitle}
+                            <Link to={`/questions/${a.questionId}`} className={styles.activityTitle}>
+                            {a.content}
                             </Link>
-                            <p className={styles.activityBody}>{a.content}</p>
                           </li>
                         ))}
                   </ul>
