@@ -40,4 +40,20 @@ const validateLogin = (req, res, next) => {
     next();
 }
 
-module.exports = { validateRegister, validateLogin };
+// 중복확인: GET /users/check-email?email=
+const validateEmailQuery = (req, res, next) => {
+    if (!isValidEmail(req.query.email)) {
+        return sendError(res, 400, "올바른 이메일 형식을 입력해 주세요");
+    }
+    next();
+}
+
+// 중복확인: GET /users/check-nickname?nickname=
+const validateNicknameQuery = (req, res, next) => {
+    if (!isValidNickname(req.query.nickname)) {
+        return sendError(res, 400, "이름은 한글,영문,숫자로 2글자 이상 입력해 주세요");
+    }
+    next();
+}
+
+module.exports = { validateRegister, validateLogin, validateEmailQuery, validateNicknameQuery };

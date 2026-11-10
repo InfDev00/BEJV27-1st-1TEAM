@@ -1,6 +1,9 @@
-// controller: { message, data } 형태로 응답
-exports.setMsg = (res, msg, data) => {
-    res.json({ message: msg, data: data });
+// controller: { message, data } 형태로 응답, pagination 이 있으면 { message, data, pagination }
+exports.setMsg = (res, msg, data, pagination) => {
+    if (pagination) {
+        return res.json({ message: msg, data: data, pagination: pagination });
+    }
+    return res.json({ message: msg, data: data });
 }
 
 // controller: query 에서 page(>=1), size(1~100) 추출

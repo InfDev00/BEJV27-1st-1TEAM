@@ -1,10 +1,12 @@
 const questionService = require("../services/question.service");
 const SORT_STATE = require("../constants/sortState");
-const { getPaging } = require("../utils/util");
+const { getPaging, setMsg } = require("../utils/util");
 
 const getQuestionById = async (req, res) => {
     const { id } = req.params; // id = 질문번호
-    const question = await questionService.getQuestionById(id);
+    const userId = req.user?.id ?? 0; // 비로그인이면 0
+
+    const question = await questionService.getQuestionById(id, userId);
     res.status(200).json(
         {
             message: "질문 조회 성공",
@@ -19,7 +21,9 @@ const getAllQuestions = async (req, res) => {
     const userId = req.query.userId ? Number(req.query.userId) : 0; // 0 이면 전체 공개 질문
     const sort = req.query.sort === SORT_STATE.OLDEST ? SORT_STATE.OLDEST : SORT_STATE.LATEST; // 그 외 값은 최신순
 
-    const { data, pagination } = await questionService.getAllQuestions(page, size, userId, sort);
+    const myId = req.user?.id ?? 0;
+
+    const { data, pagination } = await questionService.getAllQuestions(page, size, userId, myId, sort);
 
     res.status(200).json(
         {
@@ -29,6 +33,13 @@ const getAllQuestions = async (req, res) => {
         }
     );
 };
+
+const getAllQuestionsByMVP = async (req, res) => {
+    const { page, size } = getPaging(req.query);
+    const { data, pagination } = await questionService.getAllQuestionsByMVP(page, size);
+
+    setMsg(res.status(200), "MVP 목록 조회 성공", data, pagination);
+}
 
 const getQuestionByTitle = async (req, res) => {
     const title = req.query.title ?? ""; // 검색어 없으면 LIKE '%%' → 전체
@@ -45,10 +56,10 @@ const getQuestionByTitle = async (req, res) => {
 
 
 const createQuestion = async (req, res) => {
-    const { title, content, isDrafted, imgUrl } = req.body;
+    const { title, content, imgUrl } = req.body;
     const userId = req.user.id;
 
-    const result = await questionService.create({ userId, title, content, isDrafted, imgUrl });
+    const result = await questionService.create({ userId, title, content, imgUrl });
     res.status(201).json(
         {
             message: "질문 생성 성공",
@@ -80,11 +91,24 @@ const deleteQuestionById = async (req, res) => {
     );
 };
 
+const createLike = async (req, res) => {
+    const question = await questionService.createLike(req.user.id, req.params.id);
+    setMsg(res.status(201), "질문 좋아요 성공", question);
+};
+
+const deleteLike = async (req, res) => {
+    const question = await questionService.deleteLike(req.user.id, req.params.id);
+    setMsg(res, "질문 좋아요 취소 성공", question);
+};
+
 module.exports = {
     getAllQuestions,
     getQuestionById,
     getQuestionByTitle,
+    getAllQuestionsByMVP,
     createQuestion,
     updateQuestionById,
-    deleteQuestionById
+    deleteQuestionById,
+    createLike,
+    deleteLike
 }

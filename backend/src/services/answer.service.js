@@ -6,9 +6,9 @@ const Answer = require("../model/answer.model");
 const pool = require("../config/db");
 const { setError, toPage } = require("../utils/util");
 
-// 답변 작업이 가능한 질문인지: 없는 질문 + 차단·임시저장 질문은 불가 (존재 여부를 숨기려 모두 404)
+// 답변 작업이 가능한 질문인지: 없는 질문 + 차단 질문은 불가 (존재 여부를 숨기려 모두 404)
 function assertOpenQuestion(question) {
-    if (!question || question.isBlocked || question.isDrafted) {
+    if (!question || question.isBlocked) {
         throw setError(404, "존재하지 않는 질문입니다.");
     }
 }

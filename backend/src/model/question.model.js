@@ -1,14 +1,26 @@
 class Question {
     constructor(row) {
         this.id = row.id;
-        this.userId = row.userId;
+
+        this.author = {
+            id: row.userId,
+            nickname: row.userNickname,
+            imgUrl: row.profileImgUrl,
+            level: Math.floor(row.exp / 100)
+        }
+
         this.title = row.title;
         this.content = row.content;
+
         this.viewCount = row.viewCount;
-        this.isMVP = row.isMVP;
-        this.isBlocked = row.isBlocked;
-        this.isDrafted = row.isDrafted;
+        this.likeCount = row.likeCount;
+        this.answerCount = row.answerCount;
+        this.isLiked = row.isLiked == 1;
+
+        this.isMVP = row.isMVP == 1;
+        this.isBlocked = row.isBlocked == 1;
         this.imgUrl = row.imgUrl;
+
         this.createdAt = row.createdAt;
         this.updatedAt = row.updatedAt;
     }

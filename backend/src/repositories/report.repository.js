@@ -20,7 +20,21 @@ exports.createReport = async (userId, targetType, targetId, conn = pool) => {
     return exports.findById(result.insertId, conn);
 }
 
-exports.findAllWithUsers = async (page, size, conn = pool) => {
+// userId: 신고자 필터, solved: 1(해결) / 0(미해결) / null(전체)
+async function findAll(page, size, { userId = null, solved = null }, conn) {
+
+    const conditions = [], params = [];
+    if (userId !== null) {
+        conditions.push("r.userId = ?");
+        params.push(userId);
+    }
+
+    if (solved !== null) {
+        conditions.push("r.isSolved = ?");
+        params.push(solved);
+    }
+    const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+
     const sql1 = `
         SELECT r.id, r.isSolved, r.createdAt,
                u1.id AS reportUserId, u1.nickname AS reportUserName,
@@ -33,18 +47,30 @@ exports.findAllWithUsers = async (page, size, conn = pool) => {
         LEFT JOIN Answer a ON r.targetType = ? AND a.id = r.targetId
         JOIN User u1 ON u1.id = r.userId
         LEFT JOIN User u2 ON u2.id = COALESCE(q.userId, a.userId)
+        ${where}
         ORDER BY r.createdAt DESC, r.id DESC
         LIMIT ? OFFSET ?
     `;
-    const [rows] = await conn.query(sql1, [REPORT_TYPE.QUESTION, REPORT_TYPE.ANSWER, size, (page - 1) * size]);
+    const sql2 = `SELECT COUNT(*) AS count FROM Report r ${where}`;
+    // 두 쿼리는 서로 독립이라 동시에 실행
+    const [[rows], [[{ count }]]] = await Promise.all([
+        conn.query(sql1, [REPORT_TYPE.QUESTION, REPORT_TYPE.ANSWER, ...params, size, (page - 1) * size]),
+        conn.query(sql2, params),
+    ]);
 
-    const [[{ count }]] = await conn.query("SELECT COUNT(*) AS count FROM Report");
     return { rows, count };
 }
 
-exports.countUnsolved = async (conn = pool) => {
-    const [[{ count }]] = await conn.query("SELECT COUNT(*) AS count FROM Report WHERE isSolved = 0");
-    return count;
+exports.findAllWithUsers = async (page, size, conn = pool) => {
+    return findAll(page, size, {}, conn);
+}
+
+exports.findAllWithUsersBySolved = async (page, size, solved, conn = pool) => {
+    return findAll(page, size, { solved }, conn);
+}
+
+exports.findAllWithUsersByUserId = async (page, size, userId, conn = pool) => {
+    return findAll(page, size, { userId }, conn);
 }
 
 exports.updateSolved = async (id, conn = pool) => {

@@ -2,24 +2,22 @@ const adminService = require("../services/admin.service");
 const USER_STATE = require("../constants/userState");
 const { setMsg, getPaging } = require("../utils/util");
 
-const setMVP = async (req, res) => {
+const toggleMVP = async (req, res) => {
     const { questionId } = req.params;
 
-    const affectedRows = await adminService.setMVPQuestion(questionId);
+    const question = await adminService.toggleMVPQuestion(questionId);
 
-    setMsg(res, "MVP 선정 성공", affectedRows);
+    setMsg(res, question.isMVP ? "MVP 선정 성공" : "MVP 해제 성공", question);
 }
 
 const getReports = async (req, res) => {
     const { page, size } = getPaging(req.query);
+    // solved: 없음 → null(전체), "0" → 0(미해결), 그 외 모든 값 → 1(해결)
+    const { solved } = req.query;
+    const flag = solved === undefined ? null : solved === "0" ? 0 : 1;
 
-    const { data, pagination } = await adminService.getReports(page, size);
-    res.json({ message: "신고 목록 조회 성공", data, pagination });
-}
-
-const getUnsolvedReportCount = async (req, res) => {
-    const result = await adminService.getUnsolvedReportCount();
-    setMsg(res, "미해결 신고 수 조회 성공", result);
+    const { data, pagination } = await adminService.getReports(page, size, flag);
+    setMsg(res, "신고 목록 조회 성공", data, pagination);
 }
 
 const solveReport = async (req, res) => {
@@ -46,12 +44,19 @@ const unblockUser = async (req, res) => {
     setMsg(res, "유저 차단 해제 성공", affectedRows);
 }
 
+const getUser = async (req, res) => {
+    const { userId } = req.params;
+
+    const data = await adminService.getUserByUserId(userId);
+    setMsg(res, "사용자 조회 성공", data);
+}
+
 const getUserAnswers = async (req, res) => {
     const { userId } = req.params;
     const { page, size } = getPaging(req.query);
 
     const { data, pagination } = await adminService.getAnswersByUserId(page, size, userId);
-    res.status(200).json({ message: "사용자 답변 전체 조회 성공", data, pagination });
+    setMsg(res, "사용자 답변 전체 조회 성공", data, pagination);
 }
 
 const getUserQuestions = async (req, res) => {
@@ -59,7 +64,10 @@ const getUserQuestions = async (req, res) => {
     const { page, size } = getPaging(req.query);
 
     const { data, pagination } = await adminService.getQuestionsByUserId(page, size, userId);
-    res.status(200).json({ message: "사용자 질문 전체 조회 성공", data, pagination });
+    setMsg(res, "사용자 질문 전체 조회 성공", data, pagination);
 }
 
-module.exports = { setMVP, getReports, getUnsolvedReportCount, solveReport, blockUser, unblockUser, getUserAnswers, getUserQuestions };
+module.exports = {
+    toggleMVP, getReports, solveReport, blockUser, unblockUser,
+    getUser, getUserAnswers, getUserQuestions
+};

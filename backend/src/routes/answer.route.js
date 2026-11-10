@@ -11,8 +11,8 @@ const router = express.Router({ mergeParams: true });
 // 질문 존재·차단 여부 확인은 answer.service 에서 처리
 router.get("/", validateParams, answerController.getAnswersByQuestionId);
 router.post("/", authMiddleware, validateParams, validateAnswer, answerController.createAnswer);
-router.put("/:answerId", authMiddleware, validateParams, validateAnswer, validateAnswerOwner, answerController.updateAnswer);
+router.patch("/:answerId", authMiddleware, validateParams, validateAnswer, validateAnswerOwner, answerController.updateAnswer);
 router.delete("/:answerId", authMiddleware, validateParams, validateAnswerOwner, answerController.deleteAnswer);
-router.put("/:answerId/accept", authMiddleware, validateParams, validateQuestionOwner, answerController.acceptAnswer);
+router.patch("/:answerId/accept", authMiddleware, validateParams, validateQuestionOwner, answerController.acceptAnswer);
 
 module.exports = router;

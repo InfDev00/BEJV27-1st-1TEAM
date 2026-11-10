@@ -1,12 +1,57 @@
 const pool = require("../config/db");
 
-exports.findById = async (id, conn = pool) => {
+exports.findById = async (id, userId, conn = pool) => {
     const sql = `
-        SELECT * 
-        FROM Question 
-        WHERE id = ? 
+        SELECT 
+            Q.id,
+
+            U.id userId,
+            U.nickname AS userNickname,
+            (
+                SELECT I.imgUrl
+                FROM ItemUser IU
+                JOIN Item I
+                  ON I.id = IU.itemId
+                WHERE IU.userId = U.id
+                  AND IU.isPlaced = 1
+                  AND I.category = 'EGG'
+                  LIMIT 1
+            ) AS profileImgUrl,
+            U.exp,
+
+            Q.title,
+            Q.content,
+            Q.viewCount,
+
+            (
+                SELECT COUNT(*)
+                FROM QuestionLike QL
+                WHERE QL.questionId = Q.id
+            ) AS likeCount,
+
+            (
+                SELECT COUNT(*)
+                FROM Answer A
+                WHERE A.questionId = Q.id
+            ) AS answerCount,
+
+            EXISTS (
+                SELECT 1
+                FROM QuestionLike QL
+                WHERE QL.questionId = Q.id
+                  AND QL.userId = ?
+            ) AS isLiked,
+
+            Q.isMVP,
+            Q.isBlocked,
+            Q.imgUrl,
+            Q.createdAt,
+            Q.updatedAt
+        FROM Question Q
+        JOIN User U ON U.id = Q.userId
+        WHERE Q.id = ?
     `;
-    const [rows] = await conn.query(sql, [id]);
+    const [rows] = await conn.query(sql, [userId, id]);
     return rows[0] ?? null;
 }
 
@@ -25,34 +70,94 @@ exports.findAllByUserId = async (page, size, userId, conn = pool) => {
     return { rows, count };
 }
 
-exports.findAll = async (page, size, userId, sortOption, conn = pool) => {
-    const condition = ["isDrafted = 0", "isBlocked = 0"];
+exports.findAll = async (page, size, userId, myId, sort, conn = pool) => {
+    const sortOption = (sort === "latest" ? "q.createdAt DESC" : "q.createdAt");
+    const condition = ["q.isBlocked = 0"];
     const params = []; // SQL 쿼리에서 사용할 파라미터 배열
 
     if (userId > 0) {
-        condition.push("userId = ?");
+        condition.push("q.userId = ?");
         params.push(userId);
     }
 
     const where = condition.join(" AND ");
 
     const sql = `
-        SELECT *
-        FROM Question
+        SELECT 
+            Q.id,
+
+            U.id userId,
+            U.nickname AS userNickname,
+            (
+                SELECT I.imgUrl
+                FROM ItemUser IU
+                JOIN Item I
+                  ON I.id = IU.itemId
+                WHERE IU.userId = U.id
+                  AND IU.isPlaced = 1
+                  AND I.category = 'EGG'
+                  LIMIT 1
+            ) AS profileImgUrl,
+            U.exp,
+
+            Q.title,
+            Q.content,
+            Q.viewCount,
+
+            (
+                SELECT COUNT(*)
+                FROM QuestionLike QL
+                WHERE QL.questionId = Q.id
+            ) AS likeCount,
+
+            (
+                SELECT COUNT(*)
+                FROM Answer A
+                WHERE A.questionId = Q.id
+            ) AS answerCount,
+
+            EXISTS (
+                SELECT 1
+                FROM QuestionLike QL
+                WHERE QL.questionId = Q.id
+                  AND QL.userId = ?
+            ) AS isLiked,
+
+            Q.isMVP,
+            Q.isBlocked,
+            Q.imgUrl,
+            Q.createdAt,
+            Q.updatedAt
+        FROM Question Q
+        JOIN User U ON U.id = Q.userId
         WHERE ${where}
         ORDER BY ${sortOption}
         LIMIT ? OFFSET ?
     `;
-    const [rows] = await conn.query(sql, [...params, size, (page - 1) * size]);
+    const [rows] = await conn.query(sql, [myId, ...params, size, (page - 1) * size]);
 
-    const sql2 = `SELECT COUNT(*) AS count FROM Question WHERE ${where}`;
+    const sql2 = `SELECT COUNT(*) AS count FROM Question q WHERE ${where}`;
     const [[{ count }]] = await conn.query(sql2, params);
     return { rows, count };
 };
 
+exports.findAllByMVP = async (page, size, conn = pool) => {
+    const sql1 = `SELECT * FROM Question 
+        WHERE isMVP = 1 AND isBlocked = 0 
+        ORDER BY createdAt DESC, id DESC 
+        LIMIT ? OFFSET ?`;
+    const sql2 = `SELECT COUNT(*) AS count FROM Question WHERE isMVP = 1 AND isBlocked = 0`;
+
+    const [[rows], [[{ count }]]] = await Promise.all([
+        conn.query(sql1, [size, (page - 1) * size]), conn.query(sql2)
+    ]);
+
+    return { rows, count };
+}
+
 exports.findByTitle = async (page, size, title, conn = pool) => {
-    // 공개 질문만 검색 (차단·임시저장 제외)
-    const where = "title LIKE ? AND isBlocked = 0 AND isDrafted = 0";
+    // 공개 질문만 검색 (차단 제외)
+    const where = "title LIKE ? AND isBlocked = 0";
     const sql = `
         SELECT *
         FROM Question
@@ -71,25 +176,22 @@ exports.create = async (question, conn = pool) => {
             userId,
             title,
             content,
-            isDrafted,
             imgUrl
         )
-        VALUES (?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?)
     `;
 
     const params = [
         question.userId,
         question.title,
         question.content,
-        question.isDrafted ?? 0,
         question.imgUrl ?? null,
     ];
 
     const [result] = await conn.query(sql, params);
-    return exports.findById(result.insertId, conn);
+    return exports.findById(result.insertId, 0, conn);
 };
 
-// 일반 사용자 수정 - 임시저장(isDrafted) 수정은 보류
 const NORMAL_UPDATABLE = ["title", "content", "imgUrl"];
 
 exports.updateById = async (id, question, conn = pool) => {
@@ -111,11 +213,16 @@ exports.updateById = async (id, question, conn = pool) => {
 
         await conn.query(sql, params);
     }
-    return exports.findById(id, conn);
+    return exports.findById(id, 0, conn);
+}
+
+exports.addViewCount = async (id, conn = pool) => {
+    const sql = `UPDATE Question SET viewCount = viewCount + 1 WHERE id = ?`;
+    await conn.query(sql, [id]);
 }
 
 exports.deleteById = async (id, conn = pool) => {
-    const question = await exports.findById(id, conn);
+    const question = await exports.findById(id, 0, conn);
     if (!question) return null;
 
     const sql = `
@@ -126,13 +233,23 @@ exports.deleteById = async (id, conn = pool) => {
     return question;
 }
 
-// 이미 MVP 였다면 null 반환 (보상 중복 지급 방지 신호)
-exports.updateMVP = async (id, conn = pool) => {
+exports.updateMVP = async (id, isMVP, conn = pool) => {
     const sql = `
     UPDATE Question
-    SET isMVP = 1
-    WHERE id = ? AND isMVP = 0`;
-    const [result] = await conn.query(sql, [id]);
+    SET isMVP = ?
+    WHERE id = ? AND isMVP <> ?`;
+    const [result] = await conn.query(sql, [isMVP, id, isMVP]);
     if (result.affectedRows === 0) return null;
-    return exports.findById(id, conn);
+    return exports.findById(id, 0, conn);
+}
+
+exports.createLike = async (userId, questionId, conn = pool) => {
+    const sql = `INSERT INTO QuestionLike (userId, questionId) VALUES (?, ?)`;
+    await conn.query(sql, [userId, questionId]);
+}
+
+exports.deleteLike = async (userId, questionId, conn = pool) => {
+    const sql = `DELETE FROM QuestionLike WHERE userId = ? AND questionId = ?`;
+    const [result] = await conn.query(sql, [userId, questionId]);
+    return result.affectedRows;
 }

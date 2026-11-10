@@ -1,12 +1,12 @@
 const answerService = require("../services/answer.service");
-const { getPaging } = require("../utils/util");
+const { getPaging, setMsg } = require("../utils/util");
 
 const getAnswersByQuestionId = async (req, res) => {
     const { questionId } = req.params;
     const { page, size } = getPaging(req.query);
 
-    const answers = await answerService.getAnswersByQuestionId(page, size, questionId);
-    res.json(answers);
+    const { data, pagination } = await answerService.getAnswersByQuestionId(page, size, questionId);
+    setMsg(res, "답변 조회 성공", data, pagination);
 }
 
 const createAnswer = async (req, res) => {
@@ -15,7 +15,7 @@ const createAnswer = async (req, res) => {
     const { content } = req.body;
 
     const answer = await answerService.createAnswer(userId, questionId, content);
-    res.status(201).json(answer);
+    setMsg(res.status(201), "답변 생성 성공", answer);
 }
 
 // req.question / req.answer 는 validation 미들웨어가 검증 후 넣어 둔 행
