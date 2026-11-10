@@ -197,10 +197,15 @@ exports.findAll = async (page, size, userId, myId, sort, mvpOnly = false, status
 };
 
 exports.findAllByMVP = async (page, size, conn = pool) => {
-    const sql1 = `SELECT * FROM Question 
-        WHERE isMVP = 1 AND isBlocked = 0 
-        ORDER BY createdAt DESC, id DESC 
-        LIMIT ? OFFSET ?`;
+    const sql1 = `
+    SELECT Q.*,
+        (SELECT COUNT(*)
+         FROM QuestionLike QL
+         WHERE QL.questionId = Q.id) AS likeCount
+    FROM Question Q
+    WHERE Q.isMVP = 1 AND Q.isBlocked = 0
+    ORDER BY likeCount DESC, Q.createdAt DESC, Q.id DESC
+    LIMIT ? OFFSET ?`;
     const sql2 = `SELECT COUNT(*) AS count FROM Question WHERE isMVP = 1 AND isBlocked = 0`;
 
     const [[rows], [[{ count }]]] = await Promise.all([

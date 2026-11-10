@@ -153,3 +153,17 @@ export async function toggleMvp(questionId, currentMvp) {
   const res = await client.patch(`/admin/questions/${questionId}/mvp`)
   return { mvp: Boolean(res.data?.data?.isMVP ?? !currentMvp) }
 }
+
+// MVP로 선정된 질문 목록 조회
+export async function getMvpQuestions(page = 1, size = 100) {
+    const res = await client.get('/questions/mvp', {
+      params: { page, size },
+    });
+  
+    const result = toPage(res);
+  
+    return {
+      ...result,
+      items: result.items.map(toQuestion),
+    };
+  }

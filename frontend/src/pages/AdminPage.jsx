@@ -13,6 +13,7 @@ import { getErrorMessage } from '../api/client'
 import { getAllUser, getUserAnswers, getUserQuestions } from '../api/adminApi'
 import { formatDate } from '../utils/formatDate'
 import styles from './AdminPage.module.css'
+import { getMvpQuestions } from '../api/questionApi'
 
 // 신고 한 건을 표 한 줄 모양으로 바꿈 (신고는 질문 상세에서 접수 → api/reportApi.js 로 불러옴)
 const toReportRow = (r) => ({
@@ -62,32 +63,6 @@ const ACTIVITY_PAGE_SIZE = 5
 // 신고 목록 : 한 페이지에 보여줄 개수
 const REPORT_PAGE_SIZE = 5
 
-const mvpItems = [
-  {
-    id: 21,
-    title: '스쿼트 무릎 통증을 줄이는 방법이 있나요?',
-    nickname: '운동하는곰',
-    date: '2026.11.03',
-    content:
-      '무릎이 발끝 방향과 같은 방향으로 움직이는지 확인해 보세요...',
-  },
-  {
-    id: 18,
-    title: '초보자에게 적합한 유산소 운동은?',
-    nickname: '러닝초보탈출',
-    date: '2026.11.01',
-    content:
-      '처음에는 걷기와 가벼운 자전거부터 시작하는 것을 추천합니다...',
-  },
-  {
-    id: 12,
-    title: '단백질 섭취량은 어떻게 계산하나요?',
-    nickname: '식단마스터',
-    date: '2026.10.29',
-    content:
-      '운동량과 체중에 따라 적정 섭취량을 조절하는 것이 좋습니다...',
-  },
-]
 
 export default function AdminPage() {
   const [tab, setTab] = useState('reports')
@@ -109,6 +84,25 @@ export default function AdminPage() {
   const [activityPage, setActivityPage] = useState(1)
   const [activity, setActivity] = useState({ key: '', items: [], total: 0, error: false })
   const [notice, setNotice] = useState('')
+  const [mvpItems, setMvpItems] = useState([])
+
+  useEffect(() => {
+    let cancelled = false;
+  
+    getMvpQuestions(1, 100)
+      .then(({ items }) => {
+        if (!cancelled) {
+          setMvpItems(items);
+        }
+      })
+      .catch((error) => {
+        console.error('MVP 목록 조회 실패:', error);
+      });
+  
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (tab !== 'members') return;
@@ -611,12 +605,9 @@ export default function AdminPage() {
               )
               .map((m) => (
                 <article className={styles.mvpItem} key={m.id}>
-                  <div className={styles.mvpTop}>
-                    <Badge variant="mvp">MVP</Badge>
-                    <span>
-                      질문 번호 #{m.id} · 선정일 {m.date}
-                    </span>
-                  </div>
+                <div className={styles.mvpTop}>
+                <Badge variant="mvp">MVP</Badge>
+                </div>
 
                   <h3>{m.title}</h3>
                   <p>{m.content}</p>
@@ -626,15 +617,10 @@ export default function AdminPage() {
                       작성자: <strong>{m.nickname}</strong>
                     </span>
 
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      onClick={() =>
-                        setNotice('질문 상세 화면으로 이동')
-                      }
-                    >
-                      질문 상세 보기
-                    </Button>
+                    <Link
+                    to={`/questions/${m.id}`} className={styles.activityTitle}>
+                    질문 상세 보기
+                    </Link>
                   </div>
                 </article>
               ))}
