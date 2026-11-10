@@ -21,6 +21,7 @@ exports.findAllByQuestionId = async (page, size, questionId, conn = pool) => {
                 WHERE IU.userId = U.id
                   AND IU.isPlaced = 1
                   AND I.category = 'EGG'
+                  LIMIT 1
             ) AS profileImgUrl,
             U.exp,
             A.isAccepted,
@@ -56,6 +57,7 @@ exports.findById = async (id, conn = pool) => {
                 WHERE IU.userId = U.id
                   AND IU.isPlaced = 1
                   AND I.category = 'EGG'
+                  LIMIT 1
             ) AS profileImgUrl,
             U.exp
         FROM Answer A

@@ -15,6 +15,7 @@ exports.findById = async (id, userId, conn = pool) => {
                 WHERE IU.userId = U.id
                   AND IU.isPlaced = 1
                   AND I.category = 'EGG'
+                  LIMIT 1
             ) AS profileImgUrl,
             U.exp,
 
@@ -95,6 +96,7 @@ exports.findAll = async (page, size, userId, myId, sort, conn = pool) => {
                 WHERE IU.userId = U.id
                   AND IU.isPlaced = 1
                   AND I.category = 'EGG'
+                  LIMIT 1
             ) AS profileImgUrl,
             U.exp,
 
