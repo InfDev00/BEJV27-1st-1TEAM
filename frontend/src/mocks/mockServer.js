@@ -171,16 +171,24 @@ let nextReportId = saved?.nextReportId ?? 105
 
 // ── 마이페이지 · 메인 화면용 : 프로필(닉네임 수정 등)과 홈짐 아이템 ──
 // 레벨 · 경험치 · 포인트는 임시 샘플 값 (백엔드 연결 후에는 API 응답으로 교체)
+// category 는 BE Item.category (WALLPAPER · FLOOR · MACHINE · EGG)
 const DEFAULT_HOUSING_ITEMS = [
-  { id: 1, name: '러닝머신', equipped: true },
-  { id: 2, name: '덤벨 세트', equipped: true },
-  { id: 3, name: '요가 매트', equipped: false },
-  { id: 4, name: '벽걸이 TV', equipped: false },
-  { id: 5, name: '네온 간판', equipped: false },
+  // imgUrl 은 임시로 운동 카드 이미지 (실제 이미지 나오면 교체)
+  { id: 1, name: '러닝머신', category: 'MACHINE', equipped: true, imgUrl: '/images/exercise-card-04.png' },
+  { id: 2, name: '덤벨 세트', category: 'MACHINE', equipped: true, imgUrl: '/images/exercise-card-05.png' },
+  { id: 3, name: '요가 매트', category: 'FLOOR', equipped: false, imgUrl: '/images/exercise-card-02.png' },
+  { id: 4, name: '화이트 벽지', category: 'WALLPAPER', equipped: true, imgUrl: '/images/exercise-card-01.png' },
+  { id: 5, name: '벽돌 벽지', category: 'WALLPAPER', equipped: false, imgUrl: '/images/exercise-card-15.png' },
+  { id: 6, name: '우드 바닥', category: 'FLOOR', equipped: true, imgUrl: '/images/exercise-card-03.png' },
+  { id: 7, name: '기본 알', category: 'EGG', equipped: true, imgUrl: '/images/exercise-card-16.png' },
 ]
 
 let profiles = saved?.profiles ?? {} // { 회원번호: { nickname } } — 수정한 값만 저장
-let housingItems = saved?.housingItems ?? DEFAULT_HOUSING_ITEMS.map((item) => ({ ...item }))
+// 예전 저장분엔 category 가 없어서 기본 목록 기준으로 장착 여부만 이어받음
+let housingItems = DEFAULT_HOUSING_ITEMS.map((item) => ({
+  ...item,
+  equipped: saved?.housingItems?.find((s) => s.id === item.id)?.equipped ?? item.equipped,
+}))
 users.forEach((u) => {
   if (profiles[u.id]?.nickname) u.nickname = profiles[u.id].nickname // 새로고침 후에도 바꾼 닉네임 유지
 })
