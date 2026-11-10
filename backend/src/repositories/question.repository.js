@@ -71,7 +71,7 @@ exports.findAllByUserId = async (page, size, userId, conn = pool) => {
     return { rows, count };
 }
 
-exports.findAll = async (page, size, userId, sort, conn = pool) => {
+exports.findAll = async (page, size, userId, myId, sort, conn = pool) => {
     const sortOption = (sort === "latest" ? "q.createdAt DESC" : "q.createdAt");
     const condition = ["q.isBlocked = 0"];
     const params = []; // SQL 쿼리에서 사용할 파라미터 배열
@@ -136,7 +136,7 @@ exports.findAll = async (page, size, userId, sort, conn = pool) => {
         ORDER BY ${sortOption}
         LIMIT ? OFFSET ?
     `;
-    const [rows] = await conn.query(sql, [userId, ...params, size, (page - 1) * size]);
+    const [rows] = await conn.query(sql, [myId, ...params, size, (page - 1) * size]);
 
     const sql2 = `SELECT COUNT(*) AS count FROM Question q WHERE ${where}`;
     const [[{ count }]] = await conn.query(sql2, params);

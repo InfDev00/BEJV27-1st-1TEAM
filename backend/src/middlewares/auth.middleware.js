@@ -34,4 +34,8 @@ const authMiddleware = async (req, res, next) => {
     }
 };
 
+authMiddleware.optional = (req, res, next) => {
+    req.headers.authorization ? authMiddleware(req, res, next) : next();
+}
+
 module.exports = authMiddleware;

@@ -11,7 +11,7 @@ const router = express.Router();
 
 router.use("/:questionId/answers", answerRouter);
 
-router.get("/", authMiddleware, validateQuestionQuery, questionController.getAllQuestions);
+router.get("/", authMiddleware.optional, validateQuestionQuery, questionController.getAllQuestions);
 router.get("/search", questionController.getQuestionByTitle);
 
 router.get("/mvp", questionController.getAllQuestionsByMVP);

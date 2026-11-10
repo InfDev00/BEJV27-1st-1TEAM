@@ -21,7 +21,9 @@ const getAllQuestions = async (req, res) => {
     const userId = req.query.userId ? Number(req.query.userId) : 0; // 0 이면 전체 공개 질문
     const sort = req.query.sort === SORT_STATE.OLDEST ? SORT_STATE.OLDEST : SORT_STATE.LATEST; // 그 외 값은 최신순
 
-    const { data, pagination } = await questionService.getAllQuestions(page, size, userId, sort);
+    const myId = req.user?.id ?? 0;
+
+    const { data, pagination } = await questionService.getAllQuestions(page, size, userId, myId, sort);
 
     res.status(200).json(
         {
