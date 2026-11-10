@@ -70,7 +70,7 @@ exports.findAllByUserId = async (page, size, userId, conn = pool) => {
     return { rows, count };
 }
 
-exports.findAll = async (page, size, userId, myId, sort, mvpOnly = false, conn = pool) => {
+exports.findAll = async (page, size, userId, myId, sort, mvpOnly = false, status = "all", conn = pool) => {
     const sortOption = (sort === "latest" ? "q.createdAt DESC" : "q.createdAt");
     const condition = ["q.isBlocked = 0"];
     const params = []; // SQL 쿼리에서 사용할 파라미터 배열
@@ -81,6 +81,27 @@ exports.findAll = async (page, size, userId, myId, sort, mvpOnly = false, conn =
     }
     if (mvpOnly) {
         condition.push("q.isMVP = 1");
+    }
+    if (status === "solved") {
+        condition.push(`
+            EXISTS (
+                SELECT 1
+                FROM Answer A
+                WHERE A.questionId = q.id
+                  AND A.isAccepted = 1
+            )
+        `);
+    }
+    
+    if (status === "unsolved") {
+        condition.push(`
+            NOT EXISTS (
+                SELECT 1
+                FROM Answer A
+                WHERE A.questionId = q.id
+                  AND A.isAccepted = 1
+            )
+        `);
     }
     const where = condition.join(" AND ");
 
@@ -125,6 +146,13 @@ exports.findAll = async (page, size, userId, myId, sort, mvpOnly = false, conn =
                   AND QL.userId = ?
             ) AS isLiked,
 
+            EXISTS (
+                SELECT 1
+                FROM Answer A
+                WHERE A.questionId = Q.id
+                  AND A.isAccepted = 1
+            ) AS solved,
+            
             Q.isMVP,
             Q.isBlocked,
             Q.imgUrl,

@@ -23,6 +23,8 @@ class Question {
 
         this.createdAt = row.createdAt;
         this.updatedAt = row.updatedAt;
+
+        this.solved = row.solved === 1;
     }
 }
 

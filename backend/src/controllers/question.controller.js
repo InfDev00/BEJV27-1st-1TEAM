@@ -31,11 +31,13 @@ const getAllQuestions = async (req, res) => {
         req.query.mvp === "true" ||
         req.query.mvp === "1";
 
+    const status = ["solved", "unsolved"].includes(req.query.status) ? req.query.status : "all";
+
     const myId = req.user?.id ?? 0;
 
     const { data, pagination } =
         await questionService.getAllQuestions(
-            page, size, userId, myId, sort, mvpOnly
+            page, size, userId, myId, sort, mvpOnly, status
         );
 
     res.status(200).json({
