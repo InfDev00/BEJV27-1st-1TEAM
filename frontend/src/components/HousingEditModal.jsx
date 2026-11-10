@@ -1,13 +1,13 @@
 import { useState } from 'react'
-import Modal from '../common/Modal'
-import Badge from '../common/Badge'
-import Button from '../common/Button'
-import Segmented from '../common/Segmented'
-import { EmptyState } from '../common/StatusView'
+import Modal from './common/Modal'
+import Badge from './common/Badge'
+import Button from './common/Button'
+import Segmented from './common/Segmented'
+import { EmptyState } from './common/StatusView'
 import HousingRoom from './HousingRoom'
-import { useToast } from '../../contexts/useToast'
-import { toggleHousingItemEquipment } from '../../api/myApi'
-import { getErrorMessage } from '../../api/client'
+import { useToast } from '../contexts/useToast'
+import { toggleHousingItemEquipment } from '../api/myApi'
+import { getErrorMessage } from '../api/client'
 import styles from './HousingEditModal.module.css'
 
 // 하우징 카테고리 탭 (value 는 BE Item.category)
@@ -107,10 +107,6 @@ export default function HousingEditModal({ open, onClose, items = [], onChange }
                   </span>
                   {item.name} {/* 추후 이미지로 변경 */}
                 </button>
-              ))}
-              {/* TODO: 테스트용 빈 칸 30개 (아이템 많을 때 느낌 확인) → 확인 후 삭제 */}
-              {Array.from({ length: 30 }, (_, i) => (
-                <div key={`test-${i}`} className={styles.itemCard}>빈 칸</div>
               ))}
             </div>
           )}
