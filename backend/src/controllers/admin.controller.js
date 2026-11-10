@@ -44,7 +44,16 @@ const unblockUser = async (req, res) => {
     setMsg(res, "유저 차단 해제 성공", affectedRows);
 }
 
+const getAllUser = async (req, res) => {
+    const { page, size } = getPaging(req.query);
+
+    const { data, pagination } = await adminService.getAllUser(page, size);
+
+    setMsg(res, "전체 회원 목록 조회 성공", data, pagination);
+}
+
 const getUser = async (req, res) => {
+    
     const { userId } = req.params;
 
     const data = await adminService.getUserByUserId(userId);
@@ -69,5 +78,5 @@ const getUserQuestions = async (req, res) => {
 
 module.exports = {
     toggleMVP, getReports, solveReport, blockUser, unblockUser,
-    getUser, getUserAnswers, getUserQuestions
+    getAllUser,getUser, getUserAnswers, getUserQuestions
 };

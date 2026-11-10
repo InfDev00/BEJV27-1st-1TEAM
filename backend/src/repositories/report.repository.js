@@ -41,6 +41,10 @@ async function findAll(page, size, { userId = null, solved = null }, conn) {
                u2.id AS reportedUserId, u2.nickname AS reportedUserName,
                r.targetType,
                r.targetId,
+               CASE
+                   WHEN r.targetType = 'QUESTION' THEN q.id
+                   WHEN r.targetType = 'ANSWER' THEN a.questionId
+               END AS questionId,
                COALESCE(q.content, a.content) AS targetContent
         FROM Report r
         LEFT JOIN Question q ON r.targetType = ? AND q.id = r.targetId

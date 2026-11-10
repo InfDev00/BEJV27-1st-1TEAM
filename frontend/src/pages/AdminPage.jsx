@@ -10,7 +10,7 @@ import BugAvatar from '../components/common/BugAvatar'
 import ConfirmDialog from '../components/common/ConfirmDialog'
 import { getReports, solveReport } from '../api/reportApi'
 import { getErrorMessage } from '../api/client'
-import { getUserAnswers, getUserQuestions } from '../api/adminApi'
+import { getAllUser, getUserAnswers, getUserQuestions } from '../api/adminApi'
 import { formatDate } from '../utils/formatDate'
 import styles from './AdminPage.module.css'
 
@@ -96,7 +96,9 @@ export default function AdminPage() {
   const [reports, setReports] = useState([])
   const [reportsStatus, setReportsStatus] = useState('loading') // 'loading' | 'ready' | 'error'
   const [reloadCount, setReloadCount] = useState(0)
-  const [members, setMembers] = useState(initialMembers)
+  const [members, setMembers] = useState([])
+  const [membersLoading, setMembersLoading] = useState(true)
+  const [membersError, setMembersError] = useState('')
   const [search, setSearch] = useState('')
   const [reportFilter, setReportFilter] = useState('all')
   const [page, setPage] = useState(1)
@@ -107,6 +109,41 @@ export default function AdminPage() {
   const [activityPage, setActivityPage] = useState(1)
   const [activity, setActivity] = useState({ key: '', items: [], total: 0, error: false })
   const [notice, setNotice] = useState('')
+
+  useEffect(() => {
+    if (tab !== 'members') return;
+  
+    let ignore = false;
+  
+    setMembersLoading(true);
+    setMembersError('');
+  
+    getAllUser(1, 100)
+      .then(({ items }) => {
+        if (ignore) return;
+  
+        setMembers(
+          items.map((user) => ({
+            id: user.id,
+            nickname: user.nickname,
+            email: user.email,
+            status: user.state === 'BLOCKED' ? 'blocked' : 'active',
+          }))
+        );
+      })
+      .catch((error) => {
+        if (!ignore) {
+          setMembersError(getErrorMessage(error));
+        }
+      })
+      .finally(() => {
+        if (!ignore) setMembersLoading(false);
+      });
+  
+    return () => {
+      ignore = true;
+    };
+  }, [tab]);
 
   // 신고 목록 불러오기 (필터 · 페이지가 바뀔 때마다 서버에서 한 페이지씩)
   useEffect(() => {
@@ -502,7 +539,7 @@ export default function AdminPage() {
                   <ul className={styles.activityList}>
                     {activityTab === 'questions'
                       ? activity.items.map((q) => (
-                          <li className={styles.activityItem} key={q.questionId}>
+                          <li className={styles.activityItem} key={q.id}>
                             <div className={styles.activityHead}>
                               <Badge variant={q.solved ? 'solved' : 'unsolved'}>
                                 {q.solved ? '해결됨' : '미해결'}
@@ -510,7 +547,7 @@ export default function AdminPage() {
                               <span className={styles.muted}>[{q.category}]</span>
                               <span className={styles.muted}>{formatDate(q.createdAt)}</span>
                             </div>
-                            <Link to={`/questions/${q.questionId}`} className={styles.activityTitle}>
+                            <Link to={`/questions/${q.id}`} className={styles.activityTitle}>
                               {q.title}
                             </Link>
                             <span className={styles.muted}>
@@ -519,12 +556,13 @@ export default function AdminPage() {
                           </li>
                         ))
                       : activity.items.map((a) => (
-                          <li className={styles.activityItem} key={a.answerId}>
+                        <li className={styles.activityItem} key={a.id}>
                             <div className={styles.activityHead}>
                               {a.accepted && <Badge variant="adopted">✓ 채택된 답변</Badge>}
                               <span className={styles.muted}>{formatDate(a.createdAt)}</span>
                             </div>
-                            <Link to={`/questions/${a.questionId}`} className={styles.activityTitle}>
+                            <Link to={`/questions/${a.questionId}`} className={styles.activityTitle}
+>
                               {a.questionTitle}
                             </Link>
                             <p className={styles.activityBody}>{a.content}</p>
