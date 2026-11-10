@@ -79,6 +79,14 @@ const ANSWERERS = [
   { authorId: 6, nickname: '스쿼트왕', level: 5 },
 ]
 
+// 작성자 프로필 이미지 (BE author.imgUrl = 장착한 알) — 임시로 운동 카드 이미지
+// 회원번호 3의 배수는 알 미장착(null) → 레벨 숫자로 보이는 경우도 확인용
+// 저장된 데이터에도 적용되도록 조회할 때 붙임
+function profileImageOf(authorId) {
+  if (authorId % 3 === 0) return null
+  return `/images/exercise-card-${15 + (authorId % 5)}.png`
+}
+
 let nextAnswerId = 1
 let nextQuestionId = 1
 
@@ -405,10 +413,11 @@ export const mockServer = {
     const q = findQuestion(questionId)
     return {
       ...q,
+      profileImage: profileImageOf(q.authorId),
       bodyParts: [...q.bodyParts],
       exercises: [...q.exercises],
       solved: isSolved(q),
-      answers: q.answers.map((a) => ({ ...a })),
+      answers: q.answers.map((a) => ({ ...a, profileImage: profileImageOf(a.authorId) })),
     }
   },
 
