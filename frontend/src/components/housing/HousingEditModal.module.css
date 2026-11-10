@@ -1,0 +1,56 @@
+/* 위 미리보기 · 아래 선택 패널 */
+.housing,
+.housingPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.housing {
+  gap: 20px;
+}
+
+/* 미리보기 : 화면 높이의 30% (최소 160 ~ 최대 320px) → 화면이 낮아지면 같이 줄어듦 */
+.preview {
+  flex: none;
+  height: clamp(160px, 30vh, 320px);
+}
+
+/* 팝업 안 아이템 : 한 줄 6개, 화면 높이의 25% (최소 130 ~ 최대 260px) · 넘치면 아래로 스크롤 */
+.itemGrid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+  max-height: clamp(130px, 25vh, 260px);
+  overflow-y: auto;
+}
+
+.itemCard {
+  position: relative;
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-2);
+  cursor: pointer;
+}
+
+.itemCard:hover {
+  border-color: var(--color-border-strong);
+}
+
+.itemSelected,
+.itemSelected:hover {
+  border: 2px solid var(--color-lime);
+}
+
+.itemBadge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+}
+
