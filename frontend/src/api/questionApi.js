@@ -4,7 +4,7 @@ import client, {USE_MOCK, toPage} from './client'
 // ── 질문 · 답변 API ──
 
 // BE 질문 → 화면용 질문 (id → questionId, userId → authorId, isMVP → mvp, 없는 필드는 기본값)
-function toQuestion(q) {
+export function toQuestion(q) {
   return {
     ...q,
     questionId: q.id,
@@ -118,5 +118,5 @@ export async function toggleLike(questionId, current) {
 export async function toggleMvp(questionId, currentMvp) {
   if (USE_MOCK) return mockServer.toggleMvp(questionId)
   const res = await client.patch(`/admin/questions/${questionId}/mvp`)
-  return { mvp: res.data?.data?.mvp ?? !currentMvp }
+  return { mvp: Boolean(res.data?.data?.isMVP ?? !currentMvp) }
 }

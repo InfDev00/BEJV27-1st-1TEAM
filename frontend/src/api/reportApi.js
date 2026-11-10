@@ -4,10 +4,10 @@ import { mockServer } from '../mocks/mockServer'
 // ── 신고 API ──
 // 흐름 : 질문 상세에서 신고 접수 → 관리자 '신고 관리'에서 목록 조회 · 처리 완료
 
-// 신고 접수
+// 신고 접수 (BE 는 targetType 을 대문자로 받음 : 'QUESTION' | 'ANSWER')
 export async function createReport(body) {
   if (USE_MOCK) return mockServer.createReport(body)
-  const res = await client.post('/reports', body)
+  const res = await client.post('/reports', { ...body, targetType: body.targetType.toUpperCase() })
   return res.data.data
 }
 
@@ -17,7 +17,14 @@ export async function getReports({ status = 'all', ...params } = {}) {
   const solved = status === 'all' ? undefined : status === 'done' ? 1 : 0
   const res = await client.get('/admin/reports', { params: { ...params, solved } })
   const page = toPage(res)
-  return { ...page, items: page.items.map((r) => ({ ...r, status: r.solved ? 'done' : 'processing' })) }
+  return {
+    ...page,
+    items: page.items.map((r) => ({
+      ...r,
+      status: r.solved ? 'done' : 'processing',
+      targetType: String(r.targetType).toLowerCase(),
+    })),
+  }
 }
 // (관리자) 신고 처리 완료 (완료 후 되돌리기 없음)
 export async function solveReport(reportId) {

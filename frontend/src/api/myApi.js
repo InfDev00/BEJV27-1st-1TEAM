@@ -27,13 +27,13 @@ export async function updateMyProfile(userId, data) {
   return toProfile(res.data.data)
 }
 
-// 보유 아이템(홈짐) 목록 조회
+// 보유 아이템(홈짐) 목록 조회 (BE 는 pagination 없이 배열로 줌 · isPlaced → equipped)
 export async function getHousingItems() {
   if (USE_MOCK) return mockServer.getHousingItems()
   const res = await client.get('/users/me/housing')
-  return toPage(res)
+  const items = res.data.data.map((item) => ({ ...item, equipped: Boolean(item.isPlaced) }))
+  return { items, total: items.length }
 }
-
 // 아이템 배치
 export async function equipHousingItem(itemId) {
   if (USE_MOCK) return mockServer.equipHousingItem(itemId)
