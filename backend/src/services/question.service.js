@@ -19,9 +19,7 @@ exports.getQuestionById = async (id) => {
 };
 
 exports.getAllQuestions = async (page, size, userId, sort) => {
-    const sortOption = (sort === "latest" ? "createdAt DESC" : "createdAt");
-
-    const result = await questionRepo.findAll(page, size, userId, sortOption);
+    const result = await questionRepo.findAll(page, size, userId, sort);
     return toPage(result, page, size, Question);
 };
 

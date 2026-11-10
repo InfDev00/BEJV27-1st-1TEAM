@@ -25,27 +25,34 @@ exports.findAllByUserId = async (page, size, userId, conn = pool) => {
     return { rows, count };
 }
 
-exports.findAll = async (page, size, userId, sortOption, conn = pool) => {
-    const condition = ["isBlocked = 0"];
+exports.findAll = async (page, size, userId, sort, conn = pool) => {
+    const sortOption = (sort === "latest" ? "q.createdAt DESC" : "q.createdAt");
+    const condition = ["q.isBlocked = 0"];
     const params = []; // SQL 쿼리에서 사용할 파라미터 배열
 
     if (userId > 0) {
-        condition.push("userId = ?");
+        condition.push("q.userId = ?");
         params.push(userId);
     }
 
     const where = condition.join(" AND ");
 
     const sql = `
-        SELECT *
-        FROM Question
+        SELECT q.*,
+            u.nickname AS userNickname,
+            (SELECT COUNT(*) FROM Answer a WHERE a.questionId = q.id) AS answerCount,
+            i.imgUrl AS profileImgUrl
+        FROM Question q
+        JOIN User u ON u.id = q.userId
+        LEFT JOIN (ItemUser iu JOIN Item i ON i.id = iu.itemId AND i.category = 'EGG')
+            ON iu.userId = u.id AND iu.isPlaced = 1
         WHERE ${where}
         ORDER BY ${sortOption}
         LIMIT ? OFFSET ?
     `;
     const [rows] = await conn.query(sql, [...params, size, (page - 1) * size]);
 
-    const sql2 = `SELECT COUNT(*) AS count FROM Question WHERE ${where}`;
+    const sql2 = `SELECT COUNT(*) AS count FROM Question q WHERE ${where}`;
     const [[{ count }]] = await conn.query(sql2, params);
     return { rows, count };
 };
