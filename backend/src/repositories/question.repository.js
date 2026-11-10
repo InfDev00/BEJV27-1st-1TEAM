@@ -191,7 +191,7 @@ exports.create = async (question, conn = pool) => {
     ];
 
     const [result] = await conn.query(sql, params);
-    return exports.findById(result.insertId, conn);
+    return exports.findById(result.insertId, 0, conn);
 };
 
 const NORMAL_UPDATABLE = ["title", "content", "imgUrl"];
@@ -215,7 +215,7 @@ exports.updateById = async (id, question, conn = pool) => {
 
         await conn.query(sql, params);
     }
-    return exports.findById(id, conn);
+    return exports.findById(id, 0, conn);
 }
 
 exports.addViewCount = async (id, conn = pool) => {
@@ -224,7 +224,7 @@ exports.addViewCount = async (id, conn = pool) => {
 }
 
 exports.deleteById = async (id, conn = pool) => {
-    const question = await exports.findById(id, conn);
+    const question = await exports.findById(id, 0, conn);
     if (!question) return null;
 
     const sql = `
@@ -242,7 +242,7 @@ exports.updateMVP = async (id, isMVP, conn = pool) => {
     WHERE id = ? AND isMVP <> ?`;
     const [result] = await conn.query(sql, [isMVP, id, isMVP]);
     if (result.affectedRows === 0) return null;
-    return exports.findById(id, conn);
+    return exports.findById(id, 0, conn);
 }
 
 exports.createLike = async (userId, questionId, conn = pool) => {

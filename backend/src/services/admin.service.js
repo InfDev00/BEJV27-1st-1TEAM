@@ -15,7 +15,7 @@ const { toPage, setError } = require("../utils/util");
 // MVP 이면 해제, 아니면 선정. 변경된 질문 반환
 exports.toggleMVPQuestion = async (id) => {
     return await pool.withTransaction(async (conn) => {
-        const question = await questionRepo.findById(id, conn);
+        const question = await questionRepo.findById(id, 0, conn);
         if (!question) throw setError(404, "존재하지 않는 질문입니다.");
 
         const nextMVP = question.isMVP ? 0 : 1;
