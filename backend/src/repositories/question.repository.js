@@ -126,8 +126,8 @@ exports.updateById = async (id, question, conn = pool) => {
 }
 
 exports.addViewCount = async (id, conn = pool) => {
-    const sql = `UPDATE Question SET viewCount = viewCount + ? WHERE id = ?`;
-    await conn.query(sql, [1, id]);
+    const sql = `UPDATE Question SET viewCount = viewCount + 1 WHERE id = ?`;
+    await conn.query(sql, [id]);
 }
 
 exports.deleteById = async (id, conn = pool) => {
