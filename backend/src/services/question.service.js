@@ -4,9 +4,9 @@ const questionRepo = require("../repositories/question.repository");
 const { setError, toPage } = require("../utils/util");
 // 수정·삭제의 질문 존재·작성자 확인은 validation(validateQuestionOwner)에서 처리
 
-exports.getQuestionById = async (id) => {
+exports.getQuestionById = async (id, userId) => {
     const row = await pool.withTransaction(async (conn) => {
-        const row = await questionRepo.findById(id, conn);
+        const row = await questionRepo.findById(id, userId, conn);
         await questionRepo.addViewCount(id, conn);
         return row;
     })

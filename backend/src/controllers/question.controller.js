@@ -4,7 +4,9 @@ const { getPaging, setMsg } = require("../utils/util");
 
 const getQuestionById = async (req, res) => {
     const { id } = req.params; // id = 질문번호
-    const question = await questionService.getQuestionById(id);
+    const userId = req.user.id;
+
+    const question = await questionService.getQuestionById(id, userId);
     res.status(200).json(
         {
             message: "질문 조회 성공",

@@ -11,12 +11,12 @@ const router = express.Router();
 
 router.use("/:questionId/answers", answerRouter);
 
-router.get("/", validateQuestionQuery, questionController.getAllQuestions);
+router.get("/", authMiddleware, validateQuestionQuery, questionController.getAllQuestions);
 router.get("/search", questionController.getQuestionByTitle);
 
 router.get("/mvp", questionController.getAllQuestionsByMVP);
 
-router.get("/:id", validateParams, questionController.getQuestionById);
+router.get("/:id", authMiddleware, validateParams, questionController.getQuestionById);
 
 router.post("/", authMiddleware, validateQuestion, questionController.createQuestion);
 router.patch("/:id", authMiddleware, validateParams, validateQuestion, validateQuestionOwner, questionController.updateQuestionById);

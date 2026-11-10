@@ -1,12 +1,58 @@
 const pool = require("../config/db");
 
-exports.findById = async (id, conn = pool) => {
+exports.findById = async (id, userId, conn = pool) => {
     const sql = `
-        SELECT * 
-        FROM Question 
-        WHERE id = ? 
+        SELECT 
+            Q.id,
+
+            U.id userId,
+            U.nickname AS userNickname,
+            (
+                SELECT I.imgUrl
+                FROM ItemUser IU
+                JOIN Item I
+                  ON I.id = IU.itemId
+                WHERE IU.userId = U.id
+                  AND IU.isPlaced = 1
+                  AND I.category = 'EGG'
+            ) AS profileImgUrl,
+            U.exp,
+
+            Q.title,
+            Q.content,
+            Q.viewCount,
+
+            (
+                SELECT COUNT(*)
+                FROM QuestionLike QL
+                WHERE QL.questionId = Q.id
+            ) AS likeCount,
+
+            (
+                SELECT COUNT(*)
+                FROM Answer A
+                WHERE A.questionId = Q.id
+            ) AS answerCount,
+
+            EXISTS (
+                SELECT 1
+                FROM QuestionLike QL
+                WHERE QL.questionId = Q.id
+                  AND QL.userId = ?
+            ) AS isLiked,
+
+            Q.isMVP,
+            Q.isBlocked,
+            Q.imgUrl,
+            Q.createdAt,
+            Q.updatedAt
+        FROM Question Q
+        JOIN User U ON U.id = Q.userId
+        JOIN ItemUser IU ON IU.userId = U.id
+        JOIN Item I on I.id = IU.itemId
+        WHERE Q.id = ?
     `;
-    const [rows] = await conn.query(sql, [id]);
+    const [rows] = await conn.query(sql, [userId, id]);
     return rows[0] ?? null;
 }
 
@@ -35,8 +81,6 @@ exports.findAll = async (page, size, userId, sort, conn = pool) => {
         params.push(userId);
     }
 
-    condition.push("I.category = 'EGG'");
-    condition.push("IU.isPlaced = 1");
     const where = condition.join(" AND ");
 
     const sql = `
@@ -45,7 +89,15 @@ exports.findAll = async (page, size, userId, sort, conn = pool) => {
 
             U.id userId,
             U.nickname AS userNickname,
-            I.imgUrl AS profileImgUrl,
+            (
+                SELECT I.imgUrl
+                FROM ItemUser IU
+                JOIN Item I
+                  ON I.id = IU.itemId
+                WHERE IU.userId = U.id
+                  AND IU.isPlaced = 1
+                  AND I.category = 'EGG'
+            ) AS profileImgUrl,
             U.exp,
 
             Q.title,
