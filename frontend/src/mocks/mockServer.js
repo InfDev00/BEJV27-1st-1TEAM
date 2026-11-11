@@ -84,7 +84,7 @@ const ANSWERERS = [
 // 저장된 데이터에도 적용되도록 조회할 때 붙임
 function profileImageOf(authorId) {
   if (authorId % 3 === 0) return null
-  return `/images/exercise-card-${15 + (authorId % 5)}.png`
+  return `/static/images/exercises/exercise-card-${15 + (authorId % 5)}.png`
 }
 
 let nextAnswerId = 1

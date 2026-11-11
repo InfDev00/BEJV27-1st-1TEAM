@@ -105,7 +105,7 @@ export default function MyPage() {
   // 보유 아이템 불러오기
   const loadItems = () => {
     setItemsError('')
-    getHousingItems()
+    return getHousingItems()
       .then((page) => setItems(page.items))
       .catch((err) => setItemsError(getErrorMessage(err)))
   }
