@@ -42,7 +42,7 @@ const ACTIVITY_EMPTY = {
 
 // 마이페이지 (로그인 필요)
 export default function MyPage() {
-  const { user, logout } = useAuth()
+  const { user, logout, updateUser } = useAuth()
   const { showToast } = useToast()
   const navigate = useNavigate()
 
@@ -86,6 +86,7 @@ export default function MyPage() {
     try {
       const updated = await updateMyProfile(user.id, { nickname })
       setProfile(updated)
+      updateUser({ nickname: updated.nickname })
       setEditing(false)
       showToast('개인정보를 수정했어요')
     } catch (err) {
