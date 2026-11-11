@@ -44,7 +44,7 @@ export default function HousingEditModal({ open, onClose, items = [], onChange }
       (item) =>
         item.equipped &&
         getHousingGroup(item.category) !==
-          getHousingGroup(selectedItem?.category),
+        getHousingGroup(selectedItem?.category),
     )
     .concat(selectedItem ?? [])
 
