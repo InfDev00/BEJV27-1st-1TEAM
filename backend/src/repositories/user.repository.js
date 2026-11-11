@@ -113,15 +113,13 @@ exports.findMyIsAcceptedAnswers = async (page, size, userId, conn = pool) => {
     return { rows, count };
 }
 
-exports.updateMyInfo = async (userId, email, nickname, hashedPassword, conn = pool) => {
+exports.updateMyInfo = async (userId, nickname, conn = pool) => {
     const sql = `
         UPDATE User
-        SET email = ?,
-            nickname = ?,
-            password = ?
+        SET nickname = ?
         WHERE id = ?
     `;
-    await conn.query(sql, [email, nickname, hashedPassword, userId]);
+    await conn.query(sql, [nickname, userId]);
     return exports.findById(userId, conn);
 }
 

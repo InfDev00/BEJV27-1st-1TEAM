@@ -262,6 +262,15 @@
   stroke-width: 2;
 }
 
+.heart.liked svg {
+  fill: var(--color-lime);
+  stroke-opacity: 1;
+}
+
+.heart.liked .heartText strong {
+  color: var(--color-on-lime);
+}
+
 .heartText {
   position: absolute;
   inset: 0;

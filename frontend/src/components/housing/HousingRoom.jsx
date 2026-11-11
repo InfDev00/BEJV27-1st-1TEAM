@@ -3,7 +3,7 @@ import { Ellipse, Image as KonvaImage, Layer, Line, Rect, Stage } from 'react-ko
 import useImage from 'use-image'
 import styles from './HousingRoom.module.css'
 
-const ROOM_RATIO = 5 / 3
+const ROOM_RATIO = 2 / 1 // HousingRoom.module.css 의 aspect-ratio 와 같은 값으로 맞출 것
 
 // 실제 사람과 운동기구의 상대적인 높이를 기준으로 한 화면 높이 비율
 const MACHINE_HEIGHTS = {

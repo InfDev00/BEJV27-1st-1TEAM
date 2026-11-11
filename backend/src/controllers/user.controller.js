@@ -38,8 +38,8 @@ const getIsAcceptedAnswers = async (req, res) => {
 
 const updateMyInfo = async (req, res) => {
     const userId = req.user.id;
-    const { email, nickname, password } = req.body;
-    const results = await userService.updateMyInfo(userId, email, nickname, password);
+    const { nickname } = req.body;
+    const results = await userService.updateMyInfo(userId, nickname);
     setMsg(res, "내 정보 수정 성공", results);
 }
 
