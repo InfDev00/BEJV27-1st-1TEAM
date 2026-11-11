@@ -1,62 +1,30 @@
-/* 바깥 : 부모가 flex column 이면 남은 높이를 채움 */
 .room {
-  flex: 1;
-  width: 100%;
   position: relative;
-  display: flex;
+  width: 100%;
+  aspect-ratio: 5 / 3;
+  overflow: hidden;
+  border: 1px solid rgba(184, 255, 44, 0.16);
+  border-radius: 14px;
+  background: #151a15;
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.28);
 }
 
-.sm {
-  min-height: 160px;
+.stage {
+  display: block;
 }
 
-.lg {
-  min-height: 320px;
+.stage canvas {
+  image-rendering: pixelated;
 }
 
-/* 벽지 : 기본 흰 벽, 이미지가 있으면 영역 전체를 채움 */
-.wall {
-  flex: 1;
-  border-radius: 8px;
-  background: #fff center / cover no-repeat;
-}
-
-/* 바닥 : 벽 위에 겹쳐 아래 30% 고정 */
-.floor {
+.srOnly {
   position: absolute;
-  inset: 70% 0 0 0;
-  border-radius: 0 0 8px 8px;
-  background: #d9d9d9 center / cover no-repeat;
-}
-
-/* 운동기구 : 바닥선 위 왼쪽에 나란히 (알과 안 겹치게 · 알보다 작고 뒤) */
-.machines {
-  position: absolute;
-  left: 6%;
-  right: 62%;
-  bottom: 22%;
-  height: 45%;
-  display: flex;
-  gap: 4%;
-  z-index: 1;
-}
-
-.machine {
-  height: 100%;
-  aspect-ratio: 3 / 4;
-  border-radius: 6px;
-  background: #bfbfbf center / contain no-repeat;
-}
-
-/* 알 : 가운데 맨 앞 (주인공 · 가장 큼) */
-.egg {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: 6%;
-  height: 60%;
-  aspect-ratio: 3 / 4;
-  z-index: 2;
-  border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%;
-  background: #f2f2f2 center / contain no-repeat;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
