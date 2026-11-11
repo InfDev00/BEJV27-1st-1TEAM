@@ -119,6 +119,7 @@ export default function MyPage() {
   const [activityList, setActivityList] = useState(null)
   const [activityLoading, setActivityLoading] = useState(true)
   const [activityError, setActivityError] = useState('')
+  const isAnswer = activityTab === 'answers' || activityTab === 'solvedAnswers'
 
   // 선택한 탭의 활동 내역 불러오기
   const loadActivity = (type) => {
@@ -275,13 +276,11 @@ export default function MyPage() {
           )}
           {!activityLoading && !activityError && activityList?.length > 0 && (
             <ul className={styles.activityList}>
-            {activityList.map((a) => (
-            <li key={a.id}>
-                <Link to={`/questions/${activityTab === 'answers' || activityTab === 'solvedAnswers' ? a.questionId: a.id}`}>
-                {activityTab === 'answers' || activityTab === 'solvedAnswers' ? a.content : a.title}
-                </Link>
-            </li>
-            ))}
+              {activityList.map((a) => (
+                <li key={a.id} onClick={() => navigate(`/questions/${isAnswer ? a.questionId : a.id}`)}>
+                  {isAnswer ? a.content : a.title}
+                </li>
+              ))}
             </ul>
           )}
         </div>
