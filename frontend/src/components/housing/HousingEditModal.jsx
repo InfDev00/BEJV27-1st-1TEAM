@@ -86,16 +86,13 @@ export default function HousingEditModal({ open, onClose, items = [], onChange }
       title="하우징 꾸미기"
       size="lg"
       footer={
-        <>
-          <Button variant="secondary" onClick={() => setSelectedId(null)}>초기화</Button>
-          <Button
-            variant={selectedItem?.equipped ? 'danger' : 'lime'}
-            onClick={() => handleEquip(selectedItem)}
-            disabled={!selectedItem || pending}
-          >
-            {selectedItem?.equipped ? '해제' : '장착'}
-          </Button>
-        </>
+        <Button
+          variant={selectedItem?.equipped ? 'danger' : 'lime'}
+          onClick={() => handleEquip(selectedItem)}
+          disabled={!selectedItem || pending}
+        >
+          {selectedItem?.equipped ? '해제' : '장착'}
+        </Button>
       }
     >
       <div className={styles.housing}>
