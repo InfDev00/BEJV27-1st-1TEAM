@@ -18,6 +18,10 @@ export default defineConfig(({ mode }) => {
           target: env.VITE_PROXY_TARGET || 'http://localhost:3000',
           changeOrigin: true,
         },
+        '/static': {
+          target: env.VITE_PROXY_TARGET || 'http://localhost:3000',
+          changeOrigin: true,
+        },
       },
     },
   }

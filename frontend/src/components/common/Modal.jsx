@@ -17,7 +17,8 @@ import styles from './Modal.module.css'
 //   footer={<><Button variant="secondary" onClick={close}>취소</Button><Button variant="dangerFill">신고하기</Button></>}>
 //   ...내용
 // </Modal>
-export default function Modal({ open, onClose, title, footer, children }) {
+// size     : 'md' (기본 420px) | 'lg' (넓은 내용 · 하우징 꾸미기)
+export default function Modal({ open, onClose, title, footer, size = 'md', children }) {
   const dialogRef = useRef(null)
 
   useEffect(() => {
@@ -43,7 +44,7 @@ export default function Modal({ open, onClose, title, footer, children }) {
     <div className={styles.backdrop} onMouseDown={onClose}>
       <div
         ref={dialogRef}
-        className={styles.dialog}
+        className={`${styles.dialog} ${styles[size]}`}
         role="dialog"
         aria-modal="true"
         aria-label={title}
