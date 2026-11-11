@@ -14,7 +14,7 @@ VALUES
 (8, 'empty@bugym.example', '$2b$10$JJQ6tP.buhHbg.rNlknaje7PQ2bLHf2tn2vOjEGqkaGexk1l.unV.', '빈계정테스터', 'USER', 0, 0, 'ACTIVE', '2026-11-10 09:00:00', '2026-11-10 09:00:00');
 
 -- 스키마를 생성한 빈 DB에 실행하는 데모 데이터입니다.
--- 기존 DB의 질문 ID 1~20 상태와 시각을 INSERT에 직접 반영합니다.
+-- schema.sql로 생성한 빈 DB에서 한 번 실행합니다. 기존 DB에 중복 실행하지 않습니다.
 INSERT INTO Question(id, userId, title, content, viewCount, isMVP, isBlocked, imgUrl, createdAt, updatedAt)
 VALUES
 (1, 2, '헬스 처음 시작했는데 주 몇 회가 좋을까요?', '운동 경험이 거의 없는 직장인입니다. 주 3회와 주 5회 중 꾸준히 할 수 있는 일정으로 시작하고 싶은데 어떻게 정하면 좋을까요?', 25, 0, 0, NULL, '2026-10-31 23:47:00', '2026-10-31 23:47:00'),
@@ -40,8 +40,8 @@ VALUES
 (21, 1, '초보자 루틴에서 운동 강도는 어떻게 정하나요?', '관리자 계정으로 작성한 공개 테스트 질문입니다. 운동 강도를 정하는 기준이 궁금합니다.', 31, 1, 0, NULL, '2026-10-25 09:15:00', '2026-10-25 10:00:00'),
 (22, 1, '운동 후 회복을 위해 무엇을 기록하면 좋을까요?', '수면과 피로도까지 기록해야 하는지 의견을 듣고 싶습니다.', 64, 0, 0, NULL, '2026-11-06 18:20:00', '2026-11-07 08:30:00'),
 (23, 1, '관리자 차단 질문 테스트', '목록에서 제외되어야 하는 관리자 작성 차단 질문입니다.', 7, 0, 1, NULL, '2026-11-07 14:10:00', '2026-11-07 14:40:00'),
-(24, 1, '관리자 임시저장 질문 테스트', '내 질문 공개 목록에서 제외되어야 하는 임시저장 질문입니다.', 0, 0, 0, NULL, '2026-11-08 21:05:00', '2026-11-08 21:05:00'),
-(25, 3, '운동 자세를 촬영할 때 카메라 위치가 궁금해요', '세 번째 회원이 작성한 공개 질문입니다. 자세별 촬영 각도를 알고 싶습니다.', 88, 1, 0, 'https://upload.wikimedia.org/wikipedia/commons/0/0d/TRX_exercise_Squat_2.jpg', '2026-10-28 07:35:00', '2026-10-29 12:15:00'),
+(24, 1, '관리자 미답변 질문 테스트', '임시저장 기능은 없으므로 공개된 미답변 질문으로 조회합니다.', 0, 0, 0, NULL, '2026-11-08 21:05:00', '2026-11-08 21:05:00'),
+(25, 3, '운동 자세를 촬영할 때 카메라 위치가 궁금해요', '세 번째 회원이 작성한 공개 질문입니다. 자세별 촬영 각도를 알고 싶습니다.', 88, 1, 0, '/images/exercise-card-26.png', '2026-10-28 07:35:00', '2026-10-29 12:15:00'),
 (26, 3, '운동 루틴을 일주일 쉬어도 괜찮을까요?', '여행으로 일주일 쉬게 되었을 때 복귀 방법이 궁금합니다.', 45, 0, 0, NULL, '2026-11-05 20:45:00', '2026-11-05 21:10:00'),
 (27, 3, '가슴 운동 다음 날 어깨가 뻐근합니다', '정상적인 근육통인지 자세 문제인지 구분하는 방법이 궁금합니다.', 119, 0, 0, NULL, '2026-11-08 06:25:00', '2026-11-09 09:00:00'),
 (28, 3, '러닝 후 종아리 스트레칭 방법이 궁금해요', '러닝 후 종아리가 자주 뭉칩니다. 회복에 도움이 되는 스트레칭 순서를 알고 싶습니다.', 9, 0, 0, NULL, '2026-11-09 22:30:00', '2026-11-09 22:30:00'),
@@ -53,7 +53,7 @@ VALUES
 (34, 5, '야식 대신 먹기 좋은 간식 추천 부탁드려요', '운동 후 늦은 시간에 배고플 때 부담이 적은 간식을 찾고 있습니다.', 96, 0, 0, NULL, '2026-11-09 23:50:00', '2026-11-10 00:10:00'),
 (35, 6, '차단 회원 작성 질문 테스트', '회원 차단 전 작성된 질문의 관리자 조회 동작을 확인합니다.', 13, 0, 0, NULL, '2026-11-01 15:00:00', '2026-11-06 12:00:00'),
 (36, 7, '탈퇴 회원 작성 질문 테스트', '회원 탈퇴 전 작성된 질문 보존 정책을 확인하기 위한 데이터입니다.', 4, 0, 0, NULL, '2026-10-30 17:10:00', '2026-11-07 17:30:00'),
-(37, 2, '이미지가 있는 자세 질문 테스트', '질문 이미지 표시와 상세 조회를 확인하기 위한 데이터입니다.', 73, 0, 0, 'https://upload.wikimedia.org/wikipedia/commons/8/82/Deadlift-phase-1.JPG', '2026-11-10 09:10:00', '2026-11-10 09:35:00'),
+(37, 2, '이미지가 있는 자세 질문 테스트', '질문 이미지 표시와 상세 조회를 확인하기 위한 데이터입니다.', 73, 0, 0, '/images/exercise-card-25.png', '2026-11-10 09:10:00', '2026-11-10 09:35:00'),
 (38, 3, '답변이 없는 최신 질문 테스트', '답변 0건 상태와 최신순 첫 페이지를 확인합니다.', 1, 0, 0, NULL, '2026-11-10 10:05:00', '2026-11-10 10:05:00'),
 (39, 4, '관리자 차단 처리 대상 질문', '신고 처리 후 질문 차단 동작을 확인하는 데이터입니다.', 66, 0, 1, NULL, '2026-11-08 13:45:00', '2026-11-09 14:00:00'),
 (40, 5, '좋아요와 답변이 많은 인기 질문', '좋아요 수와 답변 수가 많은 목록 카드 표시를 확인합니다.', 520, 1, 0, NULL, '2026-10-18 08:00:00', '2026-11-10 11:20:00');
@@ -152,15 +152,6 @@ VALUES
 (6, '하체'),
 (7, '기타(유산소,식단)');
 
--- 질문 필터와 질문 상세 태그 표시 테스트용 연결 데이터
-INSERT INTO TagQuestion(tagId, questionId)
-VALUES
-(6, 1), (6, 2), (3, 3), (5, 4), (8, 5), (6, 6), (4, 7), (7, 8),
-(7, 9), (6, 10), (5, 11), (7, 12), (8, 13), (6, 14), (5, 15), (4, 16),
-(8, 17), (6, 18), (8, 19), (8, 20), (6, 21), (8, 22), (6, 25), (7, 26),
-(1, 27), (7, 28), (6, 29), (6, 30), (6, 31), (8, 32), (8, 33), (8, 34),
-(6, 35), (7, 36), (6, 37), (7, 38), (6, 39), (8, 40), (6, 40);
-
 INSERT INTO Machine(id, name, content, imgUrl)
 VALUES
 (1, '숄더 프레스 머신', '머신에 앉아 손잡이를 머리 위로 밀어 올리는 어깨(삼각근) 운동. 궤도가 고정돼 있어 초보자도 자세를 잡기 쉽고, 보통 8~12회씩 해요.', '/images/exercise-card-01.png'),
@@ -227,16 +218,17 @@ VALUES
 (6, 29),
 (6, 30);
 
--- 기존 질문 28건에 CSV 운동부위/운동 ID 연결
+-- 현재 조회 API가 사용하는 단일 운동부위/운동 분류 (질문 40건)
 UPDATE Question
-SET tagId = CASE id
+SET updatedAt = updatedAt,
+    tagId = CASE id
   WHEN 1 THEN 7
   WHEN 2 THEN 6
   WHEN 3 THEN 3
   WHEN 4 THEN 5
   WHEN 5 THEN 7
   WHEN 6 THEN 6
-  WHEN 7 THEN 7
+  WHEN 7 THEN 4
   WHEN 8 THEN 7
   WHEN 9 THEN 7
   WHEN 10 THEN 7
@@ -245,7 +237,7 @@ SET tagId = CASE id
   WHEN 13 THEN 7
   WHEN 14 THEN 7
   WHEN 15 THEN 5
-  WHEN 16 THEN 7
+  WHEN 16 THEN 4
   WHEN 17 THEN 7
   WHEN 18 THEN 7
   WHEN 19 THEN 7
@@ -258,6 +250,18 @@ SET tagId = CASE id
   WHEN 26 THEN 7
   WHEN 27 THEN 1
   WHEN 28 THEN 7
+  WHEN 29 THEN 6
+  WHEN 30 THEN 6
+  WHEN 31 THEN 6
+  WHEN 32 THEN 7
+  WHEN 33 THEN 7
+  WHEN 34 THEN 7
+  WHEN 35 THEN 6
+  WHEN 36 THEN 7
+  WHEN 37 THEN 5
+  WHEN 38 THEN 7
+  WHEN 39 THEN 6
+  WHEN 40 THEN 7
   ELSE tagId END,
     machineId = CASE id
   WHEN 2 THEN 26
@@ -265,10 +269,19 @@ SET tagId = CASE id
   WHEN 4 THEN 21
   WHEN 6 THEN 27
   WHEN 11 THEN 25
-  WHEN 15 THEN 24
+  WHEN 15 THEN 22
   WHEN 25 THEN 26
+  WHEN 29 THEN 26
+  WHEN 30 THEN 26
+  WHEN 31 THEN 27
+  WHEN 37 THEN 25
   ELSE NULL END
-WHERE id BETWEEN 1 AND 28;
+WHERE id BETWEEN 1 AND 40;
+
+-- 레거시 연결 테이블도 Question.tagId와 동일한 값으로 유지합니다.
+-- Tag 1~7만 참조하며, 질문 분류 변경 시 위 UPDATE만 수정합니다.
+INSERT INTO TagQuestion(tagId, questionId)
+SELECT tagId, id FROM Question WHERE tagId IS NOT NULL;
 
 -- 홈짐 조회 및 배치 테스트용 상품 데이터
 INSERT INTO Item(id, name, content, category, cost, imgUrl)
@@ -316,12 +329,11 @@ VALUES
 (2, 21, 0, NULL), (2, 22, 0, NULL), (2, 23, 0, NULL), (2, 24, 0, NULL), (2, 25, 0, NULL),
 (2, 26, 0, NULL), (2, 27, 0, NULL), (2, 28, 0, NULL), (2, 29, 0, NULL),
 (2, 30, 0, NULL), (2, 31, 0, NULL), (2, 32, 0, NULL),
-(3, 3, 0, NULL), (3, 9, 1, NULL), (3, 15, 1, 420), (3, 19, 0, NULL), (3, 24, 0, NULL),
+(3, 3, 1, NULL), (3, 9, 1, NULL), (3, 15, 1, 420), (3, 19, 0, NULL), (3, 24, 1, NULL),
 (4, 2, 1, NULL), (4, 6, 1, NULL), (4, 12, 1, 55), (4, 22, 0, NULL),
-(5, 4, 1, NULL), (5, 10, 1, NULL), (5, 17, 1, 980), (5, 23, 0, NULL),
+(5, 4, 1, NULL), (5, 10, 1, NULL), (5, 17, 0, 980), (5, 32, 1, NULL), (5, 23, 0, NULL),
 (6, 5, 1, NULL), (6, 7, 1, NULL), (6, 16, 1, 20), (6, 18, 0, NULL),
-(7, 1, 1, NULL), (7, 6, 1, NULL), (7, 14, 1, 10), (7, 21, 0, NULL),
-(8, 3, 1, NULL), (8, 8, 1, NULL), (8, 15, 1, 340), (8, 24, 0, NULL);
+(7, 1, 1, NULL), (7, 6, 1, NULL), (7, 14, 1, 10), (7, 21, 0, NULL);
 
 INSERT INTO PurchaseHistory(id, userId, itemId, createdAt)
 VALUES
@@ -355,11 +367,7 @@ VALUES
 (28, 7, 1, '2026-10-26 09:20:00'),
 (29, 7, 6, '2026-10-27 18:55:00'),
 (30, 7, 14, '2026-10-29 07:10:00'),
-(31, 7, 21, '2026-11-05 12:10:00'),
-(32, 8, 3, '2026-10-18 09:00:00'),
-(33, 8, 8, '2026-10-28 15:30:00'),
-(34, 8, 15, '2026-11-03 09:00:00'),
-(35, 8, 24, '2026-11-10 09:00:00');
+(31, 7, 21, '2026-11-05 12:10:00');
 
 INSERT INTO MVPHistory(id, questionId, createdAt)
 VALUES
@@ -381,3 +389,30 @@ VALUES
 (7, 4, 'QUESTION', 18, 0, '2026-11-10 08:40:00'),
 (8, 5, 'ANSWER', 45, 0, '2026-11-10 10:00:00'),
 (9, 1, 'QUESTION', 36, 1, '2026-11-08 11:35:00');
+
+-- 작성/가입 이전에 활동한 시각을 보정합니다.
+UPDATE Question q JOIN User u ON u.id = q.userId
+SET q.updatedAt = GREATEST(q.updatedAt, u.createdAt),
+    q.createdAt = GREATEST(q.createdAt, u.createdAt);
+
+UPDATE Answer a JOIN Question q ON q.id = a.questionId JOIN User u ON u.id = a.userId
+SET a.updatedAt = GREATEST(a.updatedAt, q.createdAt, u.createdAt),
+    a.createdAt = GREATEST(a.createdAt, q.createdAt, u.createdAt);
+
+UPDATE QuestionLike l JOIN Question q ON q.id = l.questionId JOIN User u ON u.id = l.userId
+SET l.createdAt = GREATEST(l.createdAt, q.createdAt, u.createdAt);
+
+UPDATE PurchaseHistory p JOIN User u ON u.id = p.userId
+SET p.createdAt = GREATEST(p.createdAt, u.createdAt);
+
+UPDATE MVPHistory h JOIN Question q ON q.id = h.questionId
+SET h.createdAt = GREATEST(h.createdAt, q.createdAt);
+
+-- 모든 상품을 소유한 user 계정의 추가 구매 이력. 성충은 진화 보상이므로 구매에서 제외합니다.
+INSERT INTO PurchaseHistory(userId, itemId, createdAt)
+SELECT iu.userId, iu.itemId, GREATEST(u.createdAt, '2026-11-10 09:00:00')
+FROM ItemUser iu
+JOIN Item i ON i.id = iu.itemId
+JOIN User u ON u.id = iu.userId
+LEFT JOIN PurchaseHistory p ON p.userId = iu.userId AND p.itemId = iu.itemId
+WHERE i.category <> 'ADULT' AND p.id IS NULL;
