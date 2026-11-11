@@ -59,7 +59,6 @@ const validateNicknameQuery = (req, res, next) => {
 
 module.exports = {
     validateRegister,
-    validateUpdateUser,
     validateLogin,
     validateEmailQuery,
     validateNicknameQuery
