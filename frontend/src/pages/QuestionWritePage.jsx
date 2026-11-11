@@ -36,7 +36,7 @@ export default function QuestionWritePage() {
     : draft.bodyParts.filter((part) => BODY_PARTS.includes(part)).slice(0, 1)
 
   const [questionType, setQuestionType] = useState(draftIsEtc ? 'etc' : 'body')
-  const [bodyParts, setBodyParts] = useState(draftIsEtc ? ['기타(유산소,식단)'] : draft ? draftParts : ['가슴'])
+  const [bodyParts, setBodyParts] = useState(draftIsEtc ? ['기타(유산소,식단)'] : draft ? draftParts : [])
   const [selectedEquipment, setSelectedEquipment] = useState(
     typeof draft?.selectedEquipment === 'string' ? draft.selectedEquipment : '',
   )
@@ -64,33 +64,33 @@ export default function QuestionWritePage() {
   const selectedTag = tags.find(
     (tag) => tag.name === bodyParts[0]
   )
-  
+
   const selectedTagId = selectedTag?.id ?? null
-  
+
   const selectedMachine = selectedTag?.machines?.find(
     (machine) => machine.name === selectedEquipment
   )
-  
+
   const selectedMachineId = selectedMachine?.id ?? null
 
 
-useEffect(() => {
-  let cancelled = false
+  useEffect(() => {
+    let cancelled = false
 
-  client.get('/tags')
-    .then((res) => {
-      if (!cancelled) setTags(res.data.data ?? [])
-    })
-    .catch(() => {
-      if (!cancelled) {
-        setMessage('운동부위 정보를 불러오지 못했습니다.')
-      }
-    })
+    client.get('/tags')
+      .then((res) => {
+        if (!cancelled) setTags(res.data.data ?? [])
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setMessage('운동부위 정보를 불러오지 못했습니다.')
+        }
+      })
 
-  return () => {
-    cancelled = true
-  }
-}, [])
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   // ── 수정 화면 : 기존 질문 불러와서 입력칸 채우기 ──
   useEffect(() => {
@@ -178,18 +178,18 @@ useEffect(() => {
     }
 
     if (!selectedTagId) {
-        setMessage('운동부위 정보를 확인할 수 없습니다.')
-        return
-      }
-      
-      if (
-        !isEtc &&
-        selectedEquipment !== '기구 없음' &&
-        !selectedMachineId
-      ) {
-        setMessage('선택한 운동이 DB에 등록되어 있지 않습니다.')
-        return
-      }
+      setMessage('운동부위 정보를 확인할 수 없습니다.')
+      return
+    }
+
+    if (
+      !isEtc &&
+      selectedEquipment !== '기구 없음' &&
+      !selectedMachineId
+    ) {
+      setMessage('선택한 운동이 DB에 등록되어 있지 않습니다.')
+      return
+    }
     setSubmitting(true)
     setMessage('')
     const payload = {
@@ -214,7 +214,7 @@ useEffect(() => {
     } catch (error) {
       setMessage(
         error.response?.data?.message ||
-          (isEdit ? '질문 수정에 실패했어요. 로그인 상태를 확인해 주세요.' : '질문 등록에 실패했어요. 로그인 상태를 확인해 주세요.'),
+        (isEdit ? '질문 수정에 실패했어요. 로그인 상태를 확인해 주세요.' : '질문 등록에 실패했어요. 로그인 상태를 확인해 주세요.'),
       )
     } finally {
       setSubmitting(false)
@@ -265,7 +265,7 @@ useEffect(() => {
           <p className={styles.description}>궁금한 운동 부위를 선택해 주세요. 기타(유산소,식단)는 다른 부위와 함께 선택할 수 없어요.</p>
           <div className={styles.chipList}>
             {BODY_PARTS.map((part) => (
-              <button
+              <Button
                 type="button"
                 key={part}
                 className={`${styles.chip} ${bodyParts.includes(part) ? styles.chipActive : ''}`}
@@ -273,7 +273,7 @@ useEffect(() => {
                 aria-pressed={bodyParts.includes(part)}
               >
                 {part}
-              </button>
+              </Button>
             ))}
           </div>
 
