@@ -1,4 +1,3 @@
-const bcrypt = require("bcrypt");
 const pool = require("../config/db");
 const userRepository = require("../repositories/user.repository");
 const User = require("../model/user.model");
@@ -51,17 +50,12 @@ exports.getIsAcceptedAnswers = async (page, size, userId) => {
     return toPage(result, page, size, Answer);
 }
 
-exports.updateMyInfo = async (userId, email, nickname, password) => {
-    // 다른 계정(탈퇴 계정 포함 — UNIQUE 는 상태와 무관)이 쓰는 이메일·닉네임이면 409
-    const [byEmail, byNickname] = await Promise.all([
-        userRepository.findByEmail(email),
-        userRepository.findByNickname(nickname),
-    ]);
-    if (byEmail && byEmail.id !== userId) throw setError(409, "이미 사용 중인 이메일입니다.");
+exports.updateMyInfo = async (userId, nickname) => {
+    // 다른 계정(탈퇴 계정 포함 — UNIQUE 는 상태와 무관)이 쓰는 닉네임이면 409
+    const byNickname = await userRepository.findByNickname(nickname);
     if (byNickname && byNickname.id !== userId) throw setError(409, "이미 사용 중인 닉네임입니다.");
 
-    const hashedPassword = await bcrypt.hash(password.toLowerCase(), 10);
-    const updatedUser = await userRepository.updateMyInfo(userId, email, nickname, hashedPassword);
+    const updatedUser = await userRepository.updateMyInfo(userId, nickname);
     if (!updatedUser) throw setError(404, "존재하지 않는 사용자입니다.");
     return new User(updatedUser);
 }
