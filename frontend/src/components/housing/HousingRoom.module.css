@@ -1,7 +1,7 @@
 .room {
   position: relative;
   width: 100%;
-  aspect-ratio: 5 / 3;
+  aspect-ratio: 2 / 1; /* HousingRoom.jsx 의 ROOM_RATIO 와 같은 값으로 맞출 것 */
   overflow: hidden;
   border: 1px solid rgba(184, 255, 44, 0.16);
   border-radius: 14px;
