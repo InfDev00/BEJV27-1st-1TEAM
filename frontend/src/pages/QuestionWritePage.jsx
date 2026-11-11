@@ -6,7 +6,6 @@ import Input from '../components/common/Input'
 import ConfirmDialog from '../components/common/ConfirmDialog'
 import { ErrorState, LoadingSkeleton } from '../components/common/StatusView'
 import { BODY_PARTS } from '../constants'
-import { getExercisesByBodyParts } from '../utils/exerciseData'
 import { createQuestion, getQuestion, updateQuestion } from '../api/questionApi'
 import { useAuth } from '../contexts/useAuth'
 import { useToast } from '../contexts/useToast'
@@ -19,12 +18,6 @@ import client from '../api/client'
 //   /questions/new                  → 질문 작성
 //   /questions/:questionId/edit     → 질문 수정 : 기존 내용을 불러와 채우고, 작성자 본인(또는 관리자)만 들어올 수 있음
 // 임시 저장 : 질문 작성 화면에서만 사용 (브라우저에만 저장, utils/questionDraft.js)
-
-// 선택한 운동 부위에 해당하는 운동 데이터는 CSV에서 불러옵니다.
-const getEquipmentOptions = (parts) => [
-  ...getExercisesByBodyParts(parts).map((exercise) => exercise.name),
-  '기구 없음',
-]
 
 const MAX_CONTENT_LENGTH = 2000
 
@@ -45,7 +38,7 @@ export default function QuestionWritePage() {
   const [questionType, setQuestionType] = useState(draftIsEtc ? 'etc' : 'body')
   const [bodyParts, setBodyParts] = useState(draftIsEtc ? ['기타(유산소,식단)'] : draft ? draftParts : ['가슴'])
   const [selectedEquipment, setSelectedEquipment] = useState(
-    draft && getEquipmentOptions(draftParts).includes(draft.selectedEquipment) ? draft.selectedEquipment : '',
+    typeof draft?.selectedEquipment === 'string' ? draft.selectedEquipment : '',
   )
   const [title, setTitle] = useState(typeof draft?.title === 'string' ? draft.title : '')
   const [content, setContent] = useState(typeof draft?.content === 'string' ? draft.content : '')
@@ -59,6 +52,14 @@ export default function QuestionWritePage() {
   const [reloadCount, setReloadCount] = useState(0)
   const isEtc = bodyParts.includes('기타(유산소,식단)')
   const [tags, setTags] = useState([])
+
+  const getExercisesByBodyParts = (parts) => tags
+    .filter((tag) => parts.includes(tag.name))
+    .flatMap((tag) => tag.machines ?? [])
+  const getEquipmentOptions = (parts) => [
+    ...getExercisesByBodyParts(parts).map((machine) => machine.name),
+    '기구 없음',
+  ]
 
   const selectedTag = tags.find(
     (tag) => tag.name === bodyParts[0]
@@ -122,11 +123,13 @@ useEffect(() => {
   }, [questionId, reloadCount]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const equipmentOptions = useMemo(() => {
-    const related = getEquipmentOptions(bodyParts).filter((name) => name !== '기구 없음')
-    // 수정 화면 : 예전에 고른 기구가 목록에 없어도 선택된 채로 보이게 함
+    const related = tags
+      .filter((tag) => bodyParts.includes(tag.name))
+      .flatMap((tag) => tag.machines ?? [])
+      .map((machine) => machine.name)
     const current = selectedEquipment && selectedEquipment !== '기구 없음' ? [selectedEquipment] : []
     return [...new Set([...related, ...current]), '기구 없음']
-  }, [bodyParts, selectedEquipment])
+  }, [tags, bodyParts, selectedEquipment])
 
   const toggleBodyPart = (part) => {
     const isEtcPart = part === '기타(유산소,식단)'
@@ -293,15 +296,15 @@ useEffect(() => {
                           className={`${styles.equipmentButton} ${selectedEquipment === equipment ? styles.equipmentActive : ''} ${isNone ? styles.noEquipment : ''}`}
                           onClick={() => setSelectedEquipment(equipment)}
                           aria-pressed={selectedEquipment === equipment}
-                          title={exercise?.description ?? equipment}
+                          title={exercise?.content ?? equipment}
                         >
                           <span className={styles.equipmentVisual} aria-hidden="true">
                             {isNone ? (
                               <span className={styles.noneIcon}>−</span>
-                            ) : exercise?.image ? (
+                            ) : exercise?.imgUrl ? (
                               <>
                                 <img
-                                  src={exercise.image}
+                                  src={exercise.imgUrl}
                                   alt=""
                                   loading="lazy"
                                   onError={(event) => { event.currentTarget.hidden = true }}
@@ -313,8 +316,8 @@ useEffect(() => {
                             )}
                           </span>
                           <span className={styles.equipmentName}>{equipment}</span>
-                          {exercise?.description && (
-                            <span className={styles.equipmentDescription}>{exercise.description}</span>
+                          {exercise?.content && (
+                            <span className={styles.equipmentDescription}>{exercise.content}</span>
                           )}
                           <span className={styles.equipmentCheck}>{selectedEquipment === equipment ? '✓' : ''}</span>
                         </button>

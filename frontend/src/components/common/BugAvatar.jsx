@@ -4,12 +4,13 @@ import styles from './BugAvatar.module.css'
 // 지금은 레벨 숫자를 담은 동그라미 (와이어프레임 기준)
 // 확장 단계에서 레벨별 벌레 캐릭터 이미지로 교체 → 이 파일만 바꾸면 모든 화면에 반영
 // level : 레벨 숫자 / size : px (기본 36)
+// src   : 프로필 이미지 (장착한 알 · BE author.imgUrl) — 있으면 이미지, 없으면 레벨 숫자
 //
-// 사용 예 : <BugAvatar level={user.level} />
-export default function BugAvatar({ level, size = 36 }) {
+// 사용 예 : <BugAvatar level={user.level} src={user.profileImage} />
+export default function BugAvatar({ level, size = 36, src }) {
   return (
     <span className={styles.avatar} style={{ width: size, height: size }} aria-label={level ? `레벨 ${level}` : undefined}>
-      {level ? `Lv.${level}` : ''}
+      {src ? <img className={styles.image} src={src} alt="" /> : level ? `Lv.${level}` : ''}
     </span>
   )
 }

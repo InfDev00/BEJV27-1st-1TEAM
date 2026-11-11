@@ -75,12 +75,6 @@
   font-weight: 700;
 }
 
-.itemGrid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
 .activityBody {
   margin-top: 14px;
 }

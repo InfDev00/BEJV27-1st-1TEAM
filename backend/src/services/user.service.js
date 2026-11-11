@@ -1,4 +1,5 @@
 const bcrypt = require("bcrypt");
+const pool = require("../config/db");
 const userRepository = require("../repositories/user.repository");
 const User = require("../model/user.model");
 const Question = require("../model/question.model");
@@ -88,7 +89,9 @@ exports.getMyItems = async (userId) => {
 }
 
 exports.placeMyItems = async (userId, itemId) => {
-    const placed = await userRepository.updatePlacedItem(userId, itemId);
+    const placed = await pool.withTransaction((conn) =>
+        userRepository.updatePlacedItem(userId, itemId, conn)
+    );
     if (!placed) throw setError(404, "아이템이 배치되지 않았습니다.");
 
     const rows = await userRepository.findMyPlacedItems(userId);

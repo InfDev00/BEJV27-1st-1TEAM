@@ -17,6 +17,7 @@
 }
 
 .unsolved {
+  background: rgba(128, 128, 128, 0.5);
   border-color: var(--color-border-strong);
   color: var(--color-text-sub);
 }

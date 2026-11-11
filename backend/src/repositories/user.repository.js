@@ -136,7 +136,7 @@ exports.updateMyInfo = async (userId, email, nickname, hashedPassword, conn = po
 
 exports.findMyItems = async (userId, conn = pool) => {
     const sql = `
-        SELECT i.*
+        SELECT i.*, iu.isPlaced, iu.eggExp
         FROM ItemUser iu
         JOIN Item i on i.id = iu.itemId
         WHERE iu.userId = ?
@@ -147,7 +147,7 @@ exports.findMyItems = async (userId, conn = pool) => {
 
 exports.findMyPlacedItems = async (userId, conn = pool) => {
     const sql = `
-        SELECT i.*
+        SELECT i.*, iu.isPlaced, iu.eggExp
         FROM ItemUser iu
         JOIN Item i on i.id = iu.itemId
         WHERE iu.userId = ?
@@ -158,13 +158,41 @@ exports.findMyPlacedItems = async (userId, conn = pool) => {
 }
 
 exports.updatePlacedItem = async (userId, itemId, conn = pool) => {
-    const sql = `
-        UPDATE ItemUser 
-        SET isPlaced = 1
-        WHERE userId = ? 
-            AND itemId = ?
-    `;
-    await conn.query(sql, [userId, itemId]);
-    const [rows] = await conn.query("SELECT * FROM ItemUser WHERE userId = ? AND itemId = ?", [userId, itemId]);
+    const [items] = await conn.query(`
+        SELECT iu.isPlaced, i.category
+        FROM ItemUser iu
+        JOIN Item i ON i.id = iu.itemId
+        WHERE iu.userId = ? AND iu.itemId = ?
+        FOR UPDATE
+    `, [userId, itemId]);
+    const item = items[0];
+    if (!item) return null;
+
+    if (item.isPlaced === 1) {
+        await conn.query(`
+            UPDATE ItemUser
+            SET isPlaced = 0
+            WHERE userId = ? AND itemId = ?
+        `, [userId, itemId]);
+    } else {
+        await conn.query(`
+            UPDATE ItemUser iu
+            JOIN Item i ON i.id = iu.itemId
+            SET iu.isPlaced = 0
+            WHERE iu.userId = ? AND i.category = ?
+        `, [userId, item.category]);
+        await conn.query(`
+            UPDATE ItemUser
+            SET isPlaced = 1
+            WHERE userId = ? AND itemId = ?
+        `, [userId, itemId]);
+    }
+
+    const [rows] = await conn.query(`
+        SELECT i.*, iu.isPlaced, iu.eggExp
+        FROM ItemUser iu
+        JOIN Item i ON i.id = iu.itemId
+        WHERE iu.userId = ? AND iu.itemId = ?
+    `, [userId, itemId]);
     return rows[0] ?? null;
 }

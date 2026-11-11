@@ -5,9 +5,11 @@ import Card from '../components/common/Card'
 import Badge from '../components/common/Badge'
 import Button from '../components/common/Button'
 import BugAvatar from '../components/common/BugAvatar'
+import HousingRoom from '../components/housing/HousingRoom'
+import HousingEditModal from '../components/housing/HousingEditModal'
 import { EmptyState, ErrorState, LoadingSkeleton } from '../components/common/StatusView'
 import { useAuth } from '../contexts/useAuth'
-import { getMyProfile } from '../api/myApi'
+import { getMyProfile, getHousingItems } from '../api/myApi'
 import { getMvpList } from '../api/mainApi'
 import { getErrorMessage } from '../api/client'
 import styles from './MainPage.module.css'
@@ -28,6 +30,18 @@ export default function MainPage() {
 
   useEffect(() => {
     if (isLoggedIn) loadProfile()
+  }, [isLoggedIn])
+
+  // ② 홈짐 — 로그인했을 때만 보유 아이템 조회 (비로그인 · 실패 시 기본 흰 벽) · 꾸미기는 팝업
+  const [housingItems, setHousingItems] = useState([])
+  const [housingOpen, setHousingOpen] = useState(false)
+
+  const loadHousingItems = () => {
+    return getHousingItems().then((page) => setHousingItems(page.items))
+  }
+
+  useEffect(() => {
+    if (isLoggedIn) loadHousingItems()
   }, [isLoggedIn])
 
   // ③ MVP 질문 리스트 (상태 B: 0건)
@@ -62,7 +76,7 @@ export default function MainPage() {
         {/* ① 유저 정보 카드 */}
         <Card title="내 캐릭터">
           {!isLoggedIn ? (
-              <EmptyState title="로그인하고 내 벌레를 키워보세요" description="질문과 답변으로 벌레가 성장해요">
+            <EmptyState title="로그인하고 내 벌레를 키워보세요" description="질문과 답변으로 벌레가 성장해요">
               <Link to="/login">
                 <Button variant="lime">로그인</Button>
               </Link>
@@ -91,14 +105,31 @@ export default function MainPage() {
         {/* ② 홈짐(캐릭터 꾸미기) 미리보기 */}
         <Card
           title="나의 홈짐"
+          className={styles.housingCard}
           extra={
-            <Link to="/mypage">
-            <Button variant="lime" size="sm">꾸미러 가기 →</Button>
-            </Link>
+            isLoggedIn && (
+              <Button variant="lime" size="sm" onClick={() => setHousingOpen(true)}>꾸미기</Button>
+            )
           }
         >
-          <div className={styles.housingPreview}>홈짐 꾸미기 화면 (추후 연결)</div>
+          {!isLoggedIn ? (
+            <EmptyState title="로그인하고 홈짐을 꾸며보세요" description="모은 아이템으로 나만의 홈짐을 만들 수 있어요">
+              <Link to="/login">
+                <Button variant="lime">로그인</Button>
+              </Link>
+            </EmptyState>
+          ) : (
+            <HousingRoom items={housingItems.filter((item) => item.equipped)} size="sm" />
+          )}
         </Card>
+
+        {/* 하우징 꾸미기 팝업 (마이페이지와 공용) */}
+        <HousingEditModal
+          open={housingOpen}
+          onClose={() => setHousingOpen(false)}
+          items={housingItems}
+          onChange={loadHousingItems}
+        />
       </div>
 
       {/* ③ MVP 질문 리스트 */}
@@ -106,7 +137,7 @@ export default function MainPage() {
         {mvpLoading && <LoadingSkeleton count={3} />}
         {!mvpLoading && mvpError && <ErrorState message={mvpError} onRetry={loadMvp} />}
         {!mvpLoading && !mvpError && mvpList?.length === 0 && (
-            <EmptyState title="아직 MVP 질문·답변이 없어요" description="좋아요를 많이 받은 글이 여기에 올라와요">
+          <EmptyState title="아직 MVP 질문·답변이 없어요" description="좋아요를 많이 받은 글이 여기에 올라와요">
             <Link to="/questions">
               <Button variant="secondary">질문 둘러보기</Button>
             </Link>

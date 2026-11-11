@@ -360,7 +360,7 @@ export default function QuestionDetailPage() {
         <h1 className={styles.questionTitle}>{question.title}</h1>
 
         <div className={styles.author}>
-          <BugAvatar level={question.level} size={34} />
+          <BugAvatar level={question.level} size={34} src={question.profileImage} />
           <div className={styles.authorInfo}>
             <strong>{question.nickname}</strong>
             <span>Lv.{question.level}</span>
@@ -436,7 +436,7 @@ export default function QuestionDetailPage() {
             <Card key={item.answerId} className={`${styles.answerCard} ${item.accepted ? styles.acceptedCard : ''}`}>
               <div className={styles.answerTop}>
                 <div className={styles.author}>
-                  <BugAvatar level={item.level} size={34} />
+                  <BugAvatar level={item.level} size={34} src={item.profileImage} />
                   <div className={styles.authorInfo}>
                     <strong>{item.nickname}</strong>
                     <span>Lv.{item.level}</span>

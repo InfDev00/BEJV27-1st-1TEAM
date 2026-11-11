@@ -100,13 +100,18 @@ CREATE TABLE Item (
   id INT NOT NULL AUTO_INCREMENT,
   name VARCHAR(100) NOT NULL,
   content TEXT NULL,
-  category ENUM('WALLPAPER', 'EGG', 'FLOOR', 'MACHINE') NOT NULL,
+  category ENUM('WALLPAPER', 'EGG', 'ADULT', 'FLOOR', 'MACHINE') NOT NULL,
   cost INT NOT NULL DEFAULT 0,
   imgUrl VARCHAR(2048) NULL,
+  evolveItemId INT NULL DEFAULT NULL,
 
   CONSTRAINT pk_item PRIMARY KEY (id),
   CONSTRAINT uq_item_name UNIQUE (name),
-  CONSTRAINT chk_item_cost_nonnegative CHECK (cost >= 0)
+  CONSTRAINT chk_item_cost_nonnegative CHECK (cost >= 0),
+  CONSTRAINT evolveItemId
+    FOREIGN KEY (evolveItemId) REFERENCES Item (id)
+    ON DELETE SET NULL
+    ON UPDATE RESTRICT
 );
 
 CREATE TABLE TagQuestion (
@@ -191,6 +196,7 @@ CREATE TABLE ItemUser (
   itemId INT NOT NULL,
   isPlaced TINYINT(1) NOT NULL DEFAULT 0,
   eggExp INT NULL,
+  isVisible TINYINT(1) NOT NULL DEFAULT 1,
 
   CONSTRAINT pk_itemUser PRIMARY KEY (userId, itemId),
   CONSTRAINT fk_itemUser_user 
@@ -201,7 +207,10 @@ CREATE TABLE ItemUser (
 	  FOREIGN KEY (itemId) REFERENCES Item (id) 
 	  ON DELETE CASCADE
 	  ON UPDATE RESTRICT,
-  CONSTRAINT chk_ItemUser_isPlaced CHECK (isPlaced IN (0, 1))
+  CONSTRAINT chk_ItemUser_isPlaced CHECK (isPlaced IN (0, 1)),
+  CONSTRAINT chk_ItemUser_isVisible CHECK (isVisible IN (0, 1)),
+  CONSTRAINT chk_ItemUser_hidden_not_placed
+    CHECK (isVisible = 1 OR isPlaced = 0)
 );
 
 CREATE TABLE PurchaseHistory (

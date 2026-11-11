@@ -52,15 +52,10 @@
   font-size: 0.9rem;
 }
 
-.housingPreview {
+/* 방 화면이 카드 남은 높이를 채우도록 (아래 여백 = 좌우 여백 24px) */
+.housingCard {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 140px;
-  border: 1px dashed var(--color-border, #ddd);
-  border-radius: 8px;
-  color: var(--color-text-muted, #888);
-  font-size: 0.85rem;
+  flex-direction: column;
 }
 
 .mvpList {
