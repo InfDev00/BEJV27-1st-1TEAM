@@ -538,7 +538,7 @@ export default function AdminPage() {
                               <Badge variant={q.solved ? 'solved' : 'unsolved'}>
                                 {q.solved ? '해결됨' : '미해결'}
                               </Badge>
-                              <span className={styles.muted}>[{q.category}]</span>
+                              {q.tagName && (<span className={styles.muted}>[{q.tagName}]</span>)}
                               <span className={styles.muted}>{formatDate(q.createdAt)}</span>
                             </div>
                             <Link to={`/questions/${q.id}`} className={styles.activityTitle}>

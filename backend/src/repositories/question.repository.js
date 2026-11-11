@@ -63,11 +63,25 @@ exports.findById = async (id, userId, conn = pool) => {
 
 exports.findAllByUserId = async (page, size, userId, conn = pool) => {
     const sql = `
-        SELECT *
-        FROM Question
-        WHERE userId = ?
-        ORDER BY createdAt DESC, id DESC
-        LIMIT ? OFFSET ?
+    SELECT Q.*,
+        T.name AS tagName,
+        (SELECT COUNT(*)
+         FROM QuestionLike QL
+         WHERE QL.questionId = Q.id) AS likeCount,
+        (SELECT COUNT(*)
+         FROM Answer A
+         WHERE A.questionId = Q.id) AS answerCount,
+        EXISTS (
+            SELECT 1
+            FROM Answer A
+            WHERE A.questionId = Q.id
+              AND A.isAccepted = 1
+        ) AS solved
+    FROM Question Q
+    LEFT JOIN Tag T ON T.id = Q.tagId
+    WHERE Q.userId = ?
+    ORDER BY Q.createdAt DESC, Q.id DESC
+    LIMIT ? OFFSET ?
     `;
     const [rows] = await conn.query(sql, [userId, size, (page - 1) * size]);
 
