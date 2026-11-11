@@ -23,22 +23,7 @@
 .form { display: flex; flex-direction: column; gap: 17px; }
 .sectionCard { border: 1px solid var(--color-border); }
 .description { margin: -3px 0 17px; color: var(--color-text-muted); font-size: 12px; }
-.typeGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.typeButton {
-  display: flex; align-items: center; gap: 13px; min-height: 78px; padding: 14px 16px;
-  text-align: left; color: var(--color-text); background: var(--color-input);
-  border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); cursor: pointer;
-  transition: border-color .15s ease, background .15s ease;
-}
-.typeButton:hover, .equipmentButton:hover { border-color: var(--color-lime); }
-.typeButton.active { border-color: var(--color-lime); background: var(--color-surface-2); box-shadow: inset 0 0 0 1px rgb(209 249 63 / 12%); }
-.typeMark { display: grid; place-items: center; flex: 0 0 34px; width: 34px; height: 34px; border-radius: 9px; color: var(--color-text-muted); background: var(--color-surface-2); font-size: 11px; font-weight: 800; }
-.active .typeMark { color: var(--color-on-lime); background: var(--color-lime); }
-.typeText { display: flex; flex: 1; flex-direction: column; gap: 5px; }
-.typeText strong { font-size: 13px; }
-.typeText small { color: var(--color-text-muted); font-size: 11px; }
-.radio { width: 15px; height: 15px; border: 1px solid var(--color-border-strong); border-radius: 50%; }
-.active .radio { border: 4px solid var(--color-lime); }
+.equipmentButton:hover { border-color: var(--color-lime); }
 .selectionArea { display: flex; flex-direction: column; gap: 25px; margin-top: 27px; padding-top: 24px; border-top: 1px solid var(--color-border); }
 .fieldGroup { display: flex; flex-direction: column; gap: 12px; }
 .fieldHeading { display: flex; align-items: center; gap: 10px; }
@@ -60,22 +45,17 @@
     place-items: center;
     overflow: hidden;
     width: 100%;
-    aspect-ratio: 640 / 902;
-    height: auto;
+    min-height: 96px; /* 이미지 없음 / 로딩 실패 시에도 칸 높이 유지 */
     border-radius: 5px;
     background: #fff; }
 .equipmentVisual img {   display: block;
     width: 100%;
-    height: 100%;
+    height: auto; /* 이미지 원본 비율대로 높이 결정 */
+    max-height: 160px; /* 최대 높이만 고정, 넘치면 비율 유지한 채 축소 */
     object-fit: contain; }
-.equipmentVisual img:not([hidden]) + .equipmentNumber { position: absolute; right: 6px; bottom: 4px; padding: 2px 4px; border-radius: 3px; background: rgb(0 0 0 / 55%); color: #fff; font-size: 9px; }
 .equipmentDescription { display: -webkit-box; overflow: hidden; color: var(--color-text-faint); font-size: 10px; line-height: 1.45; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
-.equipmentNumber { color: #657354; font-size: 11px; font-weight: 800; letter-spacing: 1px; }
 .equipmentName { padding-right: 15px; font-size: 11px; font-weight: 600; line-height: 1.45; }
 .equipmentCheck { position: absolute; top: 8px; right: 9px; color: var(--color-lime); font-size: 11px; font-weight: 900; }
-.noEquipment { border-style: dashed; }
-.noEquipment .equipmentVisual { height: 96px; background: #20221e; }
-.noneIcon { color: var(--color-text-muted); font-size: 22px; line-height: 1; }
 .emptyEquipment { margin: 0; padding: 18px; color: var(--color-text-faint); background: var(--color-input); border: 1px dashed var(--color-border-strong); border-radius: var(--radius-md); font-size: 12px; text-align: center; }
 .helper { margin: -2px 0 0; color: var(--color-text-faint); font-size: 11px; line-height: 1.6; }
 .contentFields { display: flex; flex-direction: column; gap: 21px; }
@@ -92,7 +72,6 @@
   .heading { align-items: flex-start; }
   .heading h1 { font-size: 23px; }
   .heading p { max-width: 270px; line-height: 1.6; }
-  .typeGrid { grid-template-columns: 1fr; }
   .equipmentGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .bottomActions { align-items: stretch; flex-direction: column; }
   .actionButtons { width: 100%; }

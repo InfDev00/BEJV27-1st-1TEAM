@@ -56,10 +56,8 @@ export default function QuestionWritePage() {
   const getExercisesByBodyParts = (parts) => tags
     .filter((tag) => parts.includes(tag.name))
     .flatMap((tag) => tag.machines ?? [])
-  const getEquipmentOptions = (parts) => [
-    ...getExercisesByBodyParts(parts).map((machine) => machine.name),
-    '기구 없음',
-  ]
+  const getEquipmentOptions = (parts) =>
+    getExercisesByBodyParts(parts).map((machine) => machine.name)
 
   const selectedTag = tags.find(
     (tag) => tag.name === bodyParts[0]
@@ -128,11 +126,10 @@ export default function QuestionWritePage() {
       .flatMap((tag) => tag.machines ?? [])
       .map((machine) => machine.name)
     const current = selectedEquipment && selectedEquipment !== '기구 없음' ? [selectedEquipment] : []
-    return [...new Set([...related, ...current]), '기구 없음']
+    return [...new Set([...related, ...current])]
   }, [tags, bodyParts, selectedEquipment])
 
   const toggleBodyPart = (part) => {
-    const isEtcPart = part === '기타(유산소,식단)'
     const next = bodyParts.includes(part) ? [] : [part]
     const nextEquipment = getEquipmentOptions(next)
     setQuestionType(next.includes('기타(유산소,식단)') ? 'etc' : 'body')
@@ -172,11 +169,6 @@ export default function QuestionWritePage() {
       setMessage('궁금한 운동 부위를 하나 이상 선택해 주세요.')
       return
     }
-    if (!isEtc && !selectedEquipment) {
-      setMessage('궁금한 운동 기구를 선택해 주세요. 기구가 없다면 ‘기구 없음’을 선택해 주세요.')
-      return
-    }
-
     if (!selectedTagId) {
       setMessage('운동부위 정보를 확인할 수 없습니다.')
       return
@@ -184,6 +176,7 @@ export default function QuestionWritePage() {
 
     if (
       !isEtc &&
+      selectedEquipment &&
       selectedEquipment !== '기구 없음' &&
       !selectedMachineId
     ) {
@@ -286,33 +279,25 @@ export default function QuestionWritePage() {
                 </div>
                 {bodyParts.length > 0 ? (
                   <div className={styles.equipmentGrid}>
-                    {equipmentOptions.map((equipment, index) => {
+                    {equipmentOptions.map((equipment) => {
                       const exercise = getExercisesByBodyParts(bodyParts).find((item) => item.name === equipment)
-                      const isNone = equipment === '기구 없음'
                       return (
                         <button
                           type="button"
-                          key={exercise?.id ?? 'no-equipment'}
-                          className={`${styles.equipmentButton} ${selectedEquipment === equipment ? styles.equipmentActive : ''} ${isNone ? styles.noEquipment : ''}`}
-                          onClick={() => setSelectedEquipment(equipment)}
+                          key={equipment}
+                          className={`${styles.equipmentButton} ${selectedEquipment === equipment ? styles.equipmentActive : ''}`}
+                          onClick={() => setSelectedEquipment(selectedEquipment === equipment ? '' : equipment)}
                           aria-pressed={selectedEquipment === equipment}
                           title={exercise?.content ?? equipment}
                         >
                           <span className={styles.equipmentVisual} aria-hidden="true">
-                            {isNone ? (
-                              <span className={styles.noneIcon}>−</span>
-                            ) : exercise?.imgUrl ? (
-                              <>
-                                <img
-                                  src={exercise.imgUrl}
-                                  alt=""
-                                  loading="lazy"
-                                  onError={(event) => { event.currentTarget.hidden = true }}
-                                />
-                                <span className={styles.equipmentNumber}>{String(exercise.id).padStart(2, '0')}</span>
-                              </>
-                            ) : (
-                              <span className={styles.equipmentNumber}>{String(index + 1).padStart(2, '0')}</span>
+                            {exercise?.imgUrl && (
+                              <img
+                                src={exercise.imgUrl}
+                                alt=""
+                                loading="lazy"
+                                onError={(event) => { event.currentTarget.hidden = true }}
+                              />
                             )}
                           </span>
                           <span className={styles.equipmentName}>{equipment}</span>
@@ -327,7 +312,7 @@ export default function QuestionWritePage() {
                 ) : (
                   <p className={styles.emptyEquipment}>운동 부위를 선택하면 관련 기구가 표시됩니다.</p>
                 )}
-                <p className={styles.helper}>해당하는 기구가 없다면 마지막의 ‘기구 없음’을 선택해 주세요.</p>
+                <p className={styles.helper}>기구를 선택하지 않으면 ‘기구 없음’으로 등록돼요. 선택한 기구를 다시 누르면 해제돼요.</p>
               </div>
             </div>
           )}
