@@ -1,5 +1,16 @@
 const pool = require("../config/db");
 
+// 프로필 = 장착(isPlaced=1)한 EGG 아이템 이미지
+const PROFILE_IMG_SQL = `
+    (SELECT i.imgUrl
+     FROM ItemUser iu
+     JOIN Item i ON i.id = iu.itemId
+     WHERE iu.userId = U.id
+       AND i.category = 'EGG'
+       AND iu.isPlaced = 1
+     ORDER BY iu.itemId
+     LIMIT 1)`;
+
 // 관리자에서만 호출되므로 state에 따른 처리 미포함
 exports.findAll = async (page, size, conn = pool) => {
     const sql = "SELECT * FROM User ORDER BY id LIMIT ? OFFSET ?";
@@ -21,7 +32,7 @@ exports.findByNickname = async (nickname, conn = pool) => {
 }
 
 exports.findById = async (id, conn = pool) => {
-    const sql = "SELECT * FROM User WHERE id = ?";
+    const sql = `SELECT U.*, ${PROFILE_IMG_SQL} AS imgUrl FROM User U WHERE U.id = ?`;
     const [rows] = await conn.query(sql, [id]);
     return rows[0] ?? null;
 }
