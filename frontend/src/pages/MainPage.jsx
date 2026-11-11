@@ -37,7 +37,7 @@ export default function MainPage() {
   const [housingOpen, setHousingOpen] = useState(false)
 
   const loadHousingItems = () => {
-    getHousingItems().then((page) => setHousingItems(page.items))
+    return getHousingItems().then((page) => setHousingItems(page.items))
   }
 
   useEffect(() => {

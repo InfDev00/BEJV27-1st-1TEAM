@@ -33,6 +33,7 @@ export default function HousingEditModal({ open, onClose, items = [], onChange }
   const { showToast } = useToast()
   const [housingTab, setHousingTab] = useState('WALLPAPER')
   const [selectedId, setSelectedId] = useState(null)
+  const [pending, setPending] = useState(false)
 
   const tabItems = items.filter(
     (item) => getHousingGroup(item.category) === housingTab,
@@ -60,16 +61,21 @@ export default function HousingEditModal({ open, onClose, items = [], onChange }
     setSelectedId(null)
   }
 
-  // 아이템 토글 : 장착할 땐 같은 카테고리(현재 탭)에서 장착중인 아이템을 먼저 해제 → 카테고리당 하나만
   const handleEquip = async (item) => {
+    if (pending) return
+    setPending(true)
     try {
-      const equipped = tabItems.find((i) => i.equipped && i.id !== item.id)
-      if (!item.equipped && equipped) await toggleHousingItemEquipment(equipped.id)
+      // 백엔드에서 처리하므로 확인 안함
+      // const equipped = tabItems.find((i) => i.equipped && i.id !== item.id)
+      // if (!item.equipped && equipped) await toggleHousingItemEquipment(equipped.id)
+      if (item.equipped) setSelectedId(null) // 이전에 장착하고 있던 상태 = 현재 해제되는 상태
       await toggleHousingItemEquipment(item.id)
-      onChange?.()
       showToast(item.equipped ? '아이템을 해제했어요' : '아이템을 장착했어요')
+      await onChange?.()
     } catch (err) {
       showToast(getErrorMessage(err), 'error')
+    } finally {
+      setPending(false)
     }
   }
 
@@ -85,7 +91,7 @@ export default function HousingEditModal({ open, onClose, items = [], onChange }
           <Button
             variant={selectedItem?.equipped ? 'danger' : 'lime'}
             onClick={() => handleEquip(selectedItem)}
-            disabled={!selectedItem}
+            disabled={!selectedItem || pending}
           >
             {selectedItem?.equipped ? '해제' : '장착'}
           </Button>
