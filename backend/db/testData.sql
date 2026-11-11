@@ -225,12 +225,25 @@ VALUES
 (22, '벤치프레스', '가슴 운동을 위한 바벨 벤치프레스 세트', 'MACHINE', 650, '/static/images/items/equipment/bench-press.png'),
 (23, '케이블 머신', '다양한 당기기 운동이 가능한 듀얼 케이블 머신', 'MACHINE', 850, '/static/images/items/equipment/cable-machine.png'),
 (24, '실내 사이클', '홈짐에서 유산소 운동을 즐기는 실내 자전거', 'MACHINE', 500, '/static/images/items/equipment/indoor-bike.png'),
-(25, '트레드밀', '걷기와 달리기를 위한 홈짐 트레드밀', 'MACHINE', 800, '/static/images/items/equipment/treadmill.png');
+(25, '트레드밀', '걷기와 달리기를 위한 홈짐 트레드밀', 'MACHINE', 800, '/static/images/items/equipment/treadmill.png'),
+(26, '무당벌레 성충', '무당벌레 알에서 진화한 헬스 캐릭터', 'ADULT', 0, '/static/images/characters/adults/ladybug-adult.png'),
+(27, '사슴벌레 성충', '사슴벌레 알에서 진화한 헬스 캐릭터', 'ADULT', 0, '/static/images/characters/adults/stag-beetle-adult.png'),
+(28, '장수풍뎅이 성충', '장수풍뎅이 알에서 진화한 헬스 캐릭터', 'ADULT', 0, '/static/images/characters/adults/rhinoceros-beetle-adult.png'),
+(29, '장수하늘소 성충', '장수하늘소 알에서 진화한 헬스 캐릭터', 'ADULT', 0, '/static/images/characters/adults/longhorn-beetle-adult.png'),
+(30, '장수말벌 성충', '장수말벌 알에서 진화한 헬스 캐릭터', 'ADULT', 0, '/static/images/characters/adults/hornet-adult.png'),
+(31, '개미 성충', '개미 알에서 진화한 헬스 캐릭터', 'ADULT', 0, '/static/images/characters/adults/ant-adult.png'),
+(32, '거미 성충', '거미 알에서 진화한 헬스 캐릭터', 'ADULT', 0, '/static/images/characters/adults/spider-adult.png');
 
 INSERT INTO ItemUser(userId, itemId, isPlaced, eggExp)
 VALUES
 (1, 1, 1, NULL), (1, 10, 1, NULL), (1, 11, 1, 760), (1, 18, 0, NULL), (1, 21, 0, NULL),
-(2, 4, 1, NULL), (2, 8, 1, NULL), (2, 13, 1, 180), (2, 20, 0, NULL), (2, 25, 0, NULL),
+(2, 1, 0, NULL), (2, 2, 0, NULL), (2, 3, 0, NULL), (2, 4, 1, NULL), (2, 5, 0, NULL),
+(2, 6, 0, NULL), (2, 7, 0, NULL), (2, 8, 1, NULL), (2, 9, 0, NULL), (2, 10, 0, NULL),
+(2, 11, 0, 0), (2, 12, 0, 0), (2, 13, 1, 180), (2, 14, 0, 0), (2, 15, 0, 0),
+(2, 16, 0, 0), (2, 17, 0, 0), (2, 18, 0, NULL), (2, 19, 0, NULL), (2, 20, 0, NULL),
+(2, 21, 0, NULL), (2, 22, 0, NULL), (2, 23, 0, NULL), (2, 24, 0, NULL), (2, 25, 0, NULL),
+(2, 26, 0, NULL), (2, 27, 0, NULL), (2, 28, 0, NULL), (2, 29, 0, NULL),
+(2, 30, 0, NULL), (2, 31, 0, NULL), (2, 32, 0, NULL),
 (3, 3, 0, NULL), (3, 9, 1, NULL), (3, 15, 1, 420), (3, 19, 0, NULL), (3, 24, 0, NULL),
 (4, 2, 1, NULL), (4, 6, 1, NULL), (4, 12, 1, 55), (4, 22, 0, NULL),
 (5, 4, 1, NULL), (5, 10, 1, NULL), (5, 17, 1, 980), (5, 23, 0, NULL),
