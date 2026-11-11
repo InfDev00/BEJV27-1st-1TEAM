@@ -132,7 +132,7 @@ export default function MyPage() {
   const loadActivity = (type) => {
     setActivityLoading(true)
     setActivityError('')
-    getMyActivity(user.id, type)
+    getMyActivity(user.id, type, { page: 1, size: 100 })
       .then((page) => setActivityList(page.items))
       .catch((err) => setActivityError(getErrorMessage(err)))
       .finally(() => setActivityLoading(false))
@@ -279,9 +279,13 @@ export default function MyPage() {
           )}
           {!activityLoading && !activityError && activityList?.length > 0 && (
             <ul className={styles.activityList}>
-              {activityList.map((a) => (
-                <li key={a.id}>{a.title}</li>
-              ))}
+            {activityList.map((a) => (
+            <li key={a.id}>
+                <Link to={`/questions/${activityTab === 'answers' || activityTab === 'solvedAnswers' ? a.questionId: a.id}`}>
+                {activityTab === 'answers' || activityTab === 'solvedAnswers' ? a.content : a.title}
+                </Link>
+            </li>
+            ))}
             </ul>
           )}
         </div>
