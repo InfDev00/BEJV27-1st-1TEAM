@@ -1,15 +1,6 @@
-const pool = require("../config/db");
+const { PROFILE_IMG_SQL } = require("./sql/profile.sql");
 
-// 프로필 = 장착(isPlaced=1)한 EGG 아이템 이미지
-const PROFILE_IMG_SQL = `
-    (SELECT i.imgUrl
-     FROM ItemUser iu
-     JOIN Item i ON i.id = iu.itemId
-     WHERE iu.userId = U.id
-       AND i.category = 'EGG'
-       AND iu.isPlaced = 1
-     ORDER BY iu.itemId
-     LIMIT 1)`;
+const pool = require("../config/db");
 
 // 관리자에서만 호출되므로 state에 따른 처리 미포함
 exports.findAll = async (page, size, conn = pool) => {
