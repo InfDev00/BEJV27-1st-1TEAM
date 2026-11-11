@@ -21,7 +21,7 @@ router.get("/me/questions/heart", userController.getHeartQuestions);
 // 채택된 답변 목록 
 router.get("/me/answers/isAccepted", userController.getIsAcceptedAnswers);
 // 본인 정보 수정
-router.patch("/me", userController.updateMyInfo);
+router.patch("/me", validateNicknameQuery, userController.updateMyInfo);
 
 // 내 홈짐/아이템 정보 조회 - 내가 가진 아이템 전체 조회
 router.get("/me/housing", userController.getMyItems);
