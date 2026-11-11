@@ -9,7 +9,7 @@ import Modal from '../components/common/Modal'
 import ConfirmDialog from '../components/common/ConfirmDialog'
 import { EmptyState, ErrorState, LoadingSkeleton } from '../components/common/StatusView'
 import styles from './QuestionDetailPage.module.css'
-import { acceptAnswer, createAnswer, deleteAnswer, deleteQuestion, getQuestion, toggleLike, toggleMvp } from '../api/questionApi'
+import { acceptAnswer, createAnswer, deleteAnswer, deleteQuestion, getQuestion, toggleLike, toggleMvp, updateAnswer } from '../api/questionApi'
 import { createReport } from '../api/reportApi'
 import { useAuth } from '../contexts/useAuth'
 import { useToast } from '../contexts/useToast'
@@ -32,6 +32,9 @@ export default function QuestionDetailPage() {
   const [state, setState] = useState({ id: null, question: null, error: null })
   const [reloadCount, setReloadCount] = useState(0)
   const [answer, setAnswer] = useState('')
+  const [editingAnswer, setEditingAnswer] = useState(null)
+  const [editContent, setEditContent] = useState('')
+  const [savingAnswer, setSavingAnswer] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   // 신고 대상 : null(닫힘) 또는 { type: 'question' | 'answer', id }
   const [reportTarget, setReportTarget] = useState(null)
@@ -127,7 +130,30 @@ export default function QuestionDetailPage() {
   const handleAnswerEdit = (item) => {
     const blocked = getAnswerBlockMessage(item, '수정')
     if (blocked) return showToast(blocked, 'error')
-    setNotice('수정 기능은 답변 API 연결 후 사용할 수 있습니다.')
+  
+    setEditingAnswer(item.answerId)
+    setEditContent(item.content)
+    setOpenMenu(null)
+  }
+
+  const handleSaveAnswer = async () => {
+    const content = editContent.trim()
+    if (!content || savingAnswer || editingAnswer === null) return
+  
+    setSavingAnswer(true)
+  
+    try {
+      await updateAnswer(questionId, editingAnswer, content)
+  
+      setEditingAnswer(null)
+      setEditContent('')
+      showToast('답변을 수정했어요')
+      refresh()
+    } catch (error) {
+      showError(error, '답변 수정에 실패했어요')
+    } finally {
+      setSavingAnswer(false)
+    }
   }
 
   const handleAnswerDelete = (item) => {
@@ -431,7 +457,39 @@ export default function QuestionDetailPage() {
                 </div>
               </div>
 
-              <p className={styles.answerBody}>{item.content}</p>
+                {editingAnswer === item.answerId ? (
+                <div className={styles.answerForm}>
+                    <Input
+                    multiline
+                    aria-label="답변 수정 내용"
+                    value={editContent}
+                    onChange={(e) => setEditContent(e.target.value)}
+                    maxLength={1000}
+                    showCount
+                    />
+
+                    <div className={styles.formActions}>
+                    <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setEditingAnswer(null)}
+                        disabled={savingAnswer}
+                    >
+                        취소
+                    </Button>
+
+                    <Button
+                        size="sm"
+                        onClick={handleSaveAnswer}
+                        disabled={!editContent.trim() || savingAnswer}
+                    >
+                        {savingAnswer ? '수정 중...' : '수정 완료'}
+                    </Button>
+                    </div>
+                </div>
+                ) : (
+                <p className={styles.answerBody}>{item.content}</p>
+                )}
 
               {canAccept && !hasAcceptedAnswer && (
                 <div className={styles.answerActions}>

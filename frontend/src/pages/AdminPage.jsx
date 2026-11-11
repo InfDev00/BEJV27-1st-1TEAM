@@ -613,9 +613,6 @@ export default function AdminPage() {
                   <p>{m.content}</p>
 
                   <div className={styles.mvpBottom}>
-                    <span>
-                      작성자: <strong>{m.nickname}</strong>
-                    </span>
 
                     <Link
                     to={`/questions/${m.id}`} className={styles.activityTitle}>
