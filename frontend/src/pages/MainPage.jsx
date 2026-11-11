@@ -87,7 +87,11 @@ export default function MainPage() {
             <LoadingSkeleton count={1} />
           ) : (
             <div className={styles.profile}>
-              <BugAvatar level={profile.level} size={56} />
+              <BugAvatar
+                level={profile.level}
+                size={56}
+                src={housingItems.find((item) => item.equipped && ['EGG', 'ADULT'].includes(item.category))?.imgUrl}
+              />
               <p className={styles.nickname}>{profile.nickname}</p>
               <Badge variant="active">Lv.{profile.level}</Badge>
               <div className={styles.expBar}>

@@ -6,11 +6,18 @@
   gap: 12px;
 }
 
+/* 모달 본문 높이를 넘지 않게 줄어들 수 있도록 (min-height: 0)
+   → 모자란 높이는 아이템 그리드가 흡수해 그리드 안에서만 스크롤 (모달 전체 스크롤 X) */
 .housing {
   gap: 20px;
+  min-height: 0;
 }
 
-/* 실제 하우징과 같은 5:3 비율로 표시해 아이템이 잘리지 않게 함 */
+.housingPanel {
+  min-height: 0;
+}
+
+/* 실제 하우징과 같은 비율(HousingRoom 의 ROOM_RATIO)로 표시해 아이템이 잘리지 않게 함 */
 .preview {
   flex: none;
   height: auto;
@@ -22,6 +29,7 @@
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 12px;
   max-height: clamp(130px, 25vh, 260px);
+  min-height: 0;
   overflow-y: auto;
 }
 
