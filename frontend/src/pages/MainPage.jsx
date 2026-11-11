@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import PageContainer from '../layouts/PageContainer'
 import Card from '../components/common/Card'
 import Badge from '../components/common/Badge'
@@ -16,6 +16,7 @@ import styles from './MainPage.module.css'
 
 export default function MainPage() {
   const { user, isLoggedIn } = useAuth()
+  const navigate = useNavigate()
 
   // ① 유저 정보 카드 — 로그인했을 때만 상세 프로필 조회 (상태 A: 비로그인)
   const [profile, setProfile] = useState(null)
@@ -137,7 +138,7 @@ export default function MainPage() {
       </div>
 
       {/* ③ MVP 질문 리스트 */}
-      <Card title="이번 주 MVP 질문" extra="좋아요 많은 순">
+      <Card title="MVP 질문" extra="좋아요 많은 순">
         {mvpLoading && <LoadingSkeleton count={3} />}
         {!mvpLoading && mvpError && <ErrorState message={mvpError} onRetry={loadMvp} />}
         {!mvpLoading && !mvpError && mvpList?.length === 0 && (
@@ -150,12 +151,10 @@ export default function MainPage() {
         {!mvpLoading && !mvpError && mvpList?.length > 0 && (
           <ol className={styles.mvpList}>
             {mvpList.map((item, i) => (
-              <li key={item.id} className={styles.mvpItem}>
+              <li key={item.id} className={styles.mvpItem} onClick={() => navigate(`/questions/${item.questionId}`)}>
                 <span className={styles.rank}>{i + 1}</span>
                 <Badge variant="mvp">MVP</Badge>
-                <Link to={`/questions/${item.questionId}`} className={styles.mvpTitle}>
-                  {item.title}
-                </Link>
+                <span className={styles.mvpTitle}>{item.title}</span>
                 <span className={styles.mvpMeta}>{item.nickname}</span>
                 <span className={styles.like}><span className={styles.heartIcon}>♥</span> {item.likeCount}</span>
               </li>
