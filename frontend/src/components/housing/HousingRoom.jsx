@@ -241,6 +241,7 @@ export default function HousingRoom({ items = [], size = 'lg', className = '' })
                 x={width * xRatio}
                 floorY={machineFloorY}
                 height={height * heightRatio}
+                shadow={false}
               />
             ))}
             {character && (
