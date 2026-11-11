@@ -36,9 +36,9 @@ export async function getHousingItems() {
   return { items, total: items.length }
 }
 // 아이템 배치
-export async function equipHousingItem(itemId) {
+export async function toggleHousingItemEquipment(itemId) {
   if (USE_MOCK) return mockServer.equipHousingItem(itemId)
-  const res = await client.patch(`/users/me/housing/${ itemId }`)
+  const res = await client.patch(`/users/me/housing/${itemId}`)
   return res.data.data
 }
 

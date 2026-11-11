@@ -1,4 +1,5 @@
 const bcrypt = require("bcrypt");
+const pool = require("../config/db");
 const userRepository = require("../repositories/user.repository");
 const User = require("../model/user.model");
 const Question = require("../model/question.model");
@@ -51,16 +52,31 @@ exports.getIsAcceptedAnswers = async (page, size, userId) => {
 }
 
 exports.updateMyInfo = async (userId, email, nickname, password) => {
-    // 다른 계정(탈퇴 계정 포함 — UNIQUE 는 상태와 무관)이 쓰는 이메일·닉네임이면 409
-    const [byEmail, byNickname] = await Promise.all([
-        userRepository.findByEmail(email),
-        userRepository.findByNickname(nickname),
-    ]);
-    if (byEmail && byEmail.id !== userId) throw setError(409, "이미 사용 중인 이메일입니다.");
-    if (byNickname && byNickname.id !== userId) throw setError(409, "이미 사용 중인 닉네임입니다.");
+    const currentUser = await userRepository.findById(userId);
+    if (!currentUser) throw setError(404, "존재하지 않는 사용자입니다.");
 
-    const hashedPassword = await bcrypt.hash(password.toLowerCase(), 10);
-    const updatedUser = await userRepository.updateMyInfo(userId, email, nickname, hashedPassword);
+    const nextEmail = email ?? currentUser.email;
+    const nextNickname = nickname ?? currentUser.nickname;
+
+    // 다른 계정(탈퇴 계정 포함 — UNIQUE 는 상태와 무관)이 쓰는 값이면 409
+    if (email !== undefined && email !== currentUser.email) {
+        const byEmail = await userRepository.findByEmail(email);
+        if (byEmail && byEmail.id !== userId) throw setError(409, "이미 사용 중인 이메일입니다.");
+    }
+    if (nickname !== undefined && nickname !== currentUser.nickname) {
+        const byNickname = await userRepository.findByNickname(nickname);
+        if (byNickname && byNickname.id !== userId) throw setError(409, "이미 사용 중인 닉네임입니다.");
+    }
+
+    const nextPassword = password === undefined
+        ? currentUser.password
+        : await bcrypt.hash(password.toLowerCase(), 10);
+    const updatedUser = await userRepository.updateMyInfo(
+        userId,
+        nextEmail,
+        nextNickname,
+        nextPassword
+    );
     if (!updatedUser) throw setError(404, "존재하지 않는 사용자입니다.");
     return new User(updatedUser);
 }
@@ -88,7 +104,9 @@ exports.getMyItems = async (userId) => {
 }
 
 exports.placeMyItems = async (userId, itemId) => {
-    const placed = await userRepository.updatePlacedItem(userId, itemId);
+    const placed = await pool.withTransaction((conn) =>
+        userRepository.updatePlacedItem(userId, itemId, conn)
+    );
     if (!placed) throw setError(404, "아이템이 배치되지 않았습니다.");
 
     const rows = await userRepository.findMyPlacedItems(userId);

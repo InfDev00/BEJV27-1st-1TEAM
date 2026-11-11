@@ -6,6 +6,8 @@ class Item {
         this.category = row.category;
         this.cost = row.cost;
         this.imgUrl = row.imgUrl;
+        this.isPlaced = row.isPlaced == 1;
+        this.eggExp = row.eggExp;
     }
 }
 

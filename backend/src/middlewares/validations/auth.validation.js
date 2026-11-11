@@ -21,6 +21,25 @@ const validateRegister = (req, res, next) => {
     next();
 }
 
+// 내 정보 수정: 전달된 항목만 검증하며, 최소 한 항목은 필요
+const validateUpdateUser = (req, res, next) => {
+    const { email, nickname, password } = req.body ?? {};
+
+    if (email === undefined && nickname === undefined && password === undefined) {
+        return sendError(res, 400, "수정할 정보를 입력해 주세요");
+    }
+    if (email !== undefined && !isValidEmail(email)) {
+        return sendError(res, 400, "올바른 이메일 형식을 입력해 주세요");
+    }
+    if (nickname !== undefined && !isValidNickname(nickname)) {
+        return sendError(res, 400, "이름은 한글,영문,숫자로 2글자 이상 입력해 주세요");
+    }
+    if (password !== undefined && !isValidPassword(password)) {
+        return sendError(res, 400, "비밀번호는 영문, 숫자, 특수문자로 8~20자 입력해 주세요");
+    }
+    next();
+}
+
 const validateLogin = (req, res, next) => {
     const email = toStr(req.body?.email);
     const password = toStr(req.body?.password);
@@ -40,20 +59,27 @@ const validateLogin = (req, res, next) => {
     next();
 }
 
-// 중복확인: GET /users/check-email?email=
+// 중복확인: GET /users/check-email?email= (body 의 email 도 허용)
+// Express 5 는 body 없는 요청에서 req.body 가 undefined 라 ?. 필요
 const validateEmailQuery = (req, res, next) => {
-    if (!isValidEmail(req.query.email)) {
+    if (!isValidEmail(req.query.email || req.body?.email)) {
         return sendError(res, 400, "올바른 이메일 형식을 입력해 주세요");
     }
     next();
 }
 
-// 중복확인: GET /users/check-nickname?nickname=
+// 중복확인: GET /users/check-nickname?nickname=, 내 정보 수정: PATCH /users/me (body.nickname)
 const validateNicknameQuery = (req, res, next) => {
-    if (!isValidNickname(req.query.nickname)) {
+    if (!isValidNickname(req.query.nickname || req.body?.nickname)) {
         return sendError(res, 400, "이름은 한글,영문,숫자로 2글자 이상 입력해 주세요");
     }
     next();
 }
 
-module.exports = { validateRegister, validateLogin, validateEmailQuery, validateNicknameQuery };
+module.exports = {
+    validateRegister,
+    validateUpdateUser,
+    validateLogin,
+    validateEmailQuery,
+    validateNicknameQuery
+};
