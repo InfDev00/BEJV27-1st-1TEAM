@@ -15,8 +15,11 @@ const HOUSING_TABS = [
   { value: 'WALLPAPER', label: '벽지' },
   { value: 'FLOOR', label: '바닥' },
   { value: 'MACHINE', label: '운동기구' },
-  { value: 'EGG', label: '캐릭터' },
+  { value: 'CHARACTER', label: '캐릭터' },
 ]
+
+const getHousingGroup = (category) =>
+  ['EGG', 'ADULT'].includes(category) ? 'CHARACTER' : category
 
 // ── 하우징 꾸미기 팝업 (메인 · 마이페이지 공용) ──
 // 위 미리보기 · 아래 카테고리 탭 + 보유 아이템 → 선택 후 장착 / 해제
@@ -31,11 +34,18 @@ export default function HousingEditModal({ open, onClose, items = [], onChange }
   const [housingTab, setHousingTab] = useState('WALLPAPER')
   const [selectedId, setSelectedId] = useState(null)
 
-  const tabItems = items.filter((item) => item.category === housingTab)
+  const tabItems = items.filter(
+    (item) => getHousingGroup(item.category) === housingTab,
+  )
   const selectedItem = tabItems.find((item) => item.id === selectedId)
   // 미리보기 : 장착된 아이템 + 선택한 아이템 (같은 카테고리의 장착 아이템 대신 보여줌)
   const previewItems = items
-    .filter((item) => item.equipped && item.category !== selectedItem?.category)
+    .filter(
+      (item) =>
+        item.equipped &&
+        getHousingGroup(item.category) !==
+          getHousingGroup(selectedItem?.category),
+    )
     .concat(selectedItem ?? [])
 
   // 닫기 → 선택 초기화 (다시 열면 미리보기가 장착 상태부터)
@@ -105,7 +115,8 @@ export default function HousingEditModal({ open, onClose, items = [], onChange }
                       {item.equipped ? '장착중' : '보유중'}
                     </Badge>
                   </span>
-                  {item.name} {/* 추후 이미지로 변경 */}
+                  <img className={styles.itemImage} src={item.imgUrl} alt="" />
+                  <span className={styles.itemName}>{item.name}</span>
                 </button>
               ))}
             </div>
