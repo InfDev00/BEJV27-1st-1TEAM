@@ -20,6 +20,12 @@
   flex-direction: column;
   gap: 14px;
   outline: none;
+  /* 화면보다 길어지면 제목 · 버튼은 고정하고 내용(.body)만 스크롤 */
+  max-height: calc(100vh - 32px);
+}
+
+.lg {
+  max-width: 860px;
 }
 
 .title {
@@ -35,6 +41,8 @@
   font-size: 14px;
   color: var(--color-text-sub);
   line-height: 1.6;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .footer {

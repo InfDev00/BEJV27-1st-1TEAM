@@ -79,6 +79,14 @@ const ANSWERERS = [
   { authorId: 6, nickname: '스쿼트왕', level: 5 },
 ]
 
+// 작성자 프로필 이미지 (BE author.imgUrl = 장착한 알) — 임시로 운동 카드 이미지
+// 회원번호 3의 배수는 알 미장착(null) → 레벨 숫자로 보이는 경우도 확인용
+// 저장된 데이터에도 적용되도록 조회할 때 붙임
+function profileImageOf(authorId) {
+  if (authorId % 3 === 0) return null
+  return `/images/exercise-card-${15 + (authorId % 5)}.png`
+}
+
 let nextAnswerId = 1
 let nextQuestionId = 1
 
@@ -171,16 +179,24 @@ let nextReportId = saved?.nextReportId ?? 105
 
 // ── 마이페이지 · 메인 화면용 : 프로필(닉네임 수정 등)과 홈짐 아이템 ──
 // 레벨 · 경험치 · 포인트는 임시 샘플 값 (백엔드 연결 후에는 API 응답으로 교체)
+// category 는 BE Item.category (WALLPAPER · FLOOR · MACHINE · EGG)
 const DEFAULT_HOUSING_ITEMS = [
-  { id: 1, name: '러닝머신', equipped: true },
-  { id: 2, name: '덤벨 세트', equipped: true },
-  { id: 3, name: '요가 매트', equipped: false },
-  { id: 4, name: '벽걸이 TV', equipped: false },
-  { id: 5, name: '네온 간판', equipped: false },
+  // imgUrl 은 임시로 운동 카드 이미지 (실제 이미지 나오면 교체)
+  { id: 1, name: '트레드밀', category: 'MACHINE', equipped: true, imgUrl: '/static/images/items/equipment/treadmill.png' },
+  { id: 2, name: '덤벨 랙', category: 'MACHINE', equipped: false, imgUrl: '/static/images/items/equipment/dumbbell-rack.png' },
+  { id: 3, name: '블랙 고무 타일 바닥', category: 'FLOOR', equipped: false, imgUrl: '/static/images/items/floors/black-rubber-tile-floor.png' },
+  { id: 4, name: '화이트 페인트 벽', category: 'WALLPAPER', equipped: true, imgUrl: '/static/images/items/walls/white-painted-wall.png' },
+  { id: 5, name: '다크 레드 벽돌 벽', category: 'WALLPAPER', equipped: false, imgUrl: '/static/images/items/walls/dark-red-brick-wall.png' },
+  { id: 6, name: '우드 스튜디오 바닥', category: 'FLOOR', equipped: true, imgUrl: '/static/images/items/floors/wood-studio-floor.png' },
+  { id: 7, name: '무당벌레 알', category: 'EGG', equipped: true, imgUrl: '/static/images/characters/eggs/ladybug-egg.png' },
 ]
 
 let profiles = saved?.profiles ?? {} // { 회원번호: { nickname } } — 수정한 값만 저장
-let housingItems = saved?.housingItems ?? DEFAULT_HOUSING_ITEMS.map((item) => ({ ...item }))
+// 예전 저장분엔 category 가 없어서 기본 목록 기준으로 장착 여부만 이어받음
+let housingItems = DEFAULT_HOUSING_ITEMS.map((item) => ({
+  ...item,
+  equipped: saved?.housingItems?.find((s) => s.id === item.id)?.equipped ?? item.equipped,
+}))
 users.forEach((u) => {
   if (profiles[u.id]?.nickname) u.nickname = profiles[u.id].nickname // 새로고침 후에도 바꾼 닉네임 유지
 })
@@ -397,10 +413,11 @@ export const mockServer = {
     const q = findQuestion(questionId)
     return {
       ...q,
+      profileImage: profileImageOf(q.authorId),
       bodyParts: [...q.bodyParts],
       exercises: [...q.exercises],
       solved: isSolved(q),
-      answers: q.answers.map((a) => ({ ...a })),
+      answers: q.answers.map((a) => ({ ...a, profileImage: profileImageOf(a.authorId) })),
     }
   },
 

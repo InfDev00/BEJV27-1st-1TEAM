@@ -15,6 +15,7 @@ import AdminPage from '../pages/AdminPage'
 import MainPage from '../pages/MainPage'
 import MyPage from '../pages/MyPage'
 import SignupPage from '../pages/SignupPage'
+import ShopPage from '../pages/ShopPage'
 
 // ── 라우트 표 (와이어프레임 01 ~ 12 와 1:1) ──
 //
@@ -70,7 +71,7 @@ const router = createBrowserRouter([
             element: <QuestionWritePage />,
           },
           { path: '/mypage', element: <MyPage /> },
-          { path: '/shop', element: <PlaceholderPage eyebrow="SHOP" title="상점 (확장 단계)" wbs="7.3" /> },
+          { path: '/shop', element: <ShopPage /> },
         ],
       },
       // /questions/new 가 /:questionId 에 잡히지 않는 이유 : React Router 는 순서와 관계없이 더 구체적인 경로를 먼저 매칭

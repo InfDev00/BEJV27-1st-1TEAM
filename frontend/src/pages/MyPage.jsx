@@ -5,9 +5,10 @@ import Card from '../components/common/Card'
 import Badge from '../components/common/Badge'
 import Button from '../components/common/Button'
 import Input from '../components/common/Input'
-import Chip from '../components/common/Chip'
 import Segmented from '../components/common/Segmented'
 import Modal from '../components/common/Modal'
+import HousingRoom from '../components/housing/HousingRoom'
+import HousingEditModal from '../components/housing/HousingEditModal'
 import { EmptyState, ErrorState, LoadingSkeleton } from '../components/common/StatusView'
 import { useAuth } from '../contexts/useAuth'
 import { useToast } from '../contexts/useToast'
@@ -16,7 +17,6 @@ import {
   getMyProfile,
   updateMyProfile,
   getHousingItems,
-  equipHousingItem,
   getMyActivity,
   getMyReports,
   deleteAccount,
@@ -95,9 +95,12 @@ export default function MyPage() {
     }
   }
 
-  // ③ 홈짐 꾸미기 (보유 아이템 목록 · 장착)
+  // ③ 하우징 (장착된 방 화면 · 꾸미기 팝업)
   const [items, setItems] = useState(null)
   const [itemsError, setItemsError] = useState('')
+  const [housingOpen, setHousingOpen] = useState(false)
+
+  const equippedItems = items?.filter((item) => item.equipped) ?? []
 
   // 보유 아이템 불러오기
   const loadItems = () => {
@@ -110,17 +113,6 @@ export default function MyPage() {
   useEffect(() => {
     loadItems()
   }, [])
-
-  // 아이템 장착 → 성공하면 목록 다시 불러오기
-  const handleEquip = async (itemId) => {
-    try {
-      await equipHousingItem(itemId)
-      loadItems()
-      showToast('아이템을 장착했어요')
-    } catch (err) {
-      showToast(getErrorMessage(err), 'error')
-    }
-  }
 
   // ④ 활동 내역 (탭을 바꿀 때마다 다시 불러옴)
   const [activityTab, setActivityTab] = useState('questions')
@@ -245,22 +237,26 @@ export default function MyPage() {
         )}
       </Card>
 
-      {/* ③ 홈짐 꾸미기 (칩을 누르면 장착 ↔ 해제) */}
-      <Card title="홈짐 꾸미기">
+      {/* ③ 하우징 (장착된 방 화면 · [꾸미기] → 팝업) */}
+      <Card
+        title="하우징"
+        extra={
+          <Button variant="lime" size="sm" onClick={() => setHousingOpen(true)} disabled={!items}>
+            꾸미기
+          </Button>
+        }
+      >
         {itemsError ? (
           <ErrorState message={itemsError} onRetry={loadItems} />
         ) : !items ? (
           <LoadingSkeleton count={2} />
         ) : (
-          <div className={styles.itemGrid}>
-            {items.map((item) => (
-              <Chip key={item.id} selected={item.equipped} onClick={() => handleEquip(item.id)}>
-                {item.equipped ? `✓ ${item.name}` : item.name}
-              </Chip>
-            ))}
-          </div>
+          <HousingRoom items={equippedItems} size="lg" />
         )}
       </Card>
+
+      {/* 하우징 꾸미기 팝업 (메인과 공용) */}
+      <HousingEditModal open={housingOpen} onClose={() => setHousingOpen(false)} items={items ?? []} onChange={loadItems} />
 
       {/* ④ 활동 내역 (로딩 / 에러 / 0건 / 목록) */}
       <Card title="활동 내역">
