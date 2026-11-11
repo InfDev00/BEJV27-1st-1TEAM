@@ -3,6 +3,16 @@ import { mockServer } from '../mocks/mockServer'
 
 // ── 관리자 전용 API ──
 
+// 전체 회원 조회
+export async function getAllUser(page = 1, size = 10) {
+    const res = await client.get('/admin/users', {
+      params: { page, size },
+    });
+  
+    return toPage(res);
+  }
+
+
 // 회원이 작성한 질문 목록
 export async function getUserQuestions(userId, params) {
   if (USE_MOCK) return mockServer.getUserQuestions(userId, params)

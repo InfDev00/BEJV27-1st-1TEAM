@@ -14,24 +14,85 @@ const getQuestionById = async (req, res) => {
         }
     );
 };
+const getQuestionByTitle = async (req, res) => {
+    const title = String(req.query.title ?? "").trim();
+
+    if (!title) {
+        return res.status(400).json({
+            message: "검색어를 입력해주세요."
+        });
+    }
+
+    const { page, size } = getPaging(req.query);
+
+    const userId = req.query.userId
+        ? Number(req.query.userId)
+        : 0;
+
+    const myId = req.user?.id ?? 0;
+
+    const sort = Object.values(SORT_STATE).includes(req.query.sort)
+        ? req.query.sort
+        : SORT_STATE.LATEST;
+
+    const mvpOnly =
+        req.query.mvp === "true" ||
+        req.query.mvp === "1";
+
+    const status = ["solved", "unsolved"].includes(req.query.status)
+        ? req.query.status
+        : "all";
+
+    const { data, pagination } =
+        await questionService.getAllQuestions(
+            page,
+            size,
+            userId,
+            myId,
+            sort,
+            mvpOnly,
+            status,
+            title
+        );
+
+    return res.status(200).json({
+        message: "질문 검색 성공",
+        data,
+        pagination
+    });
+};
+
 
 // userId·sort 형식 검증은 validateQuestionQuery 에서 처리
 const getAllQuestions = async (req, res) => {
     const { page, size } = getPaging(req.query);
-    const userId = req.query.userId ? Number(req.query.userId) : 0; // 0 이면 전체 공개 질문
-    const sort = req.query.sort === SORT_STATE.OLDEST ? SORT_STATE.OLDEST : SORT_STATE.LATEST; // 그 외 값은 최신순
+
+    const userId = req.query.userId
+        ? Number(req.query.userId)
+        : 0;
+
+        const sort = Object.values(SORT_STATE).includes(req.query.sort)
+        ? req.query.sort
+        : SORT_STATE.LATEST;
+
+    const mvpOnly =
+        req.query.mvp === "true" ||
+        req.query.mvp === "1";
+
+    const status = ["solved", "unsolved"].includes(req.query.status) ? req.query.status : "all";
 
     const myId = req.user?.id ?? 0;
 
-    const { data, pagination } = await questionService.getAllQuestions(page, size, userId, myId, sort);
+    const { data, pagination } =
+        await questionService.getAllQuestions(
+            page, size, userId, myId, sort, mvpOnly, status, ""
+        );
 
-    res.status(200).json(
-        {
-            message: "공개된 질문 조회 성공",
-            data,
-            pagination
-        }
-    );
+    res.status(200).json({
+        message: "공개된 질문 조회 성공",
+        data,
+        pagination
+    });
 };
 
 const getAllQuestionsByMVP = async (req, res) => {
@@ -41,25 +102,13 @@ const getAllQuestionsByMVP = async (req, res) => {
     setMsg(res.status(200), "MVP 목록 조회 성공", data, pagination);
 }
 
-const getQuestionByTitle = async (req, res) => {
-    const title = req.query.title ?? ""; // 검색어 없으면 LIKE '%%' → 전체
-    const { page, size } = getPaging(req.query);
-    const { data, pagination } = await questionService.getQuestionByTitle(page, size, title);
-    res.status(200).json(
-        {
-            message: "질문 제목으로 조회 성공",
-            data,
-            pagination
-        }
-    );
-}
 
 
 const createQuestion = async (req, res) => {
-    const { title, content, imgUrl } = req.body;
+    const { title, content, imgUrl, tagId, machineId } = req.body;
     const userId = req.user.id;
 
-    const result = await questionService.create({ userId, title, content, imgUrl });
+    const result = await questionService.create({ userId, title, content, imgUrl, tagId,machineId });
     res.status(201).json(
         {
             message: "질문 생성 성공",

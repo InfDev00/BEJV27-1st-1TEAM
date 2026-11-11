@@ -206,7 +206,9 @@ export default function QuestionListPage() {
                   <div className={styles.badges}>
                     <Badge variant={item.solved ? 'solved' : 'unsolved'}>{item.solved ? '해결됨' : '미해결'}</Badge>
                     {item.mvp && <Badge variant="mvp">MVP</Badge>}
-                    <span className={styles.category}>[{item.category}]</span>
+                    {item.category && (
+                     <span className={styles.category}>[{item.category}]</span>
+                        )}
                   </div>
                   {/* 제목 링크가 행 전체를 덮어서, 행 어디를 눌러도 상세로 이동 */}
                   <Link to={`/questions/${item.questionId}`} className={styles.titleLink}>

@@ -13,6 +13,7 @@ router.patch("/questions/:questionId/mvp", authMiddleware, validateAdmin, valida
 router.get("/reports", authMiddleware, validateAdmin, adminController.getReports);
 router.patch("/reports/:reportId/solve", authMiddleware, validateAdmin, validateParams, adminController.solveReport);
 
+router.get("/users", authMiddleware, validateAdmin, adminController.getAllUser);
 router.get("/users/:userId", authMiddleware, validateAdmin, validateParams, adminController.getUser);
 router.patch("/users/:userId/block", authMiddleware, validateAdmin, validateParams, adminController.blockUser);
 router.patch("/users/:userId/unblock", authMiddleware, validateAdmin, validateParams, adminController.unblockUser);

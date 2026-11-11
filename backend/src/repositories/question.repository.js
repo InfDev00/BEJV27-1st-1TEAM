@@ -21,6 +21,10 @@ exports.findById = async (id, userId, conn = pool) => {
 
             Q.title,
             Q.content,
+            Q.tagId,
+        Q.machineId,
+        T.name AS tagName,
+        M.name AS machineName,
             Q.viewCount,
 
             (
@@ -48,6 +52,8 @@ exports.findById = async (id, userId, conn = pool) => {
             Q.createdAt,
             Q.updatedAt
         FROM Question Q
+        LEFT JOIN Tag T ON T.id = Q.tagId
+        LEFT JOIN Machine M ON M.id = Q.machineId
         JOIN User U ON U.id = Q.userId
         WHERE Q.id = ?
     `;
@@ -57,11 +63,25 @@ exports.findById = async (id, userId, conn = pool) => {
 
 exports.findAllByUserId = async (page, size, userId, conn = pool) => {
     const sql = `
-        SELECT *
-        FROM Question
-        WHERE userId = ?
-        ORDER BY createdAt DESC, id DESC
-        LIMIT ? OFFSET ?
+    SELECT Q.*,
+        T.name AS tagName,
+        (SELECT COUNT(*)
+         FROM QuestionLike QL
+         WHERE QL.questionId = Q.id) AS likeCount,
+        (SELECT COUNT(*)
+         FROM Answer A
+         WHERE A.questionId = Q.id) AS answerCount,
+        EXISTS (
+            SELECT 1
+            FROM Answer A
+            WHERE A.questionId = Q.id
+              AND A.isAccepted = 1
+        ) AS solved
+    FROM Question Q
+    LEFT JOIN Tag T ON T.id = Q.tagId
+    WHERE Q.userId = ?
+    ORDER BY Q.createdAt DESC, Q.id DESC
+    LIMIT ? OFFSET ?
     `;
     const [rows] = await conn.query(sql, [userId, size, (page - 1) * size]);
 
@@ -70,16 +90,52 @@ exports.findAllByUserId = async (page, size, userId, conn = pool) => {
     return { rows, count };
 }
 
-exports.findAll = async (page, size, userId, myId, sort, conn = pool) => {
-    const sortOption = (sort === "latest" ? "q.createdAt DESC" : "q.createdAt");
+exports.findAll = async (page, size, userId, myId, sort, mvpOnly = false, status = "all", keyword="", conn = pool) => {
+    let sortOption;
+
+    if (sort === "likes") {
+    sortOption = "likeCount DESC, Q.createdAt DESC, Q.id DESC";
+    } else if (sort === "oldest") {
+    sortOption = "Q.createdAt ASC, Q.id ASC";
+    } else {
+    sortOption = "Q.createdAt DESC, Q.id DESC";
+    }
     const condition = ["q.isBlocked = 0"];
     const params = []; // SQL 쿼리에서 사용할 파라미터 배열
 
+
+    if (keyword) {
+        condition.push("q.title LIKE ?");
+        params.push(`%${keyword}%`);
+    }
     if (userId > 0) {
         condition.push("q.userId = ?");
         params.push(userId);
     }
-
+    if (mvpOnly) {
+        condition.push("q.isMVP = 1");
+    }
+    if (status === "solved") {
+        condition.push(`
+            EXISTS (
+                SELECT 1
+                FROM Answer A
+                WHERE A.questionId = q.id
+                  AND A.isAccepted = 1
+            )
+        `);
+    }
+    
+    if (status === "unsolved") {
+        condition.push(`
+            NOT EXISTS (
+                SELECT 1
+                FROM Answer A
+                WHERE A.questionId = q.id
+                  AND A.isAccepted = 1
+            )
+        `);
+    }
     const where = condition.join(" AND ");
 
     const sql = `
@@ -102,6 +158,10 @@ exports.findAll = async (page, size, userId, myId, sort, conn = pool) => {
 
             Q.title,
             Q.content,
+            Q.tagId,
+            Q.machineId,
+            T.name AS tagName,
+            M.name AS machineName,
             Q.viewCount,
 
             (
@@ -123,12 +183,21 @@ exports.findAll = async (page, size, userId, myId, sort, conn = pool) => {
                   AND QL.userId = ?
             ) AS isLiked,
 
+            EXISTS (
+                SELECT 1
+                FROM Answer A
+                WHERE A.questionId = Q.id
+                  AND A.isAccepted = 1
+            ) AS solved,
+
             Q.isMVP,
             Q.isBlocked,
             Q.imgUrl,
             Q.createdAt,
             Q.updatedAt
         FROM Question Q
+        LEFT JOIN Tag T ON T.id = Q.tagId
+        LEFT JOIN Machine M ON M.id = Q.machineId
         JOIN User U ON U.id = Q.userId
         WHERE ${where}
         ORDER BY ${sortOption}
@@ -142,10 +211,15 @@ exports.findAll = async (page, size, userId, myId, sort, conn = pool) => {
 };
 
 exports.findAllByMVP = async (page, size, conn = pool) => {
-    const sql1 = `SELECT * FROM Question 
-        WHERE isMVP = 1 AND isBlocked = 0 
-        ORDER BY createdAt DESC, id DESC 
-        LIMIT ? OFFSET ?`;
+    const sql1 = `
+    SELECT Q.*,
+        (SELECT COUNT(*)
+         FROM QuestionLike QL
+         WHERE QL.questionId = Q.id) AS likeCount
+    FROM Question Q
+    WHERE Q.isMVP = 1 AND Q.isBlocked = 0
+    ORDER BY likeCount DESC, Q.createdAt DESC, Q.id DESC
+    LIMIT ? OFFSET ?`;
     const sql2 = `SELECT COUNT(*) AS count FROM Question WHERE isMVP = 1 AND isBlocked = 0`;
 
     const [[rows], [[{ count }]]] = await Promise.all([
@@ -176,9 +250,11 @@ exports.create = async (question, conn = pool) => {
             userId,
             title,
             content,
-            imgUrl
+            imgUrl,
+            tagId,
+            machineId
         )
-        VALUES (?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?)
     `;
 
     const params = [
@@ -186,13 +262,15 @@ exports.create = async (question, conn = pool) => {
         question.title,
         question.content,
         question.imgUrl ?? null,
+        question.tagId ?? null,
+        question.machineId ?? null
     ];
 
     const [result] = await conn.query(sql, params);
     return exports.findById(result.insertId, 0, conn);
 };
 
-const NORMAL_UPDATABLE = ["title", "content", "imgUrl"];
+const NORMAL_UPDATABLE = ["title", "content", "imgUrl","tagId", "machineId"];
 
 exports.updateById = async (id, question, conn = pool) => {
     const cols = NORMAL_UPDATABLE.filter(

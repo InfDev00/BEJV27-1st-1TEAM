@@ -72,6 +72,11 @@ async function assertUserExists(userId) {
     if (!(await userRepo.findById(userId))) throw setError(404, "존재하지 않는 유저입니다.");
 }
 
+exports.getAllUser = async (page, size) => {
+    const result = await userRepo.findAll(page, size);
+    return toPage(result, page, size, User);
+};
+
 exports.getUserByUserId = async (userId) => {
     const result = await userRepo.findById(userId);
     if (!result) throw setError(404, "존재하지 않는 유저입니다.");

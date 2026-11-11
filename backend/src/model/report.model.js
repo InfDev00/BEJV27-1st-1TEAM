@@ -10,6 +10,7 @@ class Report {
         this.reportedUserName = row.reportedUserName;
         this.type = row.targetType;
         this.targetId = row.targetId;
+        this.questionId = row.questionId ?? null;
         this.targetContent = row.targetContent;
     }
 }

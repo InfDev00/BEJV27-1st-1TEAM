@@ -58,11 +58,21 @@ exports.addValue = async (id, json, conn = pool) => {
 exports.findMyQuestions = async (page, size, userId, conn = pool) => {
     const where = "userId = ? AND isBlocked = 0";
     const sql = `
-        SELECT *
-        FROM Question
-        WHERE ${where}
-        ORDER BY createdAt DESC, id DESC
-        LIMIT ? OFFSET ?
+    SELECT Q.*, T.name AS tagName, M.name AS machineName,
+        (SELECT COUNT(*) FROM QuestionLike QL
+         WHERE QL.questionId = Q.id) AS likeCount,
+        (SELECT COUNT(*) FROM Answer A
+         WHERE A.questionId = Q.id) AS answerCount,
+        EXISTS (
+            SELECT 1 FROM Answer A
+            WHERE A.questionId = Q.id AND A.isAccepted = 1
+        ) AS solved
+    FROM Question Q
+    LEFT JOIN Tag T ON T.id = Q.tagId
+    LEFT JOIN Machine M ON M.id = Q.machineId
+    WHERE Q.userId = ? AND Q.isBlocked = 0
+    ORDER BY Q.createdAt DESC, Q.id DESC
+    LIMIT ? OFFSET ?
     `;
     const [rows] = await conn.query(sql, [userId, size, (page - 1) * size]);
     const [[{ count }]] = await conn.query(`SELECT COUNT(*) AS count FROM Question WHERE ${where}`, [userId]);
@@ -76,7 +86,12 @@ exports.findMyHeartQuestions = async (page, size, userId, conn = pool) => {
         WHERE ql.userId = ?
             AND q.isBlocked = 0
     `;
-    const sql = `SELECT q.* ${from} ORDER BY ql.createdAt DESC, q.id DESC LIMIT ? OFFSET ?`;
+    const sql = `SELECT q.*, T.name AS tagName, M.name AS machineName,
+    (SELECT COUNT(*) FROM QuestionLike QL WHERE QL.questionId = q.id) AS likeCount,
+    (SELECT COUNT(*) FROM Answer A WHERE A.questionId = q.id) AS answerCount,
+    EXISTS (SELECT 1 FROM Answer A WHERE A.questionId = q.id AND A.isAccepted = 1) AS solved
+    ${from.replace('WHERE ql.userId', 'LEFT JOIN Tag T ON T.id = q.tagId LEFT JOIN Machine M ON M.id = q.machineId WHERE ql.userId')}
+    ORDER BY ql.createdAt DESC, q.id DESC LIMIT ? OFFSET ?`;
     const [rows] = await conn.query(sql, [userId, size, (page - 1) * size]);
     const [[{ count }]] = await conn.query(`SELECT COUNT(*) AS count ${from}`, [userId]);
     return { rows, count };
