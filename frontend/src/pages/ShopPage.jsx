@@ -6,14 +6,17 @@ import { EmptyState } from '../components/common/StatusView'
 import { useAuth } from '../contexts/useAuth'
 import { useToast } from '../contexts/useToast'
 import { SHOP_CATEGORIES, SHOP_CATEGORY_LABEL, SHOP_ITEMS } from '../data/shopItems'
+import { getErrorMessage } from '../api/client'
+import { purchaseItem } from '../api/shopApi'
 import styles from './ShopPage.module.css'
 
 export default function ShopPage() {
-    const { user } = useAuth()
+    const { user, isLoggedIn, updateUser } = useAuth()
     const { showToast } = useToast()
     const [category, setCategory] = useState('ALL')
     const [keyword, setKeyword] = useState('')
     const [selectedItem, setSelectedItem] = useState(null)
+    const [isPurchasing, setIsPurchasing] = useState(false)
 
     const filteredItems = useMemo(() => {
         const normalizedKeyword = keyword.trim().toLowerCase()
@@ -28,9 +31,24 @@ export default function ShopPage() {
 
     }, [category, keyword])
 
-    const handlePurchase = () => {
-        // TODO: 단일 상품 구매 API 구현 후 selectedItem.id를 전달합니다.
-        showToast('구매 API 연결 후 포인트 결제를 사용할 수 있어요.', 'error')
+    const handlePurchase = async () => {
+        if (!selectedItem || isPurchasing) return
+        if (!isLoggedIn) {
+            showToast('아이템을 구매하려면 로그인이 필요합니다.', 'error')
+            return
+        }
+
+        setIsPurchasing(true)
+        try {
+            const purchase = await purchaseItem(selectedItem.id)
+            updateUser({ money: purchase.remainingPoint })
+            setSelectedItem(null)
+            showToast(`${purchase.item.name} 구매를 완료했어요.`)
+        } catch (error) {
+            showToast(getErrorMessage(error, '아이템 구매에 실패했습니다.'), 'error')
+        } finally {
+            setIsPurchasing(false)
+        }
     }
 
     return (
@@ -141,7 +159,9 @@ export default function ShopPage() {
                         <p className={styles.purchaseNotice}>구매하면 포인트가 즉시 차감되고 아이템이 내 홈짐에 추가됩니다.</p>
                         <div className={styles.previewFoot}>
                             <Button variant="secondary" onClick={() => setSelectedItem(null)}>취소</Button>
-                            <Button onClick={handlePurchase}>{selectedItem.cost.toLocaleString()} P로 구매</Button>
+                            <Button onClick={handlePurchase} disabled={isPurchasing}>
+                                {isPurchasing ? '구매 처리 중...' : `${selectedItem.cost.toLocaleString()} P로 구매`}
+                            </Button>
                         </div>
                     </div>
                 )}
