@@ -1,6 +1,24 @@
--- schema.sql로 생성한 빈 DB에 한 번 실행하는 테스트 데이터입니다.
+-- schema.sql로 테이블을 만든 DB에 실행하는 테스트 데이터입니다. 실행할 때마다 기존 데이터를 모두 지우고 다시 넣습니다.
 -- 이미지 URL은 백엔드 /static 경로를 사용하므로 별도 이미지 마이그레이션이 필요 없습니다.
 USE buGym;
+
+-- 기존 데이터 전체 초기화 (TRUNCATE 는 AUTO_INCREMENT 도 1로 되돌림)
+-- TRUNCATE 는 암묵적 COMMIT 이 일어나므로 트랜잭션 시작 전에 실행합니다.
+SET FOREIGN_KEY_CHECKS = 0;
+TRUNCATE TABLE PurchaseHistory;
+TRUNCATE TABLE ItemUser;
+TRUNCATE TABLE Report;
+TRUNCATE TABLE MVPHistory;
+TRUNCATE TABLE QuestionLike;
+TRUNCATE TABLE TagMachine;
+TRUNCATE TABLE TagQuestion;
+TRUNCATE TABLE Answer;
+TRUNCATE TABLE Question;
+TRUNCATE TABLE Item;
+TRUNCATE TABLE Machine;
+TRUNCATE TABLE Tag;
+TRUNCATE TABLE User;
+SET FOREIGN_KEY_CHECKS = 1;
 
 START TRANSACTION;
 
@@ -18,10 +36,10 @@ VALUES
 (5, 'diet@bugym.example', '$2b$10$JJQ6tP.buhHbg.rNlknaje7PQ2bLHf2tn2vOjEGqkaGexk1l.unV.', '식단기록러', 'USER', 1210, 2750, 'ACTIVE', '2026-08-22 11:05:00', '2026-11-10 23:15:26'),
 (6, 'blocked@bugym.example', '$2b$10$JJQ6tP.buhHbg.rNlknaje7PQ2bLHf2tn2vOjEGqkaGexk1l.unV.', '차단테스터', 'USER', 35, 40, 'BLOCKED', '2026-10-20 13:00:00', '2026-11-06 12:00:00'),
 (7, 'withdrawn@bugym.example', '$2b$10$JJQ6tP.buhHbg.rNlknaje7PQ2bLHf2tn2vOjEGqkaGexk1l.unV.', '탈퇴테스터', 'USER', 15, 0, 'WITHDRAWN', '2026-10-25 10:40:00', '2026-11-07 17:30:00'),
-(8, 'empty@bugym.example', '$2b$10$JJQ6tP.buhHbg.rNlknaje7PQ2bLHf2tn2vOjEGqkaGexk1l.unV.', '빈계정테스터', 'USER', 0, 0, 'ACTIVE', '2026-11-10 09:00:00', '2026-11-10 09:00:00');
+(8, 'empty@bugym.example', '$2b$10$JJQ6tP.buhHbg.rNlknaje7PQ2bLHf2tn2vOjEGqkaGexk1l.unV.', '빈계정테스터', 'USER', 0, 0, 'ACTIVE', '2026-11-10 09:00:00', '2026-11-10 09:00:00'),
+(9, 'collector@bugym.example', '$2b$10$JJQ6tP.buhHbg.rNlknaje7PQ2bLHf2tn2vOjEGqkaGexk1l.unV.', '아이템수집가', 'USER', 500, 3000, 'ACTIVE', '2026-11-01 10:00:00', '2026-11-10 10:00:00');
 
 -- 스키마를 생성한 빈 DB에 실행하는 데모 데이터입니다.
--- schema.sql로 생성한 빈 DB에서 한 번 실행합니다. 기존 DB에 중복 실행하지 않습니다.
 INSERT INTO Question(id, userId, title, content, viewCount, isMVP, isBlocked, imgUrl, tagId, machineId, createdAt, updatedAt)
 VALUES
 (1, 2, '헬스 처음 시작했는데 주 몇 회가 좋을까요?', '운동 경험이 거의 없는 직장인입니다. 주 3회와 주 5회 중 꾸준히 할 수 있는 일정으로 시작하고 싶은데 어떻게 정하면 좋을까요?', 25, 0, 0, NULL, 7, NULL, '2026-09-05 12:12:22', '2026-09-05 12:12:22'),
@@ -306,7 +324,40 @@ VALUES
 (7, 1, 1, NULL),
 (7, 6, 1, NULL),
 (7, 14, 1, 10),
-(7, 21, 0, NULL);
+(7, 21, 0, NULL),
+-- 계정 9 : 모든 아이템 보유 (카테고리별 1개만 배치 : 벽지 1 · 바닥 6 · 알 11 · 운동기구 18)
+(9, 1, 1, NULL),
+(9, 2, 0, NULL),
+(9, 3, 0, NULL),
+(9, 4, 0, NULL),
+(9, 5, 0, NULL),
+(9, 6, 1, NULL),
+(9, 7, 0, NULL),
+(9, 8, 0, NULL),
+(9, 9, 0, NULL),
+(9, 10, 0, NULL),
+(9, 11, 1, 0),
+(9, 12, 0, 0),
+(9, 13, 0, 0),
+(9, 14, 0, 0),
+(9, 15, 0, 0),
+(9, 16, 0, 0),
+(9, 17, 0, 0),
+(9, 18, 1, NULL),
+(9, 19, 0, NULL),
+(9, 20, 0, NULL),
+(9, 21, 0, NULL),
+(9, 22, 0, NULL),
+(9, 23, 0, NULL),
+(9, 24, 0, NULL),
+(9, 25, 0, NULL),
+(9, 26, 0, NULL),
+(9, 27, 0, NULL),
+(9, 28, 0, NULL),
+(9, 29, 0, NULL),
+(9, 30, 0, NULL),
+(9, 31, 0, NULL),
+(9, 32, 0, NULL);
 
 -- 보유한 유료 상품별 1회 구매. 성충은 구매 대상에서 제외합니다.
 -- 구매 시각은 회원별 여러 날짜와 시간대로 분산하고 전체 시간순으로 정렬합니다.
