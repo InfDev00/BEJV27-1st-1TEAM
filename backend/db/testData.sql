@@ -149,44 +149,67 @@ VALUES
 -- 홈짐 조회 및 배치 테스트용 상품 데이터
 INSERT INTO Item(id, name, content, category, cost, imgUrl)
 VALUES
-(1, '차콜 벽지', '차분한 홈짐용 차콜 벽지', 'WALLPAPER', 120, 'https://upload.wikimedia.org/wikipedia/commons/6/61/Charcoal_dark_grey_rough_speckled_textured_cast_finish_seamless_metal_surface_texture.jpg'),
-(2, '라임 포인트 벽지', 'buGym 라임 컬러 포인트 벽지', 'WALLPAPER', 180, 'https://upload.wikimedia.org/wikipedia/commons/3/39/Horizontal_abstract_design_green.svg'),
-(3, '기본 우드 바닥', '따뜻한 색감의 우드 바닥', 'FLOOR', 100, 'https://upload.wikimedia.org/wikipedia/commons/a/af/Clay_-_Wood_Floor_Worn_-_Preview_%28Dimitrios_Savva_via_Poly_Haven%29.webp'),
-(4, '러버 매트 바닥', '운동 공간용 검정 러버 매트', 'FLOOR', 220, 'https://upload.wikimedia.org/wikipedia/commons/6/6c/Rubber_tiles_-_Preview_%28Amal_Kumar_via_Poly_Haven%29.webp'),
-(5, '초보 벌레알', '기본 캐릭터가 부화하는 알', 'EGG', 80, 'https://upload.wikimedia.org/wikipedia/commons/d/dd/Eggs_in_basket_2020_G1.jpg'),
-(6, '네온 벌레알', '희귀 색상 캐릭터가 부화하는 알', 'EGG', 350, 'https://upload.wikimedia.org/wikipedia/commons/d/df/Neon.JPG'),
-(7, '스쿼트 랙', '홈짐을 꾸미는 스쿼트 랙', 'MACHINE', 500, 'https://upload.wikimedia.org/wikipedia/commons/a/a3/Powerrack.jpg'),
-(8, '러닝머신', '홈짐을 꾸미는 러닝머신', 'MACHINE', 650, 'https://upload.wikimedia.org/wikipedia/commons/b/bb/Treadmills.webp');
+(1, '화이트 페인트 벽', '밝고 깔끔한 기본형 홈짐 벽지', 'WALLPAPER', 100, '/images/items/walls/white-painted-wall.png'),
+(2, '노출 콘크리트 벽', '거친 질감이 살아 있는 인더스트리얼 벽지', 'WALLPAPER', 160, '/images/items/walls/exposed-concrete-wall.png'),
+(3, '다크 레드 벽돌 벽', '묵직한 분위기의 다크 레드 벽돌 벽지', 'WALLPAPER', 200, '/images/items/walls/dark-red-brick-wall.png'),
+(4, '차콜 흡음 패널 벽', '운동 공간의 울림을 줄여 주는 차콜 패널 벽지', 'WALLPAPER', 260, '/images/items/walls/charcoal-acoustic-panel-wall.png'),
+(5, '전면 거울 벽', '자세를 확인할 수 있는 홈짐 전면 거울', 'WALLPAPER', 350, '/images/items/walls/full-mirror-wall.png'),
+(6, '그레이 콘크리트 바닥', '단정한 회색 콘크리트 마감 바닥', 'FLOOR', 100, '/images/items/floors/gray-concrete-floor.png'),
+(7, '블랙 롤고무 바닥', '충격과 소음을 줄여 주는 검정 롤고무 바닥', 'FLOOR', 180, '/images/items/floors/black-rubber-roll-floor.png'),
+(8, '블랙 고무 타일 바닥', '교체와 관리가 편한 검정 고무 타일 바닥', 'FLOOR', 220, '/images/items/floors/black-rubber-tile-floor.png'),
+(9, 'EPDM 스펙클 고무 바닥', '라임 포인트 칩이 섞인 탄성 고무 바닥', 'FLOOR', 280, '/images/items/floors/epdm-speckled-rubber-floor.png'),
+(10, '우드 스튜디오 바닥', '따뜻한 분위기의 내구성 좋은 우드 바닥', 'FLOOR', 300, '/images/items/floors/wood-studio-floor.png'),
+(11, '무당벌레 알', '헬스하는 무당벌레로 성장하는 알', 'EGG', 100, '/images/characters/eggs/ladybug-egg.png'),
+(12, '사슴벌레 알', '헬스하는 사슴벌레로 성장하는 알', 'EGG', 180, '/images/characters/eggs/stag-beetle-egg.png'),
+(13, '장수풍뎅이 알', '헬스하는 장수풍뎅이로 성장하는 알', 'EGG', 220, '/images/characters/eggs/rhinoceros-beetle-egg.png'),
+(14, '장수하늘소 알', '헬스하는 장수하늘소로 성장하는 알', 'EGG', 260, '/images/characters/eggs/longhorn-beetle-egg.png'),
+(15, '장수말벌 알', '헬스하는 장수말벌로 성장하는 알', 'EGG', 320, '/images/characters/eggs/hornet-egg.png'),
+(16, '개미 알', '헬스하는 개미로 성장하는 알', 'EGG', 140, '/images/characters/eggs/ant-egg.png'),
+(17, '거미 알', '헬스하는 거미로 성장하는 알', 'EGG', 300, '/images/characters/eggs/spider-egg.png'),
+(18, '덤벨 랙', '다양한 무게의 덤벨을 정리한 2단 랙', 'MACHINE', 350, '/images/items/equipment/dumbbell-rack.png'),
+(19, '케틀벨 세트', '여러 무게로 구성된 케틀벨 운동 세트', 'MACHINE', 300, '/images/items/equipment/kettlebell-set.png'),
+(20, '조절식 벤치', '각도를 조절해 다양한 운동에 사용하는 벤치', 'MACHINE', 400, '/images/items/equipment/adjustable-bench.png'),
+(21, '파워 랙', '스쿼트와 바벨 운동을 위한 안전 랙', 'MACHINE', 700, '/images/items/equipment/power-rack.png'),
+(22, '벤치프레스', '가슴 운동을 위한 바벨 벤치프레스 세트', 'MACHINE', 650, '/images/items/equipment/bench-press.png'),
+(23, '케이블 머신', '다양한 당기기 운동이 가능한 듀얼 케이블 머신', 'MACHINE', 850, '/images/items/equipment/cable-machine.png'),
+(24, '실내 사이클', '홈짐에서 유산소 운동을 즐기는 실내 자전거', 'MACHINE', 500, '/images/items/equipment/indoor-bike.png'),
+(25, '트레드밀', '걷기와 달리기를 위한 홈짐 트레드밀', 'MACHINE', 800, '/images/items/equipment/treadmill.png');
 
 INSERT INTO ItemUser(userId, itemId, isPlaced)
 VALUES
 (1, 1, 1),
-(1, 3, 1),
-(1, 7, 0),
-(2, 2, 1),
-(2, 3, 0),
-(2, 5, 1),
-(2, 7, 0),
-(2, 8, 0),
-(3, 1, 0),
-(3, 4, 1),
-(3, 6, 1),
-(3, 8, 0);
+(1, 10, 1),
+(1, 11, 1),
+(1, 18, 0),
+(1, 21, 0),
+(2, 4, 1),
+(2, 8, 1),
+(2, 13, 1),
+(2, 20, 0),
+(2, 25, 0),
+(3, 3, 0),
+(3, 9, 1),
+(3, 15, 1),
+(3, 19, 0),
+(3, 24, 0);
 
 INSERT INTO PurchaseHistory(id, userId, itemId, createdAt)
 VALUES
 (1, 1, 1, '2026-10-20 09:00:00'),
-(2, 1, 3, '2026-10-22 13:30:00'),
-(3, 1, 7, '2026-11-02 18:10:00'),
-(4, 2, 2, '2026-10-24 10:20:00'),
-(5, 2, 3, '2026-10-30 16:45:00'),
-(6, 2, 5, '2026-11-03 08:15:00'),
-(7, 2, 7, '2026-11-06 19:35:00'),
-(8, 2, 8, '2026-11-09 07:50:00'),
-(9, 3, 1, '2026-10-26 11:05:00'),
-(10, 3, 4, '2026-11-01 15:25:00'),
-(11, 3, 6, '2026-11-05 22:10:00'),
-(12, 3, 8, '2026-11-08 12:40:00');
+(2, 1, 10, '2026-10-22 13:30:00'),
+(3, 1, 11, '2026-10-25 18:10:00'),
+(4, 1, 18, '2026-11-02 20:15:00'),
+(5, 1, 21, '2026-11-08 11:40:00'),
+(6, 2, 4, '2026-10-24 10:20:00'),
+(7, 2, 8, '2026-10-30 16:45:00'),
+(8, 2, 13, '2026-11-03 08:15:00'),
+(9, 2, 20, '2026-11-06 19:35:00'),
+(10, 2, 25, '2026-11-09 07:50:00'),
+(11, 3, 3, '2026-10-26 11:05:00'),
+(12, 3, 9, '2026-11-01 15:25:00'),
+(13, 3, 15, '2026-11-05 22:10:00'),
+(14, 3, 19, '2026-11-08 12:40:00'),
+(15, 3, 24, '2026-11-10 17:55:00');
 
 INSERT INTO MVPHistory(id, questionId, createdAt)
 VALUES
