@@ -5,6 +5,7 @@ const userRepo = require("../repositories/user.repository");
 const Answer = require("../model/answer.model");
 const pool = require("../config/db");
 const { setError, toPage } = require("../utils/util");
+const shopService = require("./shop.service");
 
 // 답변 작업이 가능한 질문인지: 없는 질문 + 차단 질문은 불가 (존재 여부를 숨기려 모두 404)
 function assertOpenQuestion(question) {
@@ -51,6 +52,7 @@ exports.acceptAnswer = async (question, answerId) => {
     const updated = await pool.withTransaction(async (conn) => {
         const updated = await answerRepo.update(answer.id, { isAccepted: 1 }, conn);
         await userRepo.addValue(answer.userId, { exp: 10, money: 10 }, conn);
+        await shopService.growEgg(answer.userId, 10, conn); 
         return updated;
     });
     return new Answer(updated);
