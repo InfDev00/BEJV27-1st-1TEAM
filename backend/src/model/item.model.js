@@ -8,6 +8,9 @@ class Item {
         this.imgUrl = row.imgUrl;
         this.isPlaced = row.isPlaced == 1;
         this.eggExp = row.eggExp;
+        this.isVisibility = row.category === "EGG"
+            ? (row.eggExp ?? 0) > 100
+            : true;
     }
 }
 
