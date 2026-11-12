@@ -1,3 +1,4 @@
+import { getItemCategoryLabel } from '../constants/itemCategories'
 // backend/db/testData.sql 의 Item 테스트 데이터와 같은 개발용 상점 목록입니다.
 // 상점 목록 API가 구현되면 이 파일 대신 shopApi에서 받은 데이터를 사용합니다.
 export const SHOP_ITEMS = [
@@ -29,11 +30,11 @@ export const SHOP_ITEMS = [
 ]
 
 export const SHOP_CATEGORIES = [
-    { value: 'ALL', label: '전체' },
-    { value: 'EGG', label: '벌레알' },
-    { value: 'MACHINE', label: '운동기구' },
-    { value: 'WALLPAPER', label: '벽지' },
-    { value: 'FLOOR', label: '바닥' },
+    { value: 'ALL', label: getItemCategoryLabel('ALL') },
+    { value: 'EGG', label: getItemCategoryLabel('EGG') },
+    { value: 'MACHINE', label: getItemCategoryLabel('MACHINE') },
+    { value: 'WALLPAPER', label: getItemCategoryLabel('WALLPAPER') },
+    { value: 'FLOOR', label: getItemCategoryLabel('FLOOR') },
 ]
 
 export const SHOP_CATEGORY_LABEL = Object.fromEntries(

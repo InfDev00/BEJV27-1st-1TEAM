@@ -1,3 +1,4 @@
+const { ITEM_CATEGORY, ITEM_CATEGORY_LABEL } = require("../constants/itemCategory");
 const pool = require("../config/db");
 const shopRepo = require("../repositories/shop.repository");
 const userRepo = require("../repositories/user.repository");
@@ -12,7 +13,7 @@ exports.purchaseItem = async (userId, itemId) => {
         if (!item) {
             throw setError(404, "해당 아이템은 없는 아이템입니다")
         }
-        if (item.category === "ADULT") {
+        if (item.category === ITEM_CATEGORY.ADULT) {
             throw setError(409, "해당 아이템은 구매할 수 없습니다")
         }
         const owned = await shopRepo.findItemUser(userId, itemId, conn);
@@ -24,7 +25,7 @@ exports.purchaseItem = async (userId, itemId) => {
         }
         const updatedUser = await userRepo.addValue(userId, { money: -item.cost }, conn);
 
-        await shopRepo.insertItemUser(userId, itemId, item.category === "EGG" ? 0 : null, conn)
+        await shopRepo.insertItemUser(userId, itemId, item.category === ITEM_CATEGORY.EGG ? 0 : null, conn)
         await shopRepo.insertPurchaseHistory(userId, itemId, conn)
 
         return { item: new Item(item), remainingPoint: updatedUser.money };
@@ -49,7 +50,7 @@ exports.growEgg = async (userId, amount, conn) => {
 
 exports.getCategories = async () => {
     const results = await shopRepo.findCategories();
-    const result = results.map(row => row.category)
+    const result = results.map(({ category }) => ({ value: category, label: ITEM_CATEGORY_LABEL[category] }))
     return result;
 };
 
@@ -60,6 +61,7 @@ exports.getShopItems = async (userId) => {
                                         name: row.name,
                                         content: row.content,
                                         category: row.category,
+                                        categoryLabel: ITEM_CATEGORY_LABEL[row.category],
                                         cost: row.cost,
                                         imgUrl: row.imgUrl,
                                         isOwned: row.isOwned === 1,

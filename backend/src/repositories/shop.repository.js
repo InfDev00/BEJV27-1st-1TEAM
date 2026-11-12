@@ -1,3 +1,4 @@
+const { ITEM_CATEGORY } = require("../constants/itemCategory");
 const pool = require("../config/db");
 
 exports.findItemById = async (id, conn = pool) => {
@@ -22,10 +23,10 @@ exports.findCategories = async (conn = pool) => {
     const sql = `
         SELECT DISTINCT category 
         FROM Item 
-        WHERE category <> 'ADULT' 
+        WHERE category <> ?
         ORDER BY category
     `;
-    const [rows] = await conn.query(sql);
+    const [rows] = await conn.query(sql, [ITEM_CATEGORY.ADULT]);
     return rows;
 }
 exports.findShopItems = async (userId, conn = pool ) => {
@@ -33,10 +34,10 @@ exports.findShopItems = async (userId, conn = pool ) => {
     SELECT i.*,
        EXISTS (SELECT 1 FROM ItemUser iu WHERE iu.itemId = i.id AND iu.userId = ?) AS isOwned
     FROM Item i
-    WHERE i.category <> 'ADULT'
+    WHERE i.category <> ?
     ORDER BY i.category, i.id
     `;
-    const [rows] = await conn.query(sql, [userId]);
+    const [rows] = await conn.query(sql, [userId, ITEM_CATEGORY.ADULT]);
     return rows;
     
 }
@@ -62,12 +63,12 @@ exports.findPlacedEgg = async (userId, conn = pool) => {
         FROM ItemUser iu
         JOIN Item i ON i.id = iu.itemId
         WHERE iu.userId = ?
-        AND i.category IN('EGG')
+        AND i.category = ?
         AND iu.isPlaced = 1
         ORDER BY iu.itemId
         LIMIT 1  
     `;
-    const [rows] = await conn.query(sql, [userId]);
+    const [rows] = await conn.query(sql, [userId, ITEM_CATEGORY.EGG]);
     return rows[0] ?? null;
 }
 

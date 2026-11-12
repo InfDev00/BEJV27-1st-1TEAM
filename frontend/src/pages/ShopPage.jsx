@@ -6,7 +6,8 @@ import { EmptyState } from '../components/common/StatusView'
 import { useAuth } from '../contexts/useAuth'
 import { useToast } from '../contexts/useToast'
 import { getErrorMessage } from '../api/client'
-import { getShopCategories, getShopItems, purchaseItem } from '../api/shopApi'
+import { getShopItems, purchaseItem } from '../api/shopApi'
+import { getItemCategoryLabel, loadShopCategoryOptions } from '../constants/itemCategories'
 import styles from './ShopPage.module.css'
 
 export default function ShopPage() {
@@ -26,15 +27,13 @@ export default function ShopPage() {
 
         async function loadItems() {
             try {
-                const [list, categoryList] = await Promise.all([getShopItems(), getShopCategories()])
-                if (!Array.isArray(list) || !Array.isArray(categoryList)) {
+                const [list, categoryList] = await Promise.all([getShopItems(), loadShopCategoryOptions()])
+                if (!Array.isArray(list)) {
                     throw new Error('상점 응답 형식이 올바르지 않습니다.')
                 }
                 if (active) {
                     setItems(list.filter((item) => item.category !== 'ADULT'))
-                    setCategories(categoryList.map((entry) => (
-                        typeof entry === 'string' ? { value: entry, label: entry } : entry
-                    )).filter((entry) => entry?.value && entry.value !== 'ADULT' && entry.value !== 'ALL'))
+                    setCategories(categoryList)
                 }
             } catch (error) {
                 if (active) setLoadError(getErrorMessage(error, '상품 목록을 불러오지 못했어요.'))
@@ -47,8 +46,8 @@ export default function ShopPage() {
         return () => { active = false }
     }, [])
 
-    const categoryOptions = [{ value: 'ALL', label: '전체' }, ...categories]
-    const categoryLabel = (value) => categoryOptions.find((entry) => entry.value === value)?.label ?? value
+    const categoryOptions = [{ value: 'ALL', label: getItemCategoryLabel('ALL') }, ...categories]
+    const categoryLabel = (value) => categoryOptions.find((entry) => entry.value === value)?.label ?? getItemCategoryLabel(value)
 
     const handleSelectItem = (item) => {
         if (isPurchasing) return
@@ -106,7 +105,7 @@ export default function ShopPage() {
                 <div>
                     <span className={styles.heroLabel}>오늘의 홈짐 업그레이드</span>
                     <h2>활동으로 모은 포인트로<br />나만의 공간을 꾸며요.</h2>
-                    <p>벌레알부터 운동기구까지, buGym 활동의 결과를 홈짐에 남겨보세요.</p>
+                    <p>알부터 운동기구까지, buGym 활동의 결과를 홈짐에 남겨보세요.</p>
                 </div>
                 <div className={styles.heroBug} aria-hidden="true">🐛</div>
             </section>
@@ -160,7 +159,7 @@ export default function ShopPage() {
                                 <span>상품 보기</span>
                             </button>
                             <div className={styles.cardBody}>
-                                <span className={styles.categoryTag}>{categoryLabel(item.category)}</span>
+                                <span className={styles.categoryTag}>{item.categoryLabel ?? categoryLabel(item.category)}</span>
                                 <h3>{item.name}</h3>
                                 <p>{item.content}</p>
                                 <div className={styles.cardFoot}>
@@ -179,7 +178,7 @@ export default function ShopPage() {
                 {selectedItem && (
                     <div className={styles.preview}>
                         <img src={selectedItem.imgUrl} alt={selectedItem.name} />
-                        <span className={styles.categoryTag}>{categoryLabel(selectedItem.category)}</span>
+                        <span className={styles.categoryTag}>{selectedItem.categoryLabel ?? categoryLabel(selectedItem.category)}</span>
                         <h3>{selectedItem.name}</h3>
                         <p>{selectedItem.content}</p>
                         {selectedItem.isOwned ? (
