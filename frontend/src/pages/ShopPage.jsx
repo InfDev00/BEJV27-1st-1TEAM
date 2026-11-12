@@ -70,7 +70,7 @@ export default function ShopPage() {
 
 
     const handlePurchase = async () => {
-        if (!selectedItem || isPurchasing) return
+        if (!selectedItem || selectedItem.isOwned || isPurchasing) return
         if (!isLoggedIn) {
             showToast('아이템을 구매하려면 로그인이 필요합니다.', 'error')
             return
@@ -79,6 +79,9 @@ export default function ShopPage() {
         setIsPurchasing(true)
         try {
             const purchase = await purchaseItem(selectedItem.id)
+            setItems((previousItems) => previousItems.map((item) =>
+                item.id === selectedItem.id ? { ...item, isOwned: true } : item
+            ))
             updateUser({ money: purchase.remainingPoint })
             setSelectedItem(null)
             showToast(`${purchase.item.name} 구매를 완료했어요.`)
@@ -162,8 +165,8 @@ export default function ShopPage() {
                                 <p>{item.content}</p>
                                 <div className={styles.cardFoot}>
                                     <strong>{item.cost.toLocaleString()} P</strong>
-                                    <Button size="sm" onClick={() => handleSelectItem(item)}>
-                                        구매하기
+                                    <Button size="sm" disabled={item.isOwned} onClick={() => handleSelectItem(item)}>
+                                        {item.isOwned ? '보유 중' : '구매하기'}
                                     </Button>
                                 </div>
                             </div>
@@ -172,32 +175,38 @@ export default function ShopPage() {
                 </section>
             )}
 
-            <Modal open={Boolean(selectedItem)} onClose={() => setSelectedItem(null)} title="상품 구매">
+            <Modal open={Boolean(selectedItem)} onClose={() => setSelectedItem(null)} title={selectedItem?.isOwned ? '상품 상세' : '상품 구매'}>
                 {selectedItem && (
                     <div className={styles.preview}>
                         <img src={selectedItem.imgUrl} alt={selectedItem.name} />
                         <span className={styles.categoryTag}>{categoryLabel(selectedItem.category)}</span>
                         <h3>{selectedItem.name}</h3>
                         <p>{selectedItem.content}</p>
-                        <div className={styles.paymentSummary}>
-                            <div>
-                                <span>보유 포인트</span>
-                                <strong>{Number(user?.money ?? 0).toLocaleString()} P</strong>
-                            </div>
-                            <div>
-                                <span>결제 포인트</span>
-                                <strong>- {selectedItem.cost.toLocaleString()} P</strong>
-                            </div>
-                            <div className={styles.remainingPoint}>
-                                <span>구매 후 포인트</span>
-                                <strong>{Math.max(0, Number(user?.money ?? 0) - selectedItem.cost).toLocaleString()} P</strong>
-                            </div>
-                        </div>
-                        <p className={styles.purchaseNotice}>구매하면 포인트가 즉시 차감되고 아이템이 내 홈짐에 추가됩니다.</p>
+                        {selectedItem.isOwned ? (
+                            <p className={styles.purchaseNotice}>이미 보유한 아이템은 다시 구매할 수 없어요.</p>
+                        ) : (
+                            <>
+                                <div className={styles.paymentSummary}>
+                                    <div>
+                                        <span>보유 포인트</span>
+                                        <strong>{Number(user?.money ?? 0).toLocaleString()} P</strong>
+                                    </div>
+                                    <div>
+                                        <span>결제 포인트</span>
+                                        <strong>- {selectedItem.cost.toLocaleString()} P</strong>
+                                    </div>
+                                    <div className={styles.remainingPoint}>
+                                        <span>구매 후 포인트</span>
+                                        <strong>{Math.max(0, Number(user?.money ?? 0) - selectedItem.cost).toLocaleString()} P</strong>
+                                    </div>
+                                </div>
+                                <p className={styles.purchaseNotice}>구매하면 포인트가 즉시 차감되고 아이템이 내 홈짐에 추가됩니다.</p>
+                            </>
+                        )}
                         <div className={styles.previewFoot}>
-                            <Button variant="secondary" onClick={() => setSelectedItem(null)}>취소</Button>
-                            <Button onClick={handlePurchase} disabled={isPurchasing}>
-                                {isPurchasing ? '구매 처리 중...' : `${selectedItem.cost.toLocaleString()} P로 구매`}
+                            <Button variant="secondary" onClick={() => setSelectedItem(null)}>{selectedItem.isOwned ? '닫기' : '취소'}</Button>
+                            <Button onClick={handlePurchase} disabled={selectedItem.isOwned || isPurchasing}>
+                                {selectedItem.isOwned ? '보유 중' : isPurchasing ? '구매 처리 중...' : `${selectedItem.cost.toLocaleString()} P로 구매`}
                             </Button>
                         </div>
                     </div>
