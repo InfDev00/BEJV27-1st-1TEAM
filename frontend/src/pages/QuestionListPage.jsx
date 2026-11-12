@@ -8,6 +8,7 @@ import Pagination from '../components/common/Pagination'
 import ConfirmDialog from '../components/common/ConfirmDialog'
 import { EmptyState, ErrorState, LoadingSkeleton } from '../components/common/StatusView'
 import { getQuestions, deleteQuestion } from '../api/questionApi'
+import { getErrorMessage } from '../api/client'
 import { useAuth } from '../contexts/useAuth'
 import { useToast } from '../contexts/useToast'
 import { PAGE_SIZE, SORT_OPTIONS, STATUS_FILTERS } from '../constants'
@@ -96,7 +97,7 @@ export default function QuestionListPage() {
       setDeleteTarget(null)
       setReloadCount((n) => n + 1)
     } catch (error) {
-      showToast(error.response?.data?.message || '삭제에 실패했어요', 'error')
+      showToast(getErrorMessage(error), 'error')
     } finally {
       setDeleting(false)
     }

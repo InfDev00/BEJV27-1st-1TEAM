@@ -14,6 +14,8 @@ import { getAllUser, getUserAnswers, getUserQuestions } from '../api/adminApi'
 import { formatDate } from '../utils/formatDate'
 import styles from './AdminPage.module.css'
 import { getMvpQuestions } from '../api/questionApi'
+import { useAsync } from '../hooks/useAsync'
+import { useToast } from '../contexts/useToast'
 
 // 신고 한 건을 표 한 줄 모양으로 바꿈 (신고는 질문 상세에서 접수 → api/reportApi.js 로 불러옴)
 const toReportRow = (r) => ({
@@ -28,35 +30,6 @@ const toReportRow = (r) => ({
   questionId: r.questionId,
 })
 
-// ※ 임시 회원 샘플 — 번호 · 닉네임은 연습용 서버(mockServer)의 작성자와 같게 맞춰서 '작성한 글 조회'가 동작함
-//   백엔드 연결 후에는 회원 목록 API 응답으로 교체
-const initialMembers = [
-  {
-    id: 1,
-    nickname: '운동하는버그',
-    email: 'test@bugym.com',
-    status: 'active',
-  },
-  {
-    id: 4,
-    nickname: '운동하는곰',
-    email: 'bear@example.com',
-    status: 'active',
-  },
-  {
-    id: 5,
-    nickname: '근육곰',
-    email: 'muscle@example.com',
-    status: 'blocked',
-  },
-  {
-    id: 6,
-    nickname: '스쿼트왕',
-    email: 'squat@example.com',
-    status: 'active',
-  },
-]
-
 // 회원이 작성한 글 조회 : 한 번에 보여줄 개수
 const ACTIVITY_PAGE_SIZE = 5
 
@@ -65,12 +38,8 @@ const REPORT_PAGE_SIZE = 5
 
 
 export default function AdminPage() {
+  const { showToast } = useToast()
   const [tab, setTab] = useState('reports')
-  const [reportTotal, setReportTotal] = useState(0)     // 서버가 알려준 전체 신고 수 (페이지 계산용)
-  const [unsolvedCount, setUnsolvedCount] = useState(0) // 미처리 신고 개수
-  const [reports, setReports] = useState([])
-  const [reportsStatus, setReportsStatus] = useState('loading') // 'loading' | 'ready' | 'error'
-  const [reloadCount, setReloadCount] = useState(0)
   const [members, setMembers] = useState([])
   const [membersLoading, setMembersLoading] = useState(true)
   const [membersError, setMembersError] = useState('')
@@ -84,25 +53,10 @@ export default function AdminPage() {
   const [activityPage, setActivityPage] = useState(1)
   const [activity, setActivity] = useState({ key: '', items: [], total: 0, error: false })
   const [notice, setNotice] = useState('')
-  const [mvpItems, setMvpItems] = useState([])
 
-  useEffect(() => {
-    let cancelled = false;
-  
-    getMvpQuestions(1, 100)
-      .then(({ items }) => {
-        if (!cancelled) {
-          setMvpItems(items);
-        }
-      })
-      .catch((error) => {
-        console.error('MVP 목록 조회 실패:', error);
-      });
-  
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  // MVP 목록
+  const { data: mvpPage, loading: mvpLoading, error: mvpError } = useAsync(() => getMvpQuestions(1, 100))
+  const mvpItems = mvpPage?.items ?? []
 
   useEffect(() => {
     if (tab !== 'members') return;
@@ -121,7 +75,7 @@ export default function AdminPage() {
             id: user.id,
             nickname: user.nickname,
             email: user.email,
-            status: user.state === 'BLOCKED' ? 'blocked' : 'active',
+            status: user.state.toLowerCase(), // 'active' | 'blocked' | 'withdrawn'
           }))
         );
       })
@@ -140,29 +94,22 @@ export default function AdminPage() {
   }, [tab]);
 
   // 신고 목록 불러오기 (필터 · 페이지가 바뀔 때마다 서버에서 한 페이지씩)
-  useEffect(() => {
-    let ignore = false
-    getReports({ status: reportFilter, page, size: REPORT_PAGE_SIZE })
-      .then(({ items, total }) => {
-        if (ignore) return
-        setReports(items.map(toReportRow))
-        setReportTotal(total)
-        setReportsStatus('ready')
-      })
-      .catch(() => {
-        if (!ignore) setReportsStatus('error')
-      })
-    return () => {
-      ignore = true
-    }
-  }, [reloadCount, reportFilter, page])
+  const {
+    data: reportsPage,
+    loading: reportsLoading,
+    error: reportsError,
+    reload: reloadReports,
+  } = useAsync(
+    () => getReports({ status: reportFilter, page, size: REPORT_PAGE_SIZE })
+      .then((res) => ({ ...res, items: res.items.map(toReportRow) })),
+    [reportFilter, page],
+  )
+  const reportTotal = reportsPage?.total ?? 0
 
   // 미처리 신고 개수 (미해결 목록의 total 을 사용)
-  useEffect(() => {
-    getReports({ status: 'processing', size: 1 })
-      .then(({ total }) => setUnsolvedCount(total))
-      .catch(() => {})
-  }, [reloadCount])
+  const { data: unsolvedPage, error: unsolvedError, reload: reloadUnsolved } = useAsync(
+    () => getReports({ status: 'processing', size: 1 }),
+  )
 
   // 회원이 작성한 글 불러오기 : 회원 · 탭 · 페이지가 바뀔 때마다 (key 가 다르면 '불러오는 중')
   const activityKey = viewMember ? `${viewMember.id}|${activityTab}|${activityPage}` : ''
@@ -193,10 +140,10 @@ export default function AdminPage() {
   // 신고 검색 (지금은 현재 페이지 안에서만 검색 — BE 검색 쿼리 확정 후 서버 검색으로 변경)
   const filteredReports = useMemo(
     () =>
-      reports.filter((r) =>
+      (reportsPage?.items ?? []).filter((r) =>
         `${r.title} ${r.reporter} ${r.reported}`.toLowerCase().includes(search.toLowerCase()),
       ),
-    [reports, search],
+    [reportsPage, search],
   )
 
   // 회원 검색
@@ -215,9 +162,10 @@ export default function AdminPage() {
     try {
       await solveReport(id)
       setNotice('신고를 완료 처리했습니다.')
-      setReloadCount((n) => n + 1)
+      reloadReports()
+      reloadUnsolved()
     } catch (error) {
-      setNotice(getErrorMessage(error))
+      showToast(getErrorMessage(error), 'error')
     }
   }
 
@@ -259,8 +207,8 @@ export default function AdminPage() {
       <div className={styles.statGrid}>
         <Card>
           <span className={styles.statLabel}>신고 접수 건수</span>
-          <strong className={styles.statNumber}>{unsolvedCount}</strong>
-          <span className={styles.statHint}>처리 대기 신고</span>
+          <strong className={styles.statNumber}>{unsolvedPage?.total ?? '-'}</strong>
+          <span className={styles.statHint}>{unsolvedError ? '개수를 불러오지 못했어요' : '처리 대기 신고'}</span>
         </Card>
       </div>
 
@@ -371,7 +319,7 @@ export default function AdminPage() {
                   </tr>
                 ))}
 
-                {reportsStatus === 'loading' && (
+                {reportsLoading && !reportsPage && (
                   <tr>
                     <td colSpan="8" className={styles.empty}>
                       신고 목록을 불러오는 중이에요...
@@ -379,17 +327,14 @@ export default function AdminPage() {
                   </tr>
                 )}
 
-                {reportsStatus === 'error' && (
+                {reportsError && (
                   <tr>
                     <td colSpan="8" className={styles.empty}>
                       신고 목록을 불러오지 못했어요.{' '}
                       <Button
                         size="sm"
                         variant="secondary"
-                        onClick={() => {
-                          setReportsStatus('loading')
-                          setReloadCount((n) => n + 1)
-                        }}
+                        onClick={reloadReports}
                       >
                         다시 시도
                       </Button>
@@ -397,7 +342,7 @@ export default function AdminPage() {
                   </tr>
                 )}
 
-                {reportsStatus === 'ready' && filteredReports.length === 0 && (
+                {reportsPage && filteredReports.length === 0 && (
                   <tr>
                     <td colSpan="8" className={styles.empty}>
                       검색 결과가 없습니다.
@@ -425,7 +370,7 @@ export default function AdminPage() {
             title="회원 관리"
             extra={
               <span className={styles.muted}>
-                총 {filteredMembers.length}명
+                총 {membersLoading ? '-' : filteredMembers.length}명
               </span>
             }
             className={styles.panel}
@@ -441,49 +386,56 @@ export default function AdminPage() {
             </div>
 
             <div className={styles.memberList}>
-              {filteredMembers.map((m) => (
-                <div className={styles.memberRow} key={m.id}>
-                  <div className={styles.memberInfo}>
-                    <BugAvatar level={m.id} />
+                {membersLoading ? (
+                    <p className={styles.empty}>회원 목록을 불러오는 중입니다.</p>
+                ) : membersError ? (<p className={styles.empty}>{membersError}</p>)
+                : (<>
+                    {filteredMembers.map((m) => (
+                        <div className={styles.memberRow} key={m.id}>
+                        <div className={styles.memberInfo}>
+                            <BugAvatar level={m.id} />
 
-                    <div>
-                      <strong>
-                        <button
-                          type="button"
-                          className={styles.memberLink}
-                          onClick={() => openMemberActivity(m)}
-                          aria-label={`${m.nickname} 회원이 작성한 질문과 답변 보기`}
+                            <div>
+                            <strong>
+                                <button
+                                type="button"
+                                className={styles.memberLink}
+                                onClick={() => openMemberActivity(m)}
+                                aria-label={`${m.nickname} 회원이 작성한 질문과 답변 보기`}
+                                >
+                                {m.nickname}
+                                </button>
+                            </strong>
+                            <span>
+                                {m.email} · 회원 번호 {m.id}
+                            </span>
+                            </div>
+                        </div>
+
+                        <Badge variant={m.status === 'withdrawn' ? 'unsolved' : m.status}>
+                            {m.status === 'active' ? '정상' : m.status === 'blocked' ? '정지' : '탈퇴'}
+                        </Badge>
+
+                        {m.status !== 'withdrawn' && (
+                        <Button
+                            size="sm"
+                            variant={
+                            m.status === 'active' ? 'danger' : 'lime'
+                            }
+                            onClick={() => setSelectedMember(m)}
                         >
-                          {m.nickname}
-                        </button>
-                      </strong>
-                      <span>
-                        {m.email} · 회원 번호 {m.id}
-                      </span>
-                    </div>
-                  </div>
+                            {m.status === 'active' ? '회원 정지' : '정지 해제'}
+                        </Button>
+                        )}
+                        </div>
+                    ))}
 
-                  <Badge variant={m.status}>
-                    {m.status === 'active' ? '정상' : '정지'}
-                  </Badge>
-
-                  <Button
-                    size="sm"
-                    variant={
-                      m.status === 'active' ? 'danger' : 'lime'
-                    }
-                    onClick={() => setSelectedMember(m)}
-                  >
-                    {m.status === 'active' ? '회원 정지' : '정지 해제'}
-                  </Button>
-                </div>
-              ))}
-
-              {filteredMembers.length === 0 && (
-                <p className={styles.empty}>
-                  검색 결과가 없습니다.
-                </p>
-              )}
+                    {filteredMembers.length === 0 && (
+                        <p className={styles.empty}>
+                        검색 결과가 없습니다.
+                        </p>
+                    )}
+                </>) }              
             </div>
           </Card>
 
@@ -595,6 +547,9 @@ export default function AdminPage() {
               />
             </div>
           </div>
+
+          {mvpError && <p className={styles.empty}>{getErrorMessage(mvpError)}</p>}
+          {mvpLoading && !mvpPage && <p className={styles.empty}>MVP 목록을 불러오는 중이에요...</p>}
 
           <div className={styles.mvpList}>
             {mvpItems

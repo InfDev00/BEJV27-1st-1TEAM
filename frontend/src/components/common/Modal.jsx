@@ -20,13 +20,17 @@ import styles from './Modal.module.css'
 // size     : 'md' (기본 420px) | 'lg' (넓은 내용 · 하우징 꾸미기)
 export default function Modal({ open, onClose, title, footer, size = 'md', children }) {
   const dialogRef = useRef(null)
+  const onCloseRef = useRef(onClose)
+
+  // 매 렌더링 시 최신으로 갱신. 부모 재렌더링 대비하여 분리
+  useEffect(() => { onCloseRef.current = onClose })
 
   useEffect(() => {
     if (!open) return
     // 열리면 모달로 포커스 이동 (키보드 사용자)
     dialogRef.current?.focus()
     const handleKey = (e) => {
-      if (e.key === 'Escape') onClose?.()
+      if (e.key === 'Escape') onCloseRef.current?.()
     }
     document.addEventListener('keydown', handleKey)
     // 모달 열린 동안 뒤 화면 스크롤 막기
@@ -36,7 +40,7 @@ export default function Modal({ open, onClose, title, footer, size = 'md', child
       document.removeEventListener('keydown', handleKey)
       document.body.style.overflow = prevOverflow
     }
-  }, [open, onClose])
+  }, [open])
 
   if (!open) return null
 

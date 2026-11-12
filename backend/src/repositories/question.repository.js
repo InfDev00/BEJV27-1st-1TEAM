@@ -34,6 +34,13 @@ exports.findById = async (id, userId, conn = pool) => {
 
             EXISTS (
                 SELECT 1
+                FROM Answer A
+                WHERE A.questionId = Q.id
+                  AND A.isAccepted = 1
+            ) AS solved,
+
+            EXISTS (
+                SELECT 1
                 FROM QuestionLike QL
                 WHERE QL.questionId = Q.id
                   AND QL.userId = ?
