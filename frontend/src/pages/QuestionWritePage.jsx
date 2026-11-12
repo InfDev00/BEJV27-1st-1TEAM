@@ -1,18 +1,16 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import Button from '../components/common/Button'
 import Card from '../components/common/Card'
 import Input from '../components/common/Input'
 import ConfirmDialog from '../components/common/ConfirmDialog'
 import { ErrorState, LoadingSkeleton } from '../components/common/StatusView'
-import { BODY_PARTS } from '../constants'
-import { createQuestion, getQuestion, updateQuestion } from '../api/questionApi'
+import { createQuestion, getQuestion, updateQuestion, getTags } from '../api/questionApi'
 import { useAuth } from '../contexts/useAuth'
 import { useToast } from '../contexts/useToast'
 import { clearDraft, loadDraft, saveDraft } from '../utils/questionDraft'
 import { formatDateTime } from '../utils/formatDate'
 import styles from './QuestionWritePage.module.css'
-import client from '../api/client'
 
 // ── 질문 작성 · 질문 수정 (같은 화면을 함께 사용) ──
 //   /questions/new                  → 질문 작성
@@ -30,16 +28,8 @@ export default function QuestionWritePage() {
 
   // 임시 저장한 글이 있으면 처음 화면을 그 내용으로 채움 (질문 작성 화면에 들어올 때 한 번만 읽음, 수정 화면은 제외)
   const [draft] = useState(() => (questionId ? null : loadDraft(user?.id)))
-  const draftIsEtc = draft?.questionType === 'etc'
-  const draftParts = draftIsEtc || !Array.isArray(draft?.bodyParts)
-    ? []
-    : draft.bodyParts.filter((part) => BODY_PARTS.includes(part)).slice(0, 1)
-
-  const [questionType, setQuestionType] = useState(draftIsEtc ? 'etc' : 'body')
-  const [bodyParts, setBodyParts] = useState(draftIsEtc ? ['기타(유산소,식단)'] : draft ? draftParts : [])
-  const [selectedEquipment, setSelectedEquipment] = useState(
-    typeof draft?.selectedEquipment === 'string' ? draft.selectedEquipment : '',
-  )
+  const [selectedTagId, setSelectedTagId] = useState(draft?.tagId ?? null)
+  const [selectedMachineId, setSelectedMachineId] = useState(draft?.machineId ?? null)
   const [title, setTitle] = useState(typeof draft?.title === 'string' ? draft.title : '')
   const [content, setContent] = useState(typeof draft?.content === 'string' ? draft.content : '')
   const [showCancel, setShowCancel] = useState(false)
@@ -50,40 +40,23 @@ export default function QuestionWritePage() {
   // 수정 화면 : 기존 질문을 불러오는 상태 ('loading' | 'ready' | 'error' | 'notfound')
   const [loadStatus, setLoadStatus] = useState(isEdit ? 'loading' : 'ready')
   const [reloadCount, setReloadCount] = useState(0)
-  const isEtc = bodyParts.includes('기타(유산소,식단)')
-  const [tags, setTags] = useState([])
+  const [tags, setTags] = useState(null)
 
-  const getExercisesByBodyParts = (parts) => tags
-    .filter((tag) => parts.includes(tag.name))
-    .flatMap((tag) => tag.machines ?? [])
-  const getEquipmentOptions = (parts) =>
-    getExercisesByBodyParts(parts).map((machine) => machine.name)
-
-  const selectedTag = tags.find(
-    (tag) => tag.name === bodyParts[0]
-  )
-
-  const selectedTagId = selectedTag?.id ?? null
-
-  const selectedMachine = selectedTag?.machines?.find(
-    (machine) => machine.name === selectedEquipment
-  )
-
-  const selectedMachineId = selectedMachine?.id ?? null
+  const selectedTag = tags?.find((tag) => tag.id === selectedTagId)
+  const machines = selectedTag?.machines ?? []
 
 
   useEffect(() => {
     let cancelled = false
 
-    client.get('/tags')
-      .then((res) => {
-        if (!cancelled) setTags(res.data.data ?? [])
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setMessage('운동부위 정보를 불러오지 못했습니다.')
+    getTags().then(data => {
+        if(!cancelled) setTags(data);
+    }).catch(() => {
+        if(!cancelled) {
+          setTags([]) // 로딩 표시를 끝내기 위해 빈 목록으로
+          setMessage('운동부위 정보를 불러오지 못했습니다.');
         }
-      })
+    })
 
     return () => {
       cancelled = true
@@ -104,10 +77,8 @@ export default function QuestionWritePage() {
           navigate(`/questions/${questionId}`, { replace: true })
           return
         }
-        const etc = !(question.bodyParts?.length > 0) // 부위가 없으면 기타(유산소 · 식단) 질문
-        setQuestionType(etc ? 'etc' : 'body')
-        setBodyParts(etc ? ['기타(유산소,식단)'] : question.bodyParts.slice(0, 1))
-        setSelectedEquipment(etc ? '' : question.exercises?.[0] ?? '')
+        setSelectedTagId(question.tagId)
+        setSelectedMachineId(question.machineId)
         setTitle(question.title ?? '')
         setContent(question.content ?? '')
         setLoadStatus('ready')
@@ -120,34 +91,22 @@ export default function QuestionWritePage() {
     }
   }, [questionId, reloadCount]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const equipmentOptions = useMemo(() => {
-    const related = tags
-      .filter((tag) => bodyParts.includes(tag.name))
-      .flatMap((tag) => tag.machines ?? [])
-      .map((machine) => machine.name)
-    const current = selectedEquipment && selectedEquipment !== '기구 없음' ? [selectedEquipment] : []
-    return [...new Set([...related, ...current])]
-  }, [tags, bodyParts, selectedEquipment])
-
-  const toggleBodyPart = (part) => {
-    const next = bodyParts.includes(part) ? [] : [part]
-    const nextEquipment = getEquipmentOptions(next)
-    setQuestionType(next.includes('기타(유산소,식단)') ? 'etc' : 'body')
-    setBodyParts(next)
-    if (selectedEquipment && !nextEquipment.includes(selectedEquipment)) setSelectedEquipment('')
+  // 부위 선택 : 같은 부위를 다시 누르면 해제, 부위가 바뀌면 기구 선택은 초기화
+  const toggleTag = (id) => {
+    setSelectedTagId((prev) => (prev === id ? null : id))
+    setSelectedMachineId(null)
   }
 
   // 임시 저장 : 지금 입력한 내용을 브라우저에 저장 (서버로는 보내지 않음)
   const handleSaveDraft = () => {
-    const isEmpty = !title.trim() && !content.trim() && (isEtc || !selectedEquipment)
+    const isEmpty = !title.trim() && !content.trim() && !selectedTagId
     if (isEmpty) {
       setMessage('임시 저장할 내용이 없어요. 제목이나 내용을 먼저 입력해 주세요.')
       return
     }
     const saved = saveDraft(user?.id, {
-      questionType,
-      bodyParts: isEtc ? [] : bodyParts,
-      selectedEquipment: isEtc ? '' : selectedEquipment,
+      tagId: selectedTagId,
+      machineId: selectedMachineId,
       title,
       content,
     })
@@ -165,34 +124,17 @@ export default function QuestionWritePage() {
       setMessage('질문 제목과 내용을 입력해 주세요.')
       return
     }
-    if (!isEtc && bodyParts.length === 0) {
-      setMessage('궁금한 운동 부위를 하나 이상 선택해 주세요.')
-      return
-    }
-    if (!selectedTagId) {
-      setMessage('운동부위 정보를 확인할 수 없습니다.')
-      return
-    }
-
-    if (
-      !isEtc &&
-      selectedEquipment &&
-      selectedEquipment !== '기구 없음' &&
-      !selectedMachineId
-    ) {
-      setMessage('선택한 운동이 DB에 등록되어 있지 않습니다.')
+    if (!selectedTag) {
+      setMessage('궁금한 운동 부위를 선택해 주세요.')
       return
     }
     setSubmitting(true)
     setMessage('')
     const payload = {
-      type: questionType,
       title: title.trim(),
       content: content.trim(),
       tagId: selectedTagId,
-      machineId: isEtc || selectedEquipment === '기구 없음'
-        ? null
-        : selectedMachineId,
+      machineId: selectedMachineId,
     }
     try {
       if (isEdit) {
@@ -255,64 +197,65 @@ export default function QuestionWritePage() {
 
       <form className={styles.form} onSubmit={submit}>
         <Card title="궁금한 운동 부위" className={styles.sectionCard}>
-          <p className={styles.description}>궁금한 운동 부위를 선택해 주세요. 기타(유산소,식단)는 다른 부위와 함께 선택할 수 없어요.</p>
-          <div className={styles.chipList}>
-            {BODY_PARTS.map((part) => (
-              <Button
-                type="button"
-                key={part}
-                className={`${styles.chip} ${bodyParts.includes(part) ? styles.chipActive : ''}`}
-                onClick={() => toggleBodyPart(part)}
-                aria-pressed={bodyParts.includes(part)}
-              >
-                {part}
-              </Button>
-            ))}
-          </div>
+          <p className={styles.description}>궁금한 운동 부위를 하나 선택해 주세요.</p>
+          {tags === null ? (
+            <LoadingSkeleton count={1} />
+          ) : (
+            <div className={styles.chipList}>
+              {tags.map((tag) => (
+                <Button
+                  type="button"
+                  key={tag.id}
+                  className={`${styles.chip} ${selectedTagId === tag.id ? styles.chipActive : ''}`}
+                  onClick={() => toggleTag(tag.id)}
+                  aria-pressed={selectedTagId === tag.id}
+                >
+                  {tag.name}
+                </Button>
+              ))}
+            </div>
+          )}
 
-          {!isEtc && (
+          {/* 기구 영역 : 선택한 부위에 연결된 기구가 있을 때만 (기구가 없는 태그면 숨김) */}
+          {machines.length > 0 && (
             <div className={styles.selectionArea}>
               <div className={styles.fieldGroup}>
                 <div className={styles.fieldHeading}>
                   <label>궁금한 운동 기구</label>
-                  <span>{bodyParts.length ? '선택한 부위와 관련된 기구' : '먼저 운동 부위를 선택해 주세요'}</span>
+                  <span>선택한 부위와 관련된 기구</span>
                 </div>
-                {bodyParts.length > 0 ? (
-                  <div className={styles.equipmentGrid}>
-                    {equipmentOptions.map((equipment) => {
-                      const exercise = getExercisesByBodyParts(bodyParts).find((item) => item.name === equipment)
-                      return (
-                        <button
-                          type="button"
-                          key={equipment}
-                          className={`${styles.equipmentButton} ${selectedEquipment === equipment ? styles.equipmentActive : ''}`}
-                          onClick={() => setSelectedEquipment(selectedEquipment === equipment ? '' : equipment)}
-                          aria-pressed={selectedEquipment === equipment}
-                          title={exercise?.content ?? equipment}
-                        >
-                          <span className={styles.equipmentVisual} aria-hidden="true">
-                            {exercise?.imgUrl && (
-                              <img
-                                src={exercise.imgUrl}
-                                alt=""
-                                loading="lazy"
-                                onError={(event) => { event.currentTarget.hidden = true }}
-                              />
-                            )}
-                          </span>
-                          <span className={styles.equipmentName}>{equipment}</span>
-                          {exercise?.content && (
-                            <span className={styles.equipmentDescription}>{exercise.content}</span>
+                <div className={styles.equipmentGrid}>
+                  {machines.map((machine) => {
+                    const active = selectedMachineId === machine.id
+                    return (
+                      <button
+                        type="button"
+                        key={machine.id}
+                        className={`${styles.equipmentButton} ${active ? styles.equipmentActive : ''}`}
+                        onClick={() => setSelectedMachineId(active ? null : machine.id)}
+                        aria-pressed={active}
+                        title={machine.content ?? machine.name}
+                      >
+                        <span className={styles.equipmentVisual} aria-hidden="true">
+                          {machine.imgUrl && (
+                            <img
+                              src={machine.imgUrl}
+                              alt=""
+                              loading="lazy"
+                              onError={(event) => { event.currentTarget.hidden = true }}
+                            />
                           )}
-                          <span className={styles.equipmentCheck}>{selectedEquipment === equipment ? '✓' : ''}</span>
-                        </button>
-                      )
-                    })}
-                  </div>
-                ) : (
-                  <p className={styles.emptyEquipment}>운동 부위를 선택하면 관련 기구가 표시됩니다.</p>
-                )}
-                <p className={styles.helper}>기구를 선택하지 않으면 ‘기구 없음’으로 등록돼요. 선택한 기구를 다시 누르면 해제돼요.</p>
+                        </span>
+                        <span className={styles.equipmentName}>{machine.name}</span>
+                        {machine.content && (
+                          <span className={styles.equipmentDescription}>{machine.content}</span>
+                        )}
+                        <span className={styles.equipmentCheck}>{active ? '✓' : ''}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+                <p className={styles.helper}>기구는 선택하지 않아도 돼요. 선택한 기구를 다시 누르면 해제돼요.</p>
               </div>
             </div>
           )}
@@ -329,12 +272,10 @@ export default function QuestionWritePage() {
               showCount
             />
             <Input
-              label={isEtc ? '자유 질문' : '상세 내용'}
+              label="상세 내용"
               multiline
               rows={8}
-              placeholder={isEtc
-                ? '유산소, 식단 등 궁금한 내용을 자유롭게 작성해 주세요.'
-                : '운동 경험이나 현재 상황, 궁금한 점을 자세히 작성해 주세요.'}
+              placeholder="운동 경험이나 현재 상황, 궁금한 점을 자세히 작성해 주세요."
               value={content}
               onChange={(event) => { setContent(event.target.value); setMessage('') }}
               maxLength={MAX_CONTENT_LENGTH}

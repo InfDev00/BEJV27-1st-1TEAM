@@ -167,3 +167,8 @@ export async function getMvpQuestions(page = 1, size = 100) {
       items: result.items.map(toQuestion),
     };
   }
+
+export async function getTags() {
+    const res = await client.get('/tags');
+    return res.data.data ?? [];
+}
