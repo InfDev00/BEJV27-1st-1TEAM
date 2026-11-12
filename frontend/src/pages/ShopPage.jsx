@@ -10,17 +10,24 @@ import { getErrorMessage } from '../api/client'
 import { purchaseItem } from '../api/shopApi'
 import styles from './ShopPage.module.css'
 
+const SORT_OPTIONS = [
+    { value: 'recommended', label: '추천순' },
+    { value: 'priceLow', label: '가격 낮은순' },
+    { value: 'priceHigh', label: '가격 높은순' },
+]
+
 export default function ShopPage() {
     const { user, isLoggedIn, updateUser } = useAuth()
     const { showToast } = useToast()
     const [category, setCategory] = useState('ALL')
     const [keyword, setKeyword] = useState('')
+    const [sort, setSort] = useState('recommended')
     const [selectedItem, setSelectedItem] = useState(null)
     const [isPurchasing, setIsPurchasing] = useState(false)
 
     const filteredItems = useMemo(() => {
         const normalizedKeyword = keyword.trim().toLowerCase()
-        return SHOP_ITEMS.filter((item) => {
+        const items = SHOP_ITEMS.filter((item) => {
             const matchesCategory = category === 'ALL' || item.category === category
             const matchesKeyword =
                 !normalizedKeyword ||
@@ -29,7 +36,10 @@ export default function ShopPage() {
             return matchesCategory && matchesKeyword
         })
 
-    }, [category, keyword])
+        if (sort === 'priceLow') return [...items].sort((a, b) => a.cost - b.cost)
+        if (sort === 'priceHigh') return [...items].sort((a, b) => b.cost - a.cost)
+        return items
+    }, [category, keyword, sort])
 
     const handlePurchase = async () => {
         if (!selectedItem || isPurchasing) return
@@ -50,7 +60,6 @@ export default function ShopPage() {
             setIsPurchasing(false)
         }
     }
-
     return (
         <PageContainer
             eyebrow="BUGYM SHOP"
@@ -71,7 +80,7 @@ export default function ShopPage() {
                 <div className={styles.heroBug} aria-hidden="true">🐛</div>
             </section>
 
-            <section className={styles.tools} aria-label="상품 검색 및 필터">
+            <section className={styles.tools} aria-label="상품 검색 및 정렬">
                 <div className={styles.categories} role="tablist" aria-label="상품 카테고리">
                     {SHOP_CATEGORIES.map((item) => (
                         <button
@@ -96,6 +105,14 @@ export default function ShopPage() {
                             onChange={(event) => setKeyword(event.target.value)}
                             placeholder="상품 이름을 검색해 보세요"
                         />
+                    </label>
+                    <label>
+                        <span className="sr-only">상품 정렬</span>
+                        <select value={sort} onChange={(event) => setSort(event.target.value)}>
+                            {SORT_OPTIONS.map((option) => (
+                                <option key={option.value} value={option.value}>{option.label}</option>
+                            ))}
+                        </select>
                     </label>
                 </div>
             </section>
