@@ -6,7 +6,7 @@ import { getToken, clearAuth } from '../utils/tokenStorage'
 // axios 인스턴스 (기본 주소 /api, 10초 제한)
 const client = axios.create({
     baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
-    timeout: 10000, // 10초
+    timeout: 10000,
     headers: { 'Content-Type': 'application/json' },
 })
 
