@@ -40,12 +40,20 @@ import ShopPage from '../pages/ShopPage'
 // 담당자는 PlaceholderPage 를 자기 페이지 컴포넌트로 바꾸기만 하면 됨
 // ❓ 관리자 하위 주소(/admin/reports …) 는 회의(F1) 후 추가
 
-const devRoutes = import.meta.env.DEV
+const devRoutes = import.meta.env.DEV // 개발용 라우터 
     ? [
-        { path: '/dev/components', element: <DevComponentsPage /> },
-        // 개발 중 질문 작성/상세 페이지를 로그인 없이 확인하기 위한 임시 경로
-        { path: '/test/question-write', element: <QuestionWritePage /> },
-        { path: '/test/question-detail/:questionId', element: <QuestionDetailPage /> },
+        { // 컴포넌트 확인용 페이지
+            path: '/dev/components',
+            element: <DevComponentsPage />
+        },
+        { // 개발 중 질문 작성 페이지를 로그인 없이 확인하기 위한 임시 경로
+            path: '/dev/question-write',
+            element: <QuestionWritePage />
+        },
+        { // 개발 중 질문 상세 페이지를 로그인 없이 확인하기 위한 임시 경로
+            path: '/dev/question-detail/:questionId',
+            element: <QuestionDetailPage />
+        },
     ]
     : []
 
@@ -53,12 +61,7 @@ const router = createBrowserRouter([
     {
         element: <RootLayout />,
         children: [
-            { path: '/', element: <MainPage /> },
-            {
-                path: '/questions',
-                element: <QuestionListPage />,
-            },
-            {
+            { // 로그인 사용자
                 element: <PrivateRoute />,
                 children: [
                     {
@@ -70,40 +73,62 @@ const router = createBrowserRouter([
                         path: '/questions/:questionId/edit',
                         element: <QuestionWritePage />,
                     },
-                    { path: '/mypage', element: <MyPage /> },
-                    { path: '/shop', element: <ShopPage /> },
+                    {
+                        path: '/mypage',
+                        element: <MyPage />
+                    },
+                    {
+                        path: '/shop',
+                        element: <ShopPage />
+                    },
                 ],
             },
-            // /questions/new 가 /:questionId 에 잡히지 않는 이유 : React Router 는 순서와 관계없이 더 구체적인 경로를 먼저 매칭
-            {
-                path: '/questions/:questionId',
-                element: <QuestionDetailPage />,
-            },
-            {
+            { // 관리자 사용자
                 element: <AdminRoute />,
                 children: [
-                    { path: '/admin', element: <AdminPage /> },
+                    {
+                        path: '/admin',
+                        element: <AdminPage />
+                    },
                 ],
             },
-            {
+            { // 비로그인 사용자만 로그인/회원가입 페이지 접근 가능, 로그인한 사용자가 로그인/회원가입 페이지 접근 시 기존 페이지로 전환
                 element: <GuestRoute />,
                 children: [
                     {
                         element: <AuthLayout />,
                         children: [
-                            { path: '/login', element: <LoginPage /> },
-                            { path: '/signup', element: <SignupPage /> },
+                            {
+                                path: '/login',
+                                element: <LoginPage />
+                            },
+                            {
+                                path: '/signup',
+                                element: <SignupPage />
+                            },
                         ],
                     },
                 ],
             },
+            { // 공개
+                path: '/',
+                element: <MainPage />
+            },
+            {
+                path: '/questions',
+                element: <QuestionListPage />,
+            },
+            {
+                path: '/questions/:questionId',
+                element: <QuestionDetailPage />,
+            },
             ...devRoutes,
-            { path: '*', element: <NotFoundPage /> },
+            { // 없는 URL 안내 
+                path: '*',
+                element: <NotFoundPage />
+            },
         ],
     },
 ])
-
-//임시 질문작성
-
 
 export default router
