@@ -5,7 +5,7 @@ import PrivateRoute from './PrivateRoute'
 import GuestRoute from './GuestRoute'
 import AdminRoute from './AdminRoute'
 import LoginPage from '../pages/LoginPage'
-import PlaceholderPage from '../pages/PlaceholderPage'
+// import PlaceholderPage from '../pages/PlaceholderPage' // 준비 중인 페이지입니다. 
 import NotFoundPage from '../pages/NotFoundPage'
 import DevComponentsPage from '../pages/DevComponentsPage'
 import QuestionDetailPage from '../pages/QuestionDetailPage'
@@ -41,66 +41,66 @@ import ShopPage from '../pages/ShopPage'
 // ❓ 관리자 하위 주소(/admin/reports …) 는 회의(F1) 후 추가
 
 const devRoutes = import.meta.env.DEV
-  ? [
-      { path: '/dev/components', element: <DevComponentsPage /> },
-      // 개발 중 질문 작성/상세 페이지를 로그인 없이 확인하기 위한 임시 경로
-      { path: '/test/question-write', element: <QuestionWritePage /> },
-      { path: '/test/question-detail/:questionId', element: <QuestionDetailPage /> },
+    ? [
+        { path: '/dev/components', element: <DevComponentsPage /> },
+        // 개발 중 질문 작성/상세 페이지를 로그인 없이 확인하기 위한 임시 경로
+        { path: '/test/question-write', element: <QuestionWritePage /> },
+        { path: '/test/question-detail/:questionId', element: <QuestionDetailPage /> },
     ]
-  : []
+    : []
 
 const router = createBrowserRouter([
-  {
-    element: <RootLayout />,
-    children: [
-      { path: '/', element: <MainPage /> },
-      {
-        path: '/questions',
-        element: <QuestionListPage />,
-      },
-      {
-        element: <PrivateRoute />,
+    {
+        element: <RootLayout />,
         children: [
-          {
-            path: '/questions/new',
-            element: <QuestionWritePage />,
-          },
-          {
-            // 질문 수정 : 작성 화면을 재사용 (주소에 질문 번호가 있으면 수정 모드)
-            path: '/questions/:questionId/edit',
-            element: <QuestionWritePage />,
-          },
-          { path: '/mypage', element: <MyPage /> },
-          { path: '/shop', element: <ShopPage /> },
+            { path: '/', element: <MainPage /> },
+            {
+                path: '/questions',
+                element: <QuestionListPage />,
+            },
+            {
+                element: <PrivateRoute />,
+                children: [
+                    {
+                        path: '/questions/new',
+                        element: <QuestionWritePage />,
+                    },
+                    {
+                        // 질문 수정 : 작성 화면을 재사용 (주소에 질문 번호가 있으면 수정 모드)
+                        path: '/questions/:questionId/edit',
+                        element: <QuestionWritePage />,
+                    },
+                    { path: '/mypage', element: <MyPage /> },
+                    { path: '/shop', element: <ShopPage /> },
+                ],
+            },
+            // /questions/new 가 /:questionId 에 잡히지 않는 이유 : React Router 는 순서와 관계없이 더 구체적인 경로를 먼저 매칭
+            {
+                path: '/questions/:questionId',
+                element: <QuestionDetailPage />,
+            },
+            {
+                element: <AdminRoute />,
+                children: [
+                    { path: '/admin', element: <AdminPage /> },
+                ],
+            },
+            {
+                element: <GuestRoute />,
+                children: [
+                    {
+                        element: <AuthLayout />,
+                        children: [
+                            { path: '/login', element: <LoginPage /> },
+                            { path: '/signup', element: <SignupPage /> },
+                        ],
+                    },
+                ],
+            },
+            ...devRoutes,
+            { path: '*', element: <NotFoundPage /> },
         ],
-      },
-      // /questions/new 가 /:questionId 에 잡히지 않는 이유 : React Router 는 순서와 관계없이 더 구체적인 경로를 먼저 매칭
-      {
-        path: '/questions/:questionId',
-        element: <QuestionDetailPage />,
-      },
-      {
-        element: <AdminRoute />,
-        children: [
-          { path: '/admin', element: <AdminPage /> },
-        ],
-      },
-      {
-        element: <GuestRoute />,
-        children: [
-          {
-            element: <AuthLayout />,
-            children: [
-              { path: '/login', element: <LoginPage /> },
-              { path: '/signup', element: <SignupPage /> },
-            ],
-          },
-        ],
-      },
-      ...devRoutes,
-      { path: '*', element: <NotFoundPage /> },
-    ],
-  },
+    },
 ])
 
 //임시 질문작성
