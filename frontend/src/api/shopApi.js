@@ -5,11 +5,6 @@ export async function getShopItems() {
     return response.data?.data ?? response.data;
 }
 
-export async function getShopItem(itemId) {
-    const response = await client.get(`/shop/items/${itemId}`);
-    return response.data?.data ?? response.data;
-}
-
 export async function getShopCategories() {
     const response = await client.get('/shop/categories');
     return response.data?.data ?? response.data;

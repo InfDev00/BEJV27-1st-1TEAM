@@ -6,7 +6,7 @@ import { EmptyState } from '../components/common/StatusView'
 import { useAuth } from '../contexts/useAuth'
 import { useToast } from '../contexts/useToast'
 import { getErrorMessage } from '../api/client'
-import { getShopCategories, getShopItem, getShopItems, purchaseItem } from '../api/shopApi'
+import { getShopCategories, getShopItems, purchaseItem } from '../api/shopApi'
 import styles from './ShopPage.module.css'
 
 export default function ShopPage() {
@@ -19,7 +19,6 @@ export default function ShopPage() {
     const [category, setCategory] = useState('ALL')
     const [keyword, setKeyword] = useState('')
     const [selectedItem, setSelectedItem] = useState(null)
-    const [isLoadingDetail, setIsLoadingDetail] = useState(false)
     const [isPurchasing, setIsPurchasing] = useState(false)
 
     useEffect(() => {
@@ -51,20 +50,9 @@ export default function ShopPage() {
     const categoryOptions = [{ value: 'ALL', label: '전체' }, ...categories]
     const categoryLabel = (value) => categoryOptions.find((entry) => entry.value === value)?.label ?? value
 
-    const handleSelectItem = async (itemId) => {
-        if (isLoadingDetail || isPurchasing) return
-        setIsLoadingDetail(true)
-        try {
-            const item = await getShopItem(itemId)
-            if (!item || item.id == null || item.category === 'ADULT') {
-                throw new Error('상품 상세 정보를 확인할 수 없습니다.')
-            }
-            setSelectedItem(item)
-        } catch (error) {
-            showToast(getErrorMessage(error, '상품 상세 정보를 불러오지 못했어요.'), 'error')
-        } finally {
-            setIsLoadingDetail(false)
-        }
+    const handleSelectItem = (item) => {
+        if (isPurchasing) return
+        setSelectedItem(item)
     }
 
     const filteredItems = useMemo(() => {
@@ -164,7 +152,7 @@ export default function ShopPage() {
                 <section className={styles.grid} aria-label="상품 목록">
                     {filteredItems.map((item) => (
                         <article key={item.id} className={styles.card}>
-                            <button type="button" className={styles.imageButton} disabled={isLoadingDetail} onClick={() => handleSelectItem(item.id)}>
+                            <button type="button" className={styles.imageButton} onClick={() => handleSelectItem(item)}>
                                 <img src={item.imgUrl} alt="" />
                                 <span>상품 보기</span>
                             </button>
@@ -174,7 +162,7 @@ export default function ShopPage() {
                                 <p>{item.content}</p>
                                 <div className={styles.cardFoot}>
                                     <strong>{item.cost.toLocaleString()} P</strong>
-                                    <Button size="sm" disabled={isLoadingDetail} onClick={() => handleSelectItem(item.id)}>
+                                    <Button size="sm" onClick={() => handleSelectItem(item)}>
                                         구매하기
                                     </Button>
                                 </div>
