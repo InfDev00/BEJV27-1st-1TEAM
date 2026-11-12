@@ -1,35 +1,85 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import PageContainer from '../layouts/PageContainer'
 import Button from '../components/common/Button'
 import Modal from '../components/common/Modal'
 import { EmptyState } from '../components/common/StatusView'
 import { useAuth } from '../contexts/useAuth'
 import { useToast } from '../contexts/useToast'
-import { SHOP_CATEGORIES, SHOP_CATEGORY_LABEL, SHOP_ITEMS } from '../data/shopItems'
 import { getErrorMessage } from '../api/client'
-import { purchaseItem } from '../api/shopApi'
+import { getShopCategories, getShopItem, getShopItems, purchaseItem } from '../api/shopApi'
 import styles from './ShopPage.module.css'
 
 export default function ShopPage() {
     const { user, isLoggedIn, updateUser } = useAuth()
     const { showToast } = useToast()
+    const [items, setItems] = useState([])
+    const [categories, setCategories] = useState([])
+    const [isLoading, setIsLoading] = useState(true)
+    const [loadError, setLoadError] = useState('')
     const [category, setCategory] = useState('ALL')
     const [keyword, setKeyword] = useState('')
     const [selectedItem, setSelectedItem] = useState(null)
+    const [isLoadingDetail, setIsLoadingDetail] = useState(false)
     const [isPurchasing, setIsPurchasing] = useState(false)
+
+    useEffect(() => {
+        let active = true
+
+        async function loadItems() {
+            try {
+                const [list, categoryList] = await Promise.all([getShopItems(), getShopCategories()])
+                if (!Array.isArray(list) || !Array.isArray(categoryList)) {
+                    throw new Error('상점 응답 형식이 올바르지 않습니다.')
+                }
+                if (active) {
+                    setItems(list.filter((item) => item.category !== 'ADULT'))
+                    setCategories(categoryList.map((entry) => (
+                        typeof entry === 'string' ? { value: entry, label: entry } : entry
+                    )).filter((entry) => entry?.value && entry.value !== 'ADULT' && entry.value !== 'ALL'))
+                }
+            } catch (error) {
+                if (active) setLoadError(getErrorMessage(error, '상품 목록을 불러오지 못했어요.'))
+            } finally {
+                if (active) setIsLoading(false)
+            }
+        }
+
+        loadItems()
+        return () => { active = false }
+    }, [])
+
+    const categoryOptions = [{ value: 'ALL', label: '전체' }, ...categories]
+    const categoryLabel = (value) => categoryOptions.find((entry) => entry.value === value)?.label ?? value
+
+    const handleSelectItem = async (itemId) => {
+        if (isLoadingDetail || isPurchasing) return
+        setIsLoadingDetail(true)
+        try {
+            const item = await getShopItem(itemId)
+            if (!item || item.id == null || item.category === 'ADULT') {
+                throw new Error('상품 상세 정보를 확인할 수 없습니다.')
+            }
+            setSelectedItem(item)
+        } catch (error) {
+            showToast(getErrorMessage(error, '상품 상세 정보를 불러오지 못했어요.'), 'error')
+        } finally {
+            setIsLoadingDetail(false)
+        }
+    }
 
     const filteredItems = useMemo(() => {
         const normalizedKeyword = keyword.trim().toLowerCase()
-        return SHOP_ITEMS.filter((item) => {
+        return items.filter((item) => {
             const matchesCategory = category === 'ALL' || item.category === category
             const matchesKeyword =
                 !normalizedKeyword ||
                 item.name.toLowerCase().includes(normalizedKeyword) ||
-                item.content.toLowerCase().includes(normalizedKeyword)
+                (item.content ?? '').toLowerCase().includes(normalizedKeyword)
             return matchesCategory && matchesKeyword
         })
 
-    }, [category, keyword])
+    }, [items, category, keyword])
+
 
     const handlePurchase = async () => {
         if (!selectedItem || isPurchasing) return
@@ -72,7 +122,7 @@ export default function ShopPage() {
 
             <section className={styles.tools} aria-label="상품 검색 및 필터">
                 <div className={styles.categories} role="tablist" aria-label="상품 카테고리">
-                    {SHOP_CATEGORIES.map((item) => (
+                    {categoryOptions.map((item) => (
                         <button
                             key={item.value}
                             type="button"
@@ -100,27 +150,31 @@ export default function ShopPage() {
             </section>
 
             <div className={styles.resultHead}>
-                <h2>{SHOP_CATEGORY_LABEL[category]}</h2>
-                <span>{filteredItems.length}개의 상품</span>
+                <h2>{categoryLabel(category)}</h2>
+                {!isLoading && !loadError && <span>{filteredItems.length}개의 상품</span>}
             </div>
 
-            {filteredItems.length === 0 ? (
+            {isLoading ? (
+                <p role="status">상품 목록을 불러오는 중이에요.</p>
+            ) : loadError ? (
+                <p role="alert">{loadError}</p>
+            ) : filteredItems.length === 0 ? (
                 <EmptyState title="조건에 맞는 상품이 없어요" description="검색어나 카테고리를 바꿔보세요." />
             ) : (
                 <section className={styles.grid} aria-label="상품 목록">
                     {filteredItems.map((item) => (
                         <article key={item.id} className={styles.card}>
-                            <button type="button" className={styles.imageButton} onClick={() => setSelectedItem(item)}>
+                            <button type="button" className={styles.imageButton} disabled={isLoadingDetail} onClick={() => handleSelectItem(item.id)}>
                                 <img src={item.imgUrl} alt="" />
                                 <span>상품 보기</span>
                             </button>
                             <div className={styles.cardBody}>
-                                <span className={styles.categoryTag}>{SHOP_CATEGORY_LABEL[item.category]}</span>
+                                <span className={styles.categoryTag}>{categoryLabel(item.category)}</span>
                                 <h3>{item.name}</h3>
                                 <p>{item.content}</p>
                                 <div className={styles.cardFoot}>
                                     <strong>{item.cost.toLocaleString()} P</strong>
-                                    <Button size="sm" onClick={() => setSelectedItem(item)}>
+                                    <Button size="sm" disabled={isLoadingDetail} onClick={() => handleSelectItem(item.id)}>
                                         구매하기
                                     </Button>
                                 </div>
@@ -130,15 +184,11 @@ export default function ShopPage() {
                 </section>
             )}
 
-            <p className={styles.devNotice}>
-                현재 상품 목록은 DB 테스트 데이터와 동일한 개발용 목록입니다. 구매 API가 연결되면 상품을 포인트로 바로 구매할 수 있습니다.
-            </p>
-
             <Modal open={Boolean(selectedItem)} onClose={() => setSelectedItem(null)} title="상품 구매">
                 {selectedItem && (
                     <div className={styles.preview}>
                         <img src={selectedItem.imgUrl} alt={selectedItem.name} />
-                        <span className={styles.categoryTag}>{SHOP_CATEGORY_LABEL[selectedItem.category]}</span>
+                        <span className={styles.categoryTag}>{categoryLabel(selectedItem.category)}</span>
                         <h3>{selectedItem.name}</h3>
                         <p>{selectedItem.content}</p>
                         <div className={styles.paymentSummary}>
