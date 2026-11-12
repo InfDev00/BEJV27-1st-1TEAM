@@ -131,7 +131,7 @@ exports.updateMyInfo = async (userId, nickname, conn = pool) => {
 
 exports.findMyItems = async (userId, conn = pool) => {
     const sql = `
-        SELECT i.*, iu.isPlaced, iu.eggExp
+        SELECT i.*, iu.isPlaced, iu.eggExp, iu.isVisible
         FROM ItemUser iu
         JOIN Item i on i.id = iu.itemId
         WHERE iu.userId = ?
@@ -142,7 +142,7 @@ exports.findMyItems = async (userId, conn = pool) => {
 
 exports.findMyPlacedItems = async (userId, conn = pool) => {
     const sql = `
-        SELECT i.*, iu.isPlaced, iu.eggExp
+        SELECT i.*, iu.isPlaced, iu.eggExp, iu.isVisible
         FROM ItemUser iu
         JOIN Item i on i.id = iu.itemId
         WHERE iu.userId = ?
@@ -154,14 +154,14 @@ exports.findMyPlacedItems = async (userId, conn = pool) => {
 
 exports.updatePlacedItem = async (userId, itemId, conn = pool) => {
     const [items] = await conn.query(`
-        SELECT iu.isPlaced, i.category
+        SELECT iu.isPlaced, iu.isVisible, i.category
         FROM ItemUser iu
         JOIN Item i ON i.id = iu.itemId
         WHERE iu.userId = ? AND iu.itemId = ?
         FOR UPDATE
     `, [userId, itemId]);
     const item = items[0];
-    if (!item) return null;
+    if (!item || Number(item.isVisible) !== 1) return null;
 
     if (item.isPlaced === 1) {
         await conn.query(`
@@ -184,7 +184,7 @@ exports.updatePlacedItem = async (userId, itemId, conn = pool) => {
     }
 
     const [rows] = await conn.query(`
-        SELECT i.*, iu.isPlaced, iu.eggExp
+        SELECT i.*, iu.isPlaced, iu.eggExp, iu.isVisible
         FROM ItemUser iu
         JOIN Item i ON i.id = iu.itemId
         WHERE iu.userId = ? AND iu.itemId = ?

@@ -1,4 +1,4 @@
-const { ITEM_CATEGORY, ITEM_CATEGORY_LABEL } = require("../constants/itemCategory");
+const { ITEM_CATEGORY_LABEL } = require("../constants/itemCategory");
 
 class Item {
     constructor(row) {
@@ -11,9 +11,7 @@ class Item {
         this.imgUrl = row.imgUrl;
         this.isPlaced = row.isPlaced == 1;
         this.eggExp = row.eggExp;
-        this.isVisibility = row.category === ITEM_CATEGORY.EGG
-            ? (row.eggExp ?? 0) > 100
-            : true;
+        this.isVisible = row.isVisible;
     }
 }
 
