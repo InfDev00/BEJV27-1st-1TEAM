@@ -92,7 +92,7 @@ export default function AdminPage() {
             id: user.id,
             nickname: user.nickname,
             email: user.email,
-            status: user.state === 'BLOCKED' ? 'blocked' : 'active',
+            status: user.state.toLowerCase(), // 'active' | 'blocked' | 'withdrawn'
           }))
         );
       })
@@ -438,10 +438,11 @@ export default function AdminPage() {
                             </div>
                         </div>
 
-                        <Badge variant={m.status}>
-                            {m.status === 'active' ? '정상' : '정지'}
+                        <Badge variant={m.status === 'withdrawn' ? 'unsolved' : m.status}>
+                            {m.status === 'active' ? '정상' : m.status === 'blocked' ? '정지' : '탈퇴'}
                         </Badge>
 
+                        {m.status !== 'withdrawn' && (
                         <Button
                             size="sm"
                             variant={
@@ -451,6 +452,7 @@ export default function AdminPage() {
                         >
                             {m.status === 'active' ? '회원 정지' : '정지 해제'}
                         </Button>
+                        )}
                         </div>
                     ))}
 
