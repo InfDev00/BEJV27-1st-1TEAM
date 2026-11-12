@@ -24,15 +24,13 @@ export default function AuthProvider({ children }) {
     setUser(null)
   }, [])
 
-  const updateUser = useCallback((updates) => {
-    setUser((currentUser) => {
-      if (!currentUser) return currentUser
-      const nextUser = { ...currentUser, ...updates }
-      saveAuth(getToken(), nextUser)
-      return nextUser
+  const updateUser = useCallback((patch) => {
+    setUser(prev => {
+      const next = { ...prev, ...patch };
+      saveAuth(getToken(), next);
+      return next;
     })
   }, [])
-
   // axios 응답 인터셉터가 401 을 받으면 'auth:logout' 이벤트를 보냄 → 화면 상태도 로그아웃으로
   useEffect(() => {
     const handleForcedLogout = () => setUser(null)

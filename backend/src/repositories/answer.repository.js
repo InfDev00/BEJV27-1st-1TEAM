@@ -1,4 +1,5 @@
 const pool = require("../config/db");
+const { PROFILE_IMG_SQL } = require("./sql/profile.sql");
 
 exports.findAll = async (questionId, conn = pool) => {
     const sql = "SELECT * FROM Answer WHERE questionId = ?";
@@ -14,15 +15,7 @@ exports.findAllByQuestionId = async (page, size, questionId, conn = pool) => {
             A.content,
             U.id AS userId,
             U.nickname,
-            (
-                SELECT I.imgUrl
-                FROM ItemUser IU
-                JOIN Item I ON I.id = IU.itemId
-                WHERE IU.userId = U.id
-                  AND IU.isPlaced = 1
-                  AND I.category = 'EGG'
-                  LIMIT 1
-            ) AS profileImgUrl,
+            ${PROFILE_IMG_SQL} AS profileImgUrl,
             U.exp,
             A.isAccepted,
             A.createdAt,
@@ -50,15 +43,7 @@ exports.findById = async (id, conn = pool) => {
         SELECT
             A.*,
             U.nickname,
-            (
-                SELECT I.imgUrl
-                FROM ItemUser IU
-                JOIN Item I ON I.id = IU.itemId
-                WHERE IU.userId = U.id
-                  AND IU.isPlaced = 1
-                  AND I.category = 'EGG'
-                  LIMIT 1
-            ) AS profileImgUrl,
+            ${PROFILE_IMG_SQL} AS profileImgUrl,
             U.exp
         FROM Answer A
         JOIN User U ON U.id = A.userId

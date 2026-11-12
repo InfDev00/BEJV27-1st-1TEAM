@@ -42,9 +42,9 @@ export default function LoginForm({ onSuccess }) {
                 setError('이메일 또는 비밀번호를 확인하세요.')
             }
             else if (status === 403) {
-                setError('이용이 제한된 계정입니다.')
+                setError('접근할 수 없는 계정입니다.')
             }
-            else { setError(getErrorMessage(err, '로그인에 실패했습니다.')) }
+            else { setError(getErrorMessage(err)) }
         } finally {
             setLoading(false)
         }
@@ -53,7 +53,7 @@ export default function LoginForm({ onSuccess }) {
     return (
         <form className={styles.form} onSubmit={handleSubmit} noValidate>
             <h1 className={styles.title}>로그인</h1>
-            <Input label="이메일" name="email" type="email" value={form.email} onChange={handleChange} autoComplete="email" autoFocus/>
+            <Input label="이메일" name="email" type="email" value={form.email} onChange={handleChange} autoComplete="email" autoFocus />
             <Input
                 label="비밀번호"
                 name="password"
@@ -67,7 +67,7 @@ export default function LoginForm({ onSuccess }) {
                 {loading ? '로그인 중…' : '로그인'}
             </Button>
             {import.meta.env.DEV && USE_MOCK && <p className={styles.devHint}>
-                mock 계정 : test@bugym.com / test1234 <br/> 
+                mock 계정 : test@bugym.com / test1234 <br />
                 관리자 admin@bugym.com / admin1234
             </p>}
             <p className={styles.bottom}>

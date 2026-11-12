@@ -8,6 +8,7 @@ import Pagination from '../components/common/Pagination'
 import ConfirmDialog from '../components/common/ConfirmDialog'
 import { EmptyState, ErrorState, LoadingSkeleton } from '../components/common/StatusView'
 import { getQuestions, deleteQuestion } from '../api/questionApi'
+import { getErrorMessage } from '../api/client'
 import { useAuth } from '../contexts/useAuth'
 import { useToast } from '../contexts/useToast'
 import { PAGE_SIZE, SORT_OPTIONS, STATUS_FILTERS } from '../constants'
@@ -96,7 +97,7 @@ export default function QuestionListPage() {
       setDeleteTarget(null)
       setReloadCount((n) => n + 1)
     } catch (error) {
-      showToast(error.response?.data?.message || '삭제에 실패했어요', 'error')
+      showToast(getErrorMessage(error), 'error')
     } finally {
       setDeleting(false)
     }
@@ -207,8 +208,8 @@ export default function QuestionListPage() {
                     <Badge variant={item.solved ? 'solved' : 'unsolved'}>{item.solved ? '해결됨' : '미해결'}</Badge>
                     {item.mvp && <Badge variant="mvp">MVP</Badge>}
                     {item.category && (
-                     <span className={styles.category}>[{item.category}]</span>
-                        )}
+                      <span className={styles.category}>[{item.category}]</span>
+                    )}
                   </div>
                   {/* 제목 링크가 행 전체를 덮어서, 행 어디를 눌러도 상세로 이동 */}
                   <Link to={`/questions/${item.questionId}`} className={styles.titleLink}>
@@ -223,13 +224,12 @@ export default function QuestionListPage() {
                     </button>
                   )}
                   <div className={styles.stats}>
-                    <div className={styles.heart} aria-label={`좋아요 ${item.likeCount}개`}>
+                    <div className={`${styles.heart} ${item.liked ? styles.liked : ''}`} aria-label={`좋아요 ${item.likeCount}개`}>
                       <svg viewBox="0 0 48 44" aria-hidden="true">
                         <path d="M24 41 C8 29 3 21 3 14 C3 7.5 8 3 14 3 C18.5 3 22 5.5 24 9 C26 5.5 29.5 3 34 3 C40 3 45 7.5 45 14 C45 21 40 29 24 41 Z" />
                       </svg>
                       <span className={styles.heartText}>
                         <strong>{item.likeCount}</strong>
-                        <small>좋아요</small>
                       </span>
                     </div>
                     <div className={styles.answerBox} aria-label={`답변 ${item.answerCount}개`}>

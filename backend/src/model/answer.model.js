@@ -1,3 +1,5 @@
+const { toLevel } = require("../utils/util");
+
 class Answer {
     constructor(row) {
         this.id = row.id;
@@ -8,7 +10,7 @@ class Answer {
             id: row.userId,
             nickname: row.nickname,
             imgUrl: row.profileImgUrl,
-            level: Math.floor(row.exp / 100)
+            level: toLevel(row.exp)
         }
 
         this.isAccepted = row.isAccepted;

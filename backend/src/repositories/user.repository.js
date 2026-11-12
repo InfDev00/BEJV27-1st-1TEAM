@@ -1,3 +1,5 @@
+const { PROFILE_IMG_SQL } = require("./sql/profile.sql");
+
 const pool = require("../config/db");
 
 // 관리자에서만 호출되므로 state에 따른 처리 미포함
@@ -21,9 +23,15 @@ exports.findByNickname = async (nickname, conn = pool) => {
 }
 
 exports.findById = async (id, conn = pool) => {
-    const sql = "SELECT * FROM User WHERE id = ?";
+    const sql = `SELECT U.*, ${PROFILE_IMG_SQL} AS imgUrl FROM User U WHERE U.id = ?`;
     const [rows] = await conn.query(sql, [id]);
     return rows[0] ?? null;
+}
+
+exports.findProfileImgUrl = async (userId, conn = pool) => {
+    const sql = `SELECT ${PROFILE_IMG_SQL} AS imgUrl FROM User U WHERE U.id = ?`;
+    const [rows] = await conn.query(sql, [userId]);
+    return rows[0]?.imgUrl ?? null;
 }
 
 exports.create = async (json, conn = pool) => {
@@ -111,15 +119,13 @@ exports.findMyIsAcceptedAnswers = async (page, size, userId, conn = pool) => {
     return { rows, count };
 }
 
-exports.updateMyInfo = async (userId, email, nickname, hashedPassword, conn = pool) => {
+exports.updateMyInfo = async (userId, nickname, conn = pool) => {
     const sql = `
         UPDATE User
-        SET email = ?,
-            nickname = ?,
-            password = ?
+        SET nickname = ?
         WHERE id = ?
     `;
-    await conn.query(sql, [email, nickname, hashedPassword, userId]);
+    await conn.query(sql, [nickname, userId]);
     return exports.findById(userId, conn);
 }
 
