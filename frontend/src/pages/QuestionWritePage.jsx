@@ -11,6 +11,7 @@ import { useToast } from '../contexts/useToast'
 import { clearDraft, loadDraft, saveDraft } from '../utils/questionDraft'
 import { formatDateTime } from '../utils/formatDate'
 import styles from './QuestionWritePage.module.css'
+import { useAsync } from '../hooks/useAsync'
 
 // ── 질문 작성 · 질문 수정 (같은 화면을 함께 사용) ──
 //   /questions/new                  → 질문 작성
@@ -40,28 +41,11 @@ export default function QuestionWritePage() {
   // 수정 화면 : 기존 질문을 불러오는 상태 ('loading' | 'ready' | 'error' | 'notfound')
   const [loadStatus, setLoadStatus] = useState(isEdit ? 'loading' : 'ready')
   const [reloadCount, setReloadCount] = useState(0)
-  const [tags, setTags] = useState(null)
+  // 운동 부위(태그) 목록 : 없으면 불러오는 중
+  const { data: tags, error: tagsError, reload: reloadTags } = useAsync(getTags)
 
   const selectedTag = tags?.find((tag) => tag.id === selectedTagId)
   const machines = selectedTag?.machines ?? []
-
-
-  useEffect(() => {
-    let cancelled = false
-
-    getTags().then(data => {
-        if(!cancelled) setTags(data);
-    }).catch(() => {
-        if(!cancelled) {
-          setTags([]) // 로딩 표시를 끝내기 위해 빈 목록으로
-          setMessage('운동부위 정보를 불러오지 못했습니다.');
-        }
-    })
-
-    return () => {
-      cancelled = true
-    }
-  }, [])
 
   // ── 수정 화면 : 기존 질문 불러와서 입력칸 채우기 ──
   useEffect(() => {
@@ -198,7 +182,9 @@ export default function QuestionWritePage() {
       <form className={styles.form} onSubmit={submit}>
         <Card title="궁금한 운동 부위" className={styles.sectionCard}>
           <p className={styles.description}>궁금한 운동 부위를 하나 선택해 주세요.</p>
-          {tags === null ? (
+          {tagsError ? (
+            <ErrorState message="운동부위 정보를 불러오지 못했어요" onRetry={reloadTags} />
+          ) : !tags ? (
             <LoadingSkeleton count={1} />
           ) : (
             <div className={styles.chipList}>

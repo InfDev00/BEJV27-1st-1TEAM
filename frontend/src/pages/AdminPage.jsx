@@ -14,6 +14,7 @@ import { getAllUser, getUserAnswers, getUserQuestions } from '../api/adminApi'
 import { formatDate } from '../utils/formatDate'
 import styles from './AdminPage.module.css'
 import { getMvpQuestions } from '../api/questionApi'
+import { useAsync } from '../hooks/useAsync'
 
 // 신고 한 건을 표 한 줄 모양으로 바꿈 (신고는 질문 상세에서 접수 → api/reportApi.js 로 불러옴)
 const toReportRow = (r) => ({
@@ -37,11 +38,6 @@ const REPORT_PAGE_SIZE = 5
 
 export default function AdminPage() {
   const [tab, setTab] = useState('reports')
-  const [reportTotal, setReportTotal] = useState(0)     // 서버가 알려준 전체 신고 수 (페이지 계산용)
-  const [unsolvedCount, setUnsolvedCount] = useState(0) // 미처리 신고 개수
-  const [reports, setReports] = useState([])
-  const [reportsStatus, setReportsStatus] = useState('loading') // 'loading' | 'ready' | 'error'
-  const [reloadCount, setReloadCount] = useState(0)
   const [members, setMembers] = useState([])
   const [membersLoading, setMembersLoading] = useState(true)
   const [membersError, setMembersError] = useState('')
@@ -55,25 +51,10 @@ export default function AdminPage() {
   const [activityPage, setActivityPage] = useState(1)
   const [activity, setActivity] = useState({ key: '', items: [], total: 0, error: false })
   const [notice, setNotice] = useState('')
-  const [mvpItems, setMvpItems] = useState([])
 
-  useEffect(() => {
-    let cancelled = false;
-  
-    getMvpQuestions(1, 100)
-      .then(({ items }) => {
-        if (!cancelled) {
-          setMvpItems(items);
-        }
-      })
-      .catch((error) => {
-        console.error('MVP 목록 조회 실패:', error);
-      });
-  
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  // MVP 목록
+  const { data: mvpPage, loading: mvpLoading, error: mvpError } = useAsync(() => getMvpQuestions(1, 100))
+  const mvpItems = mvpPage?.items ?? []
 
   useEffect(() => {
     if (tab !== 'members') return;
@@ -111,29 +92,22 @@ export default function AdminPage() {
   }, [tab]);
 
   // 신고 목록 불러오기 (필터 · 페이지가 바뀔 때마다 서버에서 한 페이지씩)
-  useEffect(() => {
-    let ignore = false
-    getReports({ status: reportFilter, page, size: REPORT_PAGE_SIZE })
-      .then(({ items, total }) => {
-        if (ignore) return
-        setReports(items.map(toReportRow))
-        setReportTotal(total)
-        setReportsStatus('ready')
-      })
-      .catch(() => {
-        if (!ignore) setReportsStatus('error')
-      })
-    return () => {
-      ignore = true
-    }
-  }, [reloadCount, reportFilter, page])
+  const {
+    data: reportsPage,
+    loading: reportsLoading,
+    error: reportsError,
+    reload: reloadReports,
+  } = useAsync(
+    () => getReports({ status: reportFilter, page, size: REPORT_PAGE_SIZE })
+      .then((res) => ({ ...res, items: res.items.map(toReportRow) })),
+    [reportFilter, page],
+  )
+  const reportTotal = reportsPage?.total ?? 0
 
   // 미처리 신고 개수 (미해결 목록의 total 을 사용)
-  useEffect(() => {
-    getReports({ status: 'processing', size: 1 })
-      .then(({ total }) => setUnsolvedCount(total))
-      .catch(() => {})
-  }, [reloadCount])
+  const { data: unsolvedPage, error: unsolvedError, reload: reloadUnsolved } = useAsync(
+    () => getReports({ status: 'processing', size: 1 }),
+  )
 
   // 회원이 작성한 글 불러오기 : 회원 · 탭 · 페이지가 바뀔 때마다 (key 가 다르면 '불러오는 중')
   const activityKey = viewMember ? `${viewMember.id}|${activityTab}|${activityPage}` : ''
@@ -164,10 +138,10 @@ export default function AdminPage() {
   // 신고 검색 (지금은 현재 페이지 안에서만 검색 — BE 검색 쿼리 확정 후 서버 검색으로 변경)
   const filteredReports = useMemo(
     () =>
-      reports.filter((r) =>
+      (reportsPage?.items ?? []).filter((r) =>
         `${r.title} ${r.reporter} ${r.reported}`.toLowerCase().includes(search.toLowerCase()),
       ),
-    [reports, search],
+    [reportsPage, search],
   )
 
   // 회원 검색
@@ -186,7 +160,8 @@ export default function AdminPage() {
     try {
       await solveReport(id)
       setNotice('신고를 완료 처리했습니다.')
-      setReloadCount((n) => n + 1)
+      reloadReports()
+      reloadUnsolved()
     } catch (error) {
       setNotice(getErrorMessage(error))
     }
@@ -230,8 +205,8 @@ export default function AdminPage() {
       <div className={styles.statGrid}>
         <Card>
           <span className={styles.statLabel}>신고 접수 건수</span>
-          <strong className={styles.statNumber}>{unsolvedCount}</strong>
-          <span className={styles.statHint}>처리 대기 신고</span>
+          <strong className={styles.statNumber}>{unsolvedPage?.total ?? '-'}</strong>
+          <span className={styles.statHint}>{unsolvedError ? '개수를 불러오지 못했어요' : '처리 대기 신고'}</span>
         </Card>
       </div>
 
@@ -342,7 +317,7 @@ export default function AdminPage() {
                   </tr>
                 ))}
 
-                {reportsStatus === 'loading' && (
+                {reportsLoading && !reportsPage && (
                   <tr>
                     <td colSpan="8" className={styles.empty}>
                       신고 목록을 불러오는 중이에요...
@@ -350,17 +325,14 @@ export default function AdminPage() {
                   </tr>
                 )}
 
-                {reportsStatus === 'error' && (
+                {reportsError && (
                   <tr>
                     <td colSpan="8" className={styles.empty}>
                       신고 목록을 불러오지 못했어요.{' '}
                       <Button
                         size="sm"
                         variant="secondary"
-                        onClick={() => {
-                          setReportsStatus('loading')
-                          setReloadCount((n) => n + 1)
-                        }}
+                        onClick={reloadReports}
                       >
                         다시 시도
                       </Button>
@@ -368,7 +340,7 @@ export default function AdminPage() {
                   </tr>
                 )}
 
-                {reportsStatus === 'ready' && filteredReports.length === 0 && (
+                {reportsPage && filteredReports.length === 0 && (
                   <tr>
                     <td colSpan="8" className={styles.empty}>
                       검색 결과가 없습니다.
@@ -573,6 +545,9 @@ export default function AdminPage() {
               />
             </div>
           </div>
+
+          {mvpError && <p className={styles.empty}>{getErrorMessage(mvpError)}</p>}
+          {mvpLoading && !mvpPage && <p className={styles.empty}>MVP 목록을 불러오는 중이에요...</p>}
 
           <div className={styles.mvpList}>
             {mvpItems
