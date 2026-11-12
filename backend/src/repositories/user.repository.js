@@ -28,6 +28,12 @@ exports.findById = async (id, conn = pool) => {
     return rows[0] ?? null;
 }
 
+exports.findProfileImgUrl = async (userId, conn = pool) => {
+    const sql = `SELECT ${PROFILE_IMG_SQL} AS imgUrl FROM User U WHERE U.id = ?`;
+    const [rows] = await conn.query(sql, [userId]);
+    return rows[0]?.imgUrl ?? null;
+}
+
 exports.create = async (json, conn = pool) => {
     const sql = `INSERT INTO User (email, password, nickname, role) VALUES (?,?,?,?)`;
     const params = [json.email, json.password, json.nickname, json.role];
