@@ -9,12 +9,17 @@ import Modal from '../components/common/Modal'
 import ConfirmDialog from '../components/common/ConfirmDialog'
 import { EmptyState, ErrorState, LoadingSkeleton } from '../components/common/StatusView'
 import styles from './QuestionDetailPage.module.css'
-import { acceptAnswer, createAnswer, deleteAnswer, deleteQuestion, getQuestion, toggleLike, toggleMvp, updateAnswer } from '../api/questionApi'
+import { acceptAnswer, createAnswer, deleteAnswer, deleteQuestion, getQuestion, getAnswers, toggleLike, toggleMvp, updateAnswer } from '../api/questionApi'
 import { createReport } from '../api/reportApi'
 import { getErrorMessage } from '../api/client'
 import { useAuth } from '../contexts/useAuth'
 import { useToast } from '../contexts/useToast'
 import { formatDate, formatDateTime } from '../utils/formatDate'
+import { useAsync } from '../hooks/useAsync'
+import Pagination from '../components/common/Pagination'
+
+// 답변 한 페이지 개수
+const ANSWER_PAGE_SIZE = 10
 
 // ── 질문 상세 (와이어프레임 08) ──
 // 주소의 질문 번호(/questions/:questionId)로 질문 한 건을 불러와서 보여줌
@@ -97,8 +102,21 @@ export default function QuestionDetailPage() {
   const refresh = () => setReloadCount((n) => n + 1)
   const loading = state.id !== questionId
   const question = state.question
-  const answers = question?.answers ?? []
-  const hasAcceptedAnswer = answers.some((item) => item.accepted)
+  const hasAcceptedAnswer = Boolean(question?.solved)
+
+  // ── 답변 목록 (페이지 단위) ──
+  const [page, setAnswerPage] = useState(1)
+  const {
+    data: answersPage,
+    error: answersError,
+    reload: reloadAnswers,
+  } = useAsync(() => getAnswers(questionId, page, ANSWER_PAGE_SIZE), [questionId, page])
+  const answers = answersPage?.items ?? []
+  const answerTotal = answersPage?.total ?? question?.answerCount ?? 0
+  const answerTotalPages = Math.max(1, Math.ceil(answerTotal / ANSWER_PAGE_SIZE))
+
+  // 보고 싶은 페이지로 이동 (지금 페이지면 같은 페이지를 다시 불러옴)
+  const showAnswerPage = (next) => (next === page ? reloadAnswers() : setAnswerPage(next))
 
   // 수정 · 삭제 가능한 사람 : 작성자 본인 또는 관리자
   // (화면 표시용 — 실제 수정·삭제 권한 검사는 백엔드에서 반드시 해야 함)
@@ -148,7 +166,7 @@ export default function QuestionDetailPage() {
       setEditingAnswer(null)
       setEditContent('')
       showToast('답변을 수정했어요')
-      refresh()
+      reloadAnswers()
     } catch (error) {
       showError(error)
     } finally {
@@ -186,7 +204,8 @@ export default function QuestionDetailPage() {
       await deleteAnswer(questionId, answerDeleteTarget)
       setAnswerDeleteTarget(null)
       showToast('답변을 삭제했어요')
-      refresh()
+      // 페이지의 마지막 한 개를 지웠으면 앞 페이지로 (빈 페이지가 보이지 않게)
+      showAnswerPage(answers.length === 1 && page > 1 ? page - 1 : page)
     } catch (error) {
       setAnswerDeleteTarget(null)
       showError(error)
@@ -243,7 +262,8 @@ export default function QuestionDetailPage() {
       await createAnswer(question.questionId, content)
       setAnswer('')
       setNotice('답변이 등록되었습니다.')
-      refresh()
+      // 새 답변은 맨 뒤에 붙으므로 마지막 페이지로 이동
+      showAnswerPage(Math.ceil((answerTotal + 1) / ANSWER_PAGE_SIZE))
     } catch (error) {
       showError(error)
     } finally {
@@ -261,7 +281,9 @@ export default function QuestionDetailPage() {
     try {
       await acceptAnswer(question.questionId, answerId)
       setNotice('답변을 채택했습니다. 채택된 답변은 목록 최상단에 표시됩니다.')
-      refresh() // 서버 기준으로 다시 불러와서 해결됨 상태까지 함께 갱신
+      // 해결됨으로 바꾸고, 채택된 답변이 맨 앞에 오는 1페이지로 이동 (질문은 다시 부르지 않음 → 조회수 그대로)
+      setState((prev) => ({ ...prev, question: { ...prev.question, solved: true } }))
+      showAnswerPage(1)
     } catch (error) {
       showError(error)
     }
@@ -331,11 +353,6 @@ export default function QuestionDetailPage() {
       </main>
     )
   }
-
-  // 채택된 답변은 항상 답변 목록의 가장 위에 표시합니다.
-  const sortedAnswers = [...answers].sort(
-    (a, b) => Number(b.accepted) - Number(a.accepted)
-  )
 
   return (
     <main className={styles.page}>
@@ -427,12 +444,17 @@ export default function QuestionDetailPage() {
 
       <section className={styles.answersSection}>
         <div className={styles.answerHeading}>
-          <h2>답변 <span>{answers.length}개</span></h2>
+          <h2>답변 <span>{answerTotal}개</span></h2>
           {hasAcceptedAnswer && <Badge variant="adopted">채택된 답변 있음</Badge>}
         </div>
 
+        {answersError && (
+          <ErrorState message={getErrorMessage(answersError)} onRetry={reloadAnswers} />
+        )}
+
         <div className={styles.answerList}>
-          {sortedAnswers.map((item) => (
+          {/* 채택된 답변은 백엔드가 항상 맨 앞(1페이지 첫 번째)으로 정렬해서 내려줌 */}
+          {answers.map((item) => (
             <Card key={item.answerId} className={`${styles.answerCard} ${item.accepted ? styles.acceptedCard : ''}`}>
               <div className={styles.answerTop}>
                 <div className={styles.author}>
@@ -501,6 +523,8 @@ export default function QuestionDetailPage() {
             </Card>
           ))}
         </div>
+
+        <Pagination page={page} totalPages={answerTotalPages} onChange={setAnswerPage} />
       </section>
 
       <Card title="답변 작성" className={styles.writeCard}>

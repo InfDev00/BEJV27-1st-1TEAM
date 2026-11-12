@@ -89,24 +89,24 @@ export async function getQuestions(params = {}) {
   }
 
 
- // 질문 상세 조회 (질문 + 답변 목록)
-  export async function getQuestion(questionId) {
-    if (USE_MOCK) return mockServer.getQuestion(questionId)
-  
-    const [questionRes, answersRes] = await Promise.all([
-      client.get(`/questions/${questionId}`),
-      client.get(`/questions/${questionId}/answers`),
-    ])
-  
-    const question = toQuestion(questionRes.data.data)
-    const answers = answersRes.data.data.map(toAnswer)
-  
-    return {
-      ...question,
-      answers,
-      solved: answers.some((answer) => answer.accepted),
-    }
+// 질문 상세 조회 (질문만 · 이 요청마다 백엔드가 조회수 +1 · 해결 여부는 solved)
+export async function getQuestion(questionId) {
+  if (USE_MOCK) return mockServer.getQuestion(questionId)
+  const res = await client.get(`/questions/${questionId}`)
+  return toQuestion(res.data.data)
+}
+
+// 답변 목록 조회 (페이지 단위 · 채택된 답변이 항상 맨 앞 · 조회수를 올리지 않음)
+export async function getAnswers(questionId, page = 1, size = 10) {
+  if (USE_MOCK) {
+    const all = [...(await mockServer.getQuestion(questionId)).answers]
+      .sort((a, b) => Number(b.accepted) - Number(a.accepted))
+    return { items: all.slice((page - 1) * size, page * size), total: all.length, page, size }
   }
+  const res = await client.get(`/questions/${questionId}/answers`, { params: { page, size } })
+  const result = toPage(res)
+  return { ...result, items: result.items.map(toAnswer) }
+}
 
 
 // 답변 등록
