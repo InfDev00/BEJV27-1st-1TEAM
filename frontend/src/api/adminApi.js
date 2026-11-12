@@ -28,8 +28,8 @@ export async function getUserAnswers(userId, params) {
 }
 
 // 회원 차단
-export async function blockUser(userId, body) {
-  const res = await client.patch(`/admin/users/${userId}/block`, body)
+export async function blockUser(userId) {
+  const res = await client.patch(`/admin/users/${userId}/block`)
   return res.data.data
 }
 
