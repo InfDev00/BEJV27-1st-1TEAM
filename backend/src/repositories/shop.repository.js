@@ -28,6 +28,18 @@ exports.findCategories = async (conn = pool) => {
     const [rows] = await conn.query(sql);
     return rows;
 }
+exports.findShopItems = async (userId, conn = pool ) => {
+    const sql = `
+    SELECT i.*,
+       EXISTS (SELECT 1 FROM ItemUser iu WHERE iu.itemId = i.id AND iu.userId = ?) AS isOwned
+    FROM Item i
+    WHERE i.category <> 'ADULT'
+    ORDER BY i.category, i.id
+    `;
+    const [rows] = await conn.query(sql, [userId]);
+    return rows;
+    
+}
 exports.insertItemUser = async (userId, itemId, eggExp, conn = pool) => {
     const sql = `
         INSERT INTO ItemUser(userId, itemId, eggExp) VALUES (?, ?, ?)  

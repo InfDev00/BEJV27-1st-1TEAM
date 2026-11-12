@@ -16,4 +16,9 @@ const getCategories = async (req, res) => {
     setMsg(res, "상점 카테고리 조회 성공", result);
 };
 
-module.exports = { purchaseItem, getCategories };
+const getShopItems = async (req, res) => {
+    const result = await shopService.getShopItems(req.user.id)
+    setMsg(res, "상점 아이템 목록 조회 성공", result)
+};
+
+module.exports = { purchaseItem, getCategories, getShopItems };
