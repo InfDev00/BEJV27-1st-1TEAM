@@ -28,35 +28,6 @@ const toReportRow = (r) => ({
   questionId: r.questionId,
 })
 
-// ※ 임시 회원 샘플 — 번호 · 닉네임은 연습용 서버(mockServer)의 작성자와 같게 맞춰서 '작성한 글 조회'가 동작함
-//   백엔드 연결 후에는 회원 목록 API 응답으로 교체
-const initialMembers = [
-  {
-    id: 1,
-    nickname: '운동하는버그',
-    email: 'test@bugym.com',
-    status: 'active',
-  },
-  {
-    id: 4,
-    nickname: '운동하는곰',
-    email: 'bear@example.com',
-    status: 'active',
-  },
-  {
-    id: 5,
-    nickname: '근육곰',
-    email: 'muscle@example.com',
-    status: 'blocked',
-  },
-  {
-    id: 6,
-    nickname: '스쿼트왕',
-    email: 'squat@example.com',
-    status: 'active',
-  },
-]
-
 // 회원이 작성한 글 조회 : 한 번에 보여줄 개수
 const ACTIVITY_PAGE_SIZE = 5
 
@@ -425,7 +396,7 @@ export default function AdminPage() {
             title="회원 관리"
             extra={
               <span className={styles.muted}>
-                총 {filteredMembers.length}명
+                총 {membersLoading ? '-' : filteredMembers.length}명
               </span>
             }
             className={styles.panel}
@@ -441,49 +412,54 @@ export default function AdminPage() {
             </div>
 
             <div className={styles.memberList}>
-              {filteredMembers.map((m) => (
-                <div className={styles.memberRow} key={m.id}>
-                  <div className={styles.memberInfo}>
-                    <BugAvatar level={m.id} />
+                {membersLoading ? (
+                    <p className={styles.empty}>회원 목록을 불러오는 중입니다.</p>
+                ) : membersError ? (<p className={styles.empty}>{membersError}</p>)
+                : (<>
+                    {filteredMembers.map((m) => (
+                        <div className={styles.memberRow} key={m.id}>
+                        <div className={styles.memberInfo}>
+                            <BugAvatar level={m.id} />
 
-                    <div>
-                      <strong>
-                        <button
-                          type="button"
-                          className={styles.memberLink}
-                          onClick={() => openMemberActivity(m)}
-                          aria-label={`${m.nickname} 회원이 작성한 질문과 답변 보기`}
+                            <div>
+                            <strong>
+                                <button
+                                type="button"
+                                className={styles.memberLink}
+                                onClick={() => openMemberActivity(m)}
+                                aria-label={`${m.nickname} 회원이 작성한 질문과 답변 보기`}
+                                >
+                                {m.nickname}
+                                </button>
+                            </strong>
+                            <span>
+                                {m.email} · 회원 번호 {m.id}
+                            </span>
+                            </div>
+                        </div>
+
+                        <Badge variant={m.status}>
+                            {m.status === 'active' ? '정상' : '정지'}
+                        </Badge>
+
+                        <Button
+                            size="sm"
+                            variant={
+                            m.status === 'active' ? 'danger' : 'lime'
+                            }
+                            onClick={() => setSelectedMember(m)}
                         >
-                          {m.nickname}
-                        </button>
-                      </strong>
-                      <span>
-                        {m.email} · 회원 번호 {m.id}
-                      </span>
-                    </div>
-                  </div>
+                            {m.status === 'active' ? '회원 정지' : '정지 해제'}
+                        </Button>
+                        </div>
+                    ))}
 
-                  <Badge variant={m.status}>
-                    {m.status === 'active' ? '정상' : '정지'}
-                  </Badge>
-
-                  <Button
-                    size="sm"
-                    variant={
-                      m.status === 'active' ? 'danger' : 'lime'
-                    }
-                    onClick={() => setSelectedMember(m)}
-                  >
-                    {m.status === 'active' ? '회원 정지' : '정지 해제'}
-                  </Button>
-                </div>
-              ))}
-
-              {filteredMembers.length === 0 && (
-                <p className={styles.empty}>
-                  검색 결과가 없습니다.
-                </p>
-              )}
+                    {filteredMembers.length === 0 && (
+                        <p className={styles.empty}>
+                        검색 결과가 없습니다.
+                        </p>
+                    )}
+                </>) }              
             </div>
           </Card>
 
