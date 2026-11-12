@@ -34,3 +34,43 @@ exports.insertPurchaseHistory = async (userId, itemId, conn = pool) => {
     const [result] = await conn.query(sql, params);
     return result;
 }
+exports.findPlacedEgg = async (userId, conn = pool) => {
+    const sql = `
+        SELECT iu.itemId, iu.eggExp, i.evolveItemId
+        FROM ItemUser iu
+        JOIN Item i ON i.id = iu.itemId
+        WHERE iu.userId = ?
+        AND i.category IN('EGG')
+        AND iu.isPlaced = 1
+        ORDER BY iu.itemId
+        LIMIT 1  
+    `;
+    const [rows] = await conn.query(sql, [userId]);
+    return rows[0] ?? null;
+}
+
+exports.addEggExp = async (userId, itemId, amount, conn = pool) => {
+    const sql = `
+        UPDATE ItemUser SET eggExp = eggExp + ? WHERE userId = ? AND itemId = ?
+    `;
+    const params = [amount, userId, itemId,];
+    const [result] = await conn.query(sql, params);
+    return result;
+}
+
+exports.evolveEgg = async (userId, eggId, adultId, conn = pool) => {
+    const sqlUpdate = `
+    UPDATE ItemUser
+    SET isPlaced = 0, isVisible = 0
+    WHERE userId = ? AND itemId = ?;
+    `
+    const Uparams = [userId, eggId]
+
+    const sqlInsert =
+    `INSERT INTO ItemUser (userId, itemId, isPlaced, eggExp, isVisible) VALUES (?, ?, 1, 100, 1)`;
+
+    const Iparams = [userId, adultId]
+
+    await conn.query(sqlUpdate, Uparams);
+    await conn.query(sqlInsert, Iparams);
+}

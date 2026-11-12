@@ -21,12 +21,28 @@ exports.purchaseItem = async (userId, itemId) => {
         }
         if (user.money < item.cost) {
             throw setError(409, "포인트가 부족합니다")
-        } 
+        }
         const updatedUser = await userRepo.addValue(userId, { money: -item.cost }, conn);
 
         await shopRepo.insertItemUser(userId, itemId, item.category === "EGG" ? 0 : null, conn)
         await shopRepo.insertPurchaseHistory(userId, itemId, conn)
 
-        return { item: new Item(item), remainingPoint: updatedUser.money};
+        return { item: new Item(item), remainingPoint: updatedUser.money };
     });
+};
+
+const EGG_MAX_EXP = 100;
+
+// 답변 채택 시 호출: 장착된 알 경험치 증가 → 100 이상이면 성충으로 진화
+exports.growEgg = async (userId, amount, conn) => {
+    const egg = await shopRepo.findPlacedEgg(userId, conn);
+    if (!egg) return; 
+
+    const newExp = egg.eggExp + amount;
+    if (newExp < EGG_MAX_EXP || !egg.evolveItemId) { 
+        await shopRepo.addEggExp(userId, egg.itemId, amount, conn); 
+        return;
+    }
+
+    await shopRepo.evolveEgg(userId, egg.itemId, egg.evolveItemId, conn);
 };
