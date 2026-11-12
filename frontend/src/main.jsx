@@ -11,11 +11,11 @@ import './styles/global.css'
 // ToastProvider : 모든 화면에서 useToast() (알림) 사용 가능
 // RouterProvider: 현재 주소에 맞는 레이아웃 + 페이지를 그림
 createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <AuthProvider>
-      <ToastProvider>
-        <RouterProvider router={router} />
-      </ToastProvider>
-    </AuthProvider>
-  </StrictMode>,
+    <StrictMode>
+        <AuthProvider>
+            <ToastProvider>
+                <RouterProvider router={router} />
+            </ToastProvider>
+        </AuthProvider>
+    </StrictMode>,
 )
