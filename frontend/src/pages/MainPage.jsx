@@ -14,8 +14,7 @@ import { getMvpList } from '../api/mainApi'
 import { getErrorMessage } from '../api/client'
 import styles from './MainPage.module.css'
 import { useAsync } from '../hooks/useAsync'
-
-const EGG_MAX_EXP = 100 // 알 진화 기준 경험치 (BE shop.service 의 EGG_MAX_EXP 와 같은 값)
+import { EGG_MAX_EXP } from '../constants'
 
 export default function MainPage() {
   const { user, isLoggedIn } = useAuth()

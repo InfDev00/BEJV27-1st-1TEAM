@@ -38,3 +38,5 @@ export const USER_STATE = { ACTIVE: 'ACTIVE', BLOCKED: 'BLOCKED', WITHDRAWN: 'WI
 export const EMAIL_RULE = { max: 100 }
 export const PASSWORD_RULE = { min: 8, max: 20 }
 export const NICKNAME_RULE = { min: 2, max: 30 }
+/** 알 진화 기준 경험치 (BE shop.service 의 EGG_MAX_EXP 와 같은 값) */
+export const EGG_MAX_EXP = 100
