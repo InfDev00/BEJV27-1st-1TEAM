@@ -135,6 +135,7 @@ exports.findMyItems = async (userId, conn = pool) => {
         FROM ItemUser iu
         JOIN Item i on i.id = iu.itemId
         WHERE iu.userId = ?
+            AND iu.isVisible = 1
     `;
     const [result] = await conn.query(sql, [userId]);
     return result;
