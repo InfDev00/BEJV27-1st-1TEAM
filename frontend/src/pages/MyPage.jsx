@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import PageContainer from '../layouts/PageContainer'
 import Card from '../components/common/Card'
@@ -23,6 +23,7 @@ import {
 } from '../api/myApi'
 import { getErrorMessage } from '../api/client'
 import styles from './MyPage.module.css'
+import { useAsync } from '../hooks/useAsync'
 
 // 활동 내역 탭 (value 는 myApi 의 ACTIVITY_URL 키와 같아야 함)
 const ACTIVITY_TABS = [
@@ -47,27 +48,16 @@ export default function MyPage() {
   const navigate = useNavigate()
 
   // ① 개인정보 조회 · 수정 (② 레벨 · 경험치도 이 profile 데이터를 사용)
-  const [profile, setProfile] = useState(null)
-  const [profileError, setProfileError] = useState('')
+  const {
+    data: profile,
+    error: profileError,
+    reload: reloadProfile,
+    setData: setProfile,
+  } = useAsync(() => getMyProfile(user.id), [user.id])
   const [editing, setEditing] = useState(false)
   const [nickname, setNickname] = useState('')
   const [nicknameMsg, setNicknameMsg] = useState({ type: '', text: '' })
   const [saving, setSaving] = useState(false)
-
-  // 내 프로필 불러오기
-  const loadProfile = () => {
-    setProfileError('')
-    getMyProfile(user.id)
-      .then((data) => {
-        setProfile(data)
-        setNickname(data.nickname)
-      })
-      .catch((err) => setProfileError(getErrorMessage(err)))
-  }
-
-  useEffect(() => {
-    loadProfile()
-  }, [])
 
   // 닉네임 중복 확인
   const handleCheckNickname = async () => {
@@ -97,50 +87,26 @@ export default function MyPage() {
   }
 
   // ③ 하우징 (장착된 방 화면 · 꾸미기 팝업)
-  const [items, setItems] = useState(null)
-  const [itemsError, setItemsError] = useState('')
+  const { data: itemsPage, error: itemsError, reload: reloadItems } = useAsync(getHousingItems)
+  const items = itemsPage?.items ?? null
   const [housingOpen, setHousingOpen] = useState(false)
 
   const equippedItems = items?.filter((item) => item.equipped) ?? []
 
-  // 보유 아이템 불러오기
-  const loadItems = () => {
-    setItemsError('')
-    return getHousingItems()
-      .then((page) => setItems(page.items))
-      .catch((err) => setItemsError(getErrorMessage(err)))
-  }
-
-  useEffect(() => {
-    loadItems()
-  }, [])
-
-  // ④ 활동 내역 (탭을 바꿀 때마다 다시 불러옴)
+  // ④ 활동 내역 (탭을 바꿀 때마다 다시 불러옴 · 늦게 온 이전 탭 응답은 훅이 무시)
   const [activityTab, setActivityTab] = useState('questions')
-  const [activityList, setActivityList] = useState(null)
-  const [activityLoading, setActivityLoading] = useState(true)
-  const [activityError, setActivityError] = useState('')
+  const {
+    data: activityPage,
+    loading: activityLoading,
+    error: activityError,
+    reload: reloadActivity,
+  } = useAsync(() => getMyActivity(user.id, activityTab, { page: 1, size: 100 }), [activityTab])
+  const activityList = activityPage?.items
   const isAnswer = activityTab === 'answers' || activityTab === 'solvedAnswers'
 
-  // 선택한 탭의 활동 내역 불러오기
-  const loadActivity = (type) => {
-    setActivityLoading(true)
-    setActivityError('')
-    getMyActivity(user.id, type, { page: 1, size: 100 })
-      .then((page) => setActivityList(page.items))
-      .catch((err) => setActivityError(getErrorMessage(err)))
-      .finally(() => setActivityLoading(false))
-  }
-
-  useEffect(() => {
-    loadActivity(activityTab)
-  }, [activityTab])
-
   // ⑤ 내 신고 내역
-  const [reports, setReports] = useState(null)
-  useEffect(() => {
-    getMyReports(user.id).then((page) => setReports(page.items))
-  }, [])
+  const { data: reportsPage, error: reportsError, reload: reloadReports } = useAsync(() => getMyReports(user.id), [user.id])
+  const reports = reportsPage?.items
 
   // ⑥ 회원 탈퇴 (확인 모달)
   const [withdrawOpen, setWithdrawOpen] = useState(false)
@@ -168,14 +134,21 @@ export default function MyPage() {
         title="개인정보"
         extra={
           !editing && (
-            <Button variant="secondary" size="sm" onClick={() => setEditing(true)}>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setNickname(profile?.nickname ?? '') // 수정 시작할 때 현재 닉네임으로 채움
+                setEditing(true)
+              }}
+            >
               수정
             </Button>
           )
         }
       >
         {profileError ? (
-          <ErrorState message={profileError} onRetry={loadProfile} />
+          <ErrorState message={getErrorMessage(profileError)} onRetry={reloadProfile} />
         ) : !profile ? (
           <LoadingSkeleton count={2} />
         ) : !editing ? (
@@ -249,7 +222,7 @@ export default function MyPage() {
         }
       >
         {itemsError ? (
-          <ErrorState message={itemsError} onRetry={loadItems} />
+          <ErrorState message={getErrorMessage(itemsError)} onRetry={reloadItems} />
         ) : !items ? (
           <LoadingSkeleton count={2} />
         ) : (
@@ -258,14 +231,14 @@ export default function MyPage() {
       </Card>
 
       {/* 하우징 꾸미기 팝업 (메인과 공용) */}
-      <HousingEditModal open={housingOpen} onClose={() => setHousingOpen(false)} items={items ?? []} onChange={loadItems} />
+      <HousingEditModal open={housingOpen} onClose={() => setHousingOpen(false)} items={items ?? []} onChange={reloadItems} />
 
       {/* ④ 활동 내역 (로딩 / 에러 / 0건 / 목록) */}
       <Card title="활동 내역">
         <Segmented size="sm" options={ACTIVITY_TABS} value={activityTab} onChange={setActivityTab} ariaLabel="활동 내역 분류" />
         <div className={styles.activityBody}>
           {activityLoading && <LoadingSkeleton count={2} />}
-          {!activityLoading && activityError && <ErrorState message={activityError} onRetry={() => loadActivity(activityTab)} />}
+          {!activityLoading && activityError && <ErrorState message={getErrorMessage(activityError)} onRetry={reloadActivity} />}
           {!activityLoading && !activityError && activityList?.length === 0 && (
             <EmptyState title={ACTIVITY_EMPTY[activityTab].title} description={ACTIVITY_EMPTY[activityTab].description}>
               {activityTab === 'questions' && (
@@ -289,7 +262,9 @@ export default function MyPage() {
 
       {/* ⑤ 내 신고 내역 (처리중 / 처리완료) */}
       <Card title="신고 내역">
-        {!reports ? (
+        {reportsError ? (
+          <ErrorState message={getErrorMessage(reportsError)} onRetry={reloadReports} />
+        ) : !reports ? (
           <LoadingSkeleton count={1} />
         ) : reports.length === 0 ? (
           <EmptyState title="신고한 내역이 없어요" />
