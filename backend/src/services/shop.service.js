@@ -46,3 +46,23 @@ exports.growEgg = async (userId, amount, conn) => {
 
     await shopRepo.evolveEgg(userId, egg.itemId, egg.evolveItemId, conn);
 };
+
+exports.getCategories = async () => {
+    const results = await shopRepo.findCategories();
+    const result = results.map(row => row.category)
+    return result;
+};
+
+exports.getShopItems = async (userId) => {
+    const items = await shopRepo.findShopItems(userId);
+    const result = items.map(row => ({
+                                        id: row.id,
+                                        name: row.name,
+                                        content: row.content,
+                                        category: row.category,
+                                        cost: row.cost,
+                                        imgUrl: row.imgUrl,
+                                        isOwned: row.isOwned === 1,
+                                    }))
+    return result;
+};

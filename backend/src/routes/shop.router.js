@@ -6,4 +6,8 @@ const router = express.Router();
 
 router.post("/purchase/:itemId", authMiddleware, shopController.purchaseItem);
 
+router.get("/categories", authMiddleware, shopController.getCategories);
+
+router.get("/items", authMiddleware, shopController.getShopItems);
+
 module.exports = router;
