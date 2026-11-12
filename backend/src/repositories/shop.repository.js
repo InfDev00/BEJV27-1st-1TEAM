@@ -18,6 +18,16 @@ exports.findItemUser = async (userId, itemId, conn = pool) => {
     const [rows] = await conn.query(sql, [userId, itemId]);
     return rows[0] ?? null;
 }
+exports.findCategories = async (conn = pool) => {
+    const sql = `
+        SELECT DISTINCT category 
+        FROM Item 
+        WHERE category <> 'ADULT' 
+        ORDER BY category
+    `;
+    const [rows] = await conn.query(sql);
+    return rows;
+}
 exports.insertItemUser = async (userId, itemId, eggExp, conn = pool) => {
     const sql = `
         INSERT INTO ItemUser(userId, itemId, eggExp) VALUES (?, ?, ?)  

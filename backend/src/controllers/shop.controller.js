@@ -6,9 +6,14 @@ const purchaseItem = async (req, res) => {
     const {itemId} = req.params;
     if (!isPositiveInt(itemId)) {
         throw setError(400, "올바르지 않은 아이템 번호입니다");
-}
+    }
     const result = await shopService.purchaseItem(userId, itemId)
     setMsg(res, "아이템 구매 성공", result);
 };
 
-module.exports = { purchaseItem };
+const getCategories = async (req, res) => {
+    const result = await shopService.getCategories()
+    setMsg(res, "상점 카테고리 조회 성공", result);
+};
+
+module.exports = { purchaseItem, getCategories };

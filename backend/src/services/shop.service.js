@@ -46,3 +46,9 @@ exports.growEgg = async (userId, amount, conn) => {
 
     await shopRepo.evolveEgg(userId, egg.itemId, egg.evolveItemId, conn);
 };
+
+exports.getCategories = async () => {
+    const results = await shopRepo.findCategories();
+    const result = results.map(row => row.category)
+    return result;
+};
