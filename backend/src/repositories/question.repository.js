@@ -1,4 +1,6 @@
 const pool = require("../config/db");
+const { PROFILE_IMG_SQL } = require("./sql/profile.sql");
+
 
 exports.findById = async (id, userId, conn = pool) => {
     const sql = `
@@ -7,16 +9,7 @@ exports.findById = async (id, userId, conn = pool) => {
 
             U.id userId,
             U.nickname AS userNickname,
-            (
-                SELECT I.imgUrl
-                FROM ItemUser IU
-                JOIN Item I
-                  ON I.id = IU.itemId
-                WHERE IU.userId = U.id
-                  AND IU.isPlaced = 1
-                  AND I.category = 'EGG'
-                  LIMIT 1
-            ) AS profileImgUrl,
+            ${PROFILE_IMG_SQL} AS profileImgUrl,
             U.exp,
 
             Q.title,
@@ -144,16 +137,7 @@ exports.findAll = async (page, size, userId, myId, sort, mvpOnly = false, status
 
             U.id userId,
             U.nickname AS userNickname,
-            (
-                SELECT I.imgUrl
-                FROM ItemUser IU
-                JOIN Item I
-                  ON I.id = IU.itemId
-                WHERE IU.userId = U.id
-                  AND IU.isPlaced = 1
-                  AND I.category = 'EGG'
-                  LIMIT 1
-            ) AS profileImgUrl,
+            ${PROFILE_IMG_SQL} AS profileImgUrl,
             U.exp,
 
             Q.title,
