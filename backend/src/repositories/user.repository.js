@@ -133,7 +133,7 @@ exports.findMyItems = async (userId, conn = pool) => {
     const sql = `
         SELECT i.*, iu.isPlaced, iu.eggExp, iu.isVisible
         FROM ItemUser iu
-        JOIN Item i on i.id = iu.itemId
+        JOIN Item i ON i.id = iu.itemId
         WHERE iu.userId = ?
             AND iu.isVisible = 1
     `;
@@ -145,9 +145,10 @@ exports.findMyPlacedItems = async (userId, conn = pool) => {
     const sql = `
         SELECT i.*, iu.isPlaced, iu.eggExp, iu.isVisible
         FROM ItemUser iu
-        JOIN Item i on i.id = iu.itemId
+        JOIN Item i ON i.id = iu.itemId
         WHERE iu.userId = ?
-            and iu.isPlaced = 1
+            AND iu.isPlaced = 1
+            AND iu.isVisible = 1
     `;
     const [result] = await conn.query(sql, [userId]);
     return result;
