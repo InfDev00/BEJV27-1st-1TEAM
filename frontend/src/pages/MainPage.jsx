@@ -15,6 +15,8 @@ import { getErrorMessage } from '../api/client'
 import styles from './MainPage.module.css'
 import { useAsync } from '../hooks/useAsync'
 
+const EGG_MAX_EXP = 100 // 알 진화 기준 경험치 (BE shop.service 의 EGG_MAX_EXP 와 같은 값)
+
 export default function MainPage() {
   const { user, isLoggedIn } = useAuth()
   const navigate = useNavigate()
@@ -34,6 +36,10 @@ export default function MainPage() {
   
   const housingItems = housingPage?.items ?? []
   const [housingOpen, setHousingOpen] = useState(false)
+
+  // 장착한 캐릭터(알 · 성충) — 알이면 경험치를 아바타 테두리 링으로 보여줌
+  const character = housingItems.find((item) => item.equipped && ['EGG', 'ADULT'].includes(item.category))
+  const eggProgress = character?.category === 'EGG' ? (character.eggExp ?? 0) / EGG_MAX_EXP : undefined
 
   // ③ MVP 질문 리스트 (상태 B: 0건)
     const {
@@ -68,11 +74,7 @@ export default function MainPage() {
             <LoadingSkeleton count={1} />
           ) : (
             <div className={styles.profile}>
-              <BugAvatar
-                level={profile.level}
-                size={56}
-                src={housingItems.find((item) => item.equipped && ['EGG', 'ADULT'].includes(item.category))?.imgUrl}
-              />
+              <BugAvatar level={profile.level} size={96} src={character?.imgUrl} progress={eggProgress} />
               <p className={styles.nickname}>{profile.nickname}</p>
               <Badge variant="active">Lv.{profile.level}</Badge>
               <div className={styles.expBar}>
