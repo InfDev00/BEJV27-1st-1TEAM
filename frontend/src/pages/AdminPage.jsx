@@ -15,6 +15,7 @@ import { formatDate } from '../utils/formatDate'
 import styles from './AdminPage.module.css'
 import { getMvpQuestions } from '../api/questionApi'
 import { useAsync } from '../hooks/useAsync'
+import { useToast } from '../contexts/useToast'
 
 // 신고 한 건을 표 한 줄 모양으로 바꿈 (신고는 질문 상세에서 접수 → api/reportApi.js 로 불러옴)
 const toReportRow = (r) => ({
@@ -37,6 +38,7 @@ const REPORT_PAGE_SIZE = 5
 
 
 export default function AdminPage() {
+  const { showToast } = useToast()
   const [tab, setTab] = useState('reports')
   const [members, setMembers] = useState([])
   const [membersLoading, setMembersLoading] = useState(true)
@@ -163,7 +165,7 @@ export default function AdminPage() {
       reloadReports()
       reloadUnsolved()
     } catch (error) {
-      setNotice(getErrorMessage(error))
+      showToast(getErrorMessage(error), 'error')
     }
   }
 

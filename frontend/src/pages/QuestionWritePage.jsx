@@ -6,6 +6,7 @@ import Input from '../components/common/Input'
 import ConfirmDialog from '../components/common/ConfirmDialog'
 import { ErrorState, LoadingSkeleton } from '../components/common/StatusView'
 import { createQuestion, getQuestion, updateQuestion, getTags } from '../api/questionApi'
+import { getErrorMessage } from '../api/client'
 import { useAuth } from '../contexts/useAuth'
 import { useToast } from '../contexts/useToast'
 import { clearDraft, loadDraft, saveDraft } from '../utils/questionDraft'
@@ -131,10 +132,7 @@ export default function QuestionWritePage() {
         navigate('/questions')
       }
     } catch (error) {
-      setMessage(
-        error.response?.data?.message ||
-        (isEdit ? '질문 수정에 실패했어요. 로그인 상태를 확인해 주세요.' : '질문 등록에 실패했어요. 로그인 상태를 확인해 주세요.'),
-      )
+      setMessage(getErrorMessage(error))
     } finally {
       setSubmitting(false)
     }

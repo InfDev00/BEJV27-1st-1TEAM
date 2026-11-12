@@ -11,6 +11,7 @@ import { EmptyState, ErrorState, LoadingSkeleton } from '../components/common/St
 import styles from './QuestionDetailPage.module.css'
 import { acceptAnswer, createAnswer, deleteAnswer, deleteQuestion, getQuestion, toggleLike, toggleMvp, updateAnswer } from '../api/questionApi'
 import { createReport } from '../api/reportApi'
+import { getErrorMessage } from '../api/client'
 import { useAuth } from '../contexts/useAuth'
 import { useToast } from '../contexts/useToast'
 import { formatDate, formatDateTime } from '../utils/formatDate'
@@ -105,8 +106,7 @@ export default function QuestionDetailPage() {
   const canManage = (authorId) => isAdmin || isMine(authorId)
   const canManageQuestion = canManage(question?.authorId)
   const canAccept = isMine(question?.authorId) // 채택은 질문 작성자 본인만 (BE 와 같은 규칙)
-  const showError = (error, fallback) =>
-    showToast(error.response?.data?.message || fallback, 'error')
+  const showError = (error) => showToast(getErrorMessage(error), 'error')
 
   // 수정 · 삭제 시도 : 작성자 본인이 아니면 알림만 띄우고 실행하지 않음
   // (화면에서 막는 것이므로 실제 권한 검사는 백엔드에서 반드시 해야 함)
@@ -150,7 +150,7 @@ export default function QuestionDetailPage() {
       showToast('답변을 수정했어요')
       refresh()
     } catch (error) {
-      showError(error, '답변 수정에 실패했어요')
+      showError(error)
     } finally {
       setSavingAnswer(false)
     }
@@ -172,7 +172,7 @@ export default function QuestionDetailPage() {
       navigate('/questions', { replace: true })
     } catch (error) {
       setShowDelete(false)
-      showError(error, '질문 삭제에 실패했어요')
+      showError(error)
     } finally {
       setDeleting(false)
     }
@@ -189,7 +189,7 @@ export default function QuestionDetailPage() {
       refresh()
     } catch (error) {
       setAnswerDeleteTarget(null)
-      showError(error, '답변 삭제에 실패했어요')
+      showError(error)
     } finally {
       setDeleting(false)
     }
@@ -208,7 +208,7 @@ export default function QuestionDetailPage() {
       setReportTarget(null)
       setNotice('신고가 접수되었습니다. 관리자가 확인 후 처리합니다.')
     } catch (error) {
-      showError(error, '신고 접수에 실패했어요')
+      showError(error)
     } finally {
       setReporting(false)
     }
@@ -220,7 +220,7 @@ export default function QuestionDetailPage() {
       const result = await toggleLike(question.questionId, { liked: question.liked, likeCount: question.likeCount })
       setState((prev) => ({ ...prev, question: { ...prev.question, ...result } }))
     } catch (error) {
-      showError(error, '좋아요 처리에 실패했어요')
+      showError(error)
     }
   }
 
@@ -230,7 +230,7 @@ export default function QuestionDetailPage() {
       setState((prev) => ({ ...prev, question: { ...prev.question, mvp: result.mvp } }))
       setNotice(result.mvp ? 'MVP로 선정되었습니다.' : 'MVP 선정이 취소되었습니다.')
     } catch (error) {
-      showError(error, 'MVP 처리에 실패했어요')
+      showError(error)
     }
   }
 
@@ -245,7 +245,7 @@ export default function QuestionDetailPage() {
       setNotice('답변이 등록되었습니다.')
       refresh()
     } catch (error) {
-      showError(error, '답변 등록에 실패했어요')
+      showError(error)
     } finally {
       setSubmitting(false)
     }
@@ -263,7 +263,7 @@ export default function QuestionDetailPage() {
       setNotice('답변을 채택했습니다. 채택된 답변은 목록 최상단에 표시됩니다.')
       refresh() // 서버 기준으로 다시 불러와서 해결됨 상태까지 함께 갱신
     } catch (error) {
-      showError(error, '답변 채택에 실패했어요')
+      showError(error)
     }
   }
 
