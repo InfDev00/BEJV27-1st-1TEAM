@@ -1,0 +1,32 @@
+const pool = require("../config/db");
+const shopRepo = require("../repositories/shop.repository");
+const userRepo = require("../repositories/user.repository");
+const Item = require("../model/item.model");
+const { setError } = require("../utils/util");
+
+exports.purchaseItem = async (userId, itemId) => {
+    return pool.withTransaction(async (conn) => {
+        const user = await userRepo.findById(userId, conn);
+        const item = await shopRepo.findItemById(itemId, conn);
+
+        if (!item) {
+            throw setError(404, "해당 아이템은 없는 아이템입니다")
+        }
+        if (item.category === "ADULT") {
+            throw setError(409, "해당 아이템은 구매할 수 없습니다")
+        }
+        const owned = await shopRepo.findItemUser(userId, itemId, conn);
+        if (owned) {
+            throw setError(409, "이미 보유 중인 아이템입니다");
+        }
+        if (user.money < item.cost) {
+            throw setError(409, "포인트가 부족합니다")
+        } 
+        const updatedUser = await userRepo.addValue(userId, { money: -item.cost }, conn);
+
+        await shopRepo.insertItemUser(userId, itemId, item.category === "EGG" ? 0 : null, conn)
+        await shopRepo.insertPurchaseHistory(userId, itemId, conn)
+
+        return { item: new Item(item), remainingPoint: updatedUser.money};
+    });
+};
