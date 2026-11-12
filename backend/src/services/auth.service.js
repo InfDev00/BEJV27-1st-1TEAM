@@ -83,6 +83,8 @@ exports.login = async (email, password) => {
         throw error;
     }
 
+    const imgUrl = await userRepo.findProfileImgUrl(user.id);
+
     const token = jwt.sign(
         {
             id: user.id,
@@ -94,7 +96,8 @@ exports.login = async (email, password) => {
         },
     );
 
-    return { token, user: new User(user) };
+    return { token, user: new User({ ...user, imgUrl }) };
+
 };
 
 exports.unregister = async (id) => {

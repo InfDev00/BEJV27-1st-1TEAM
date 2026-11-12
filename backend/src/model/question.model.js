@@ -1,3 +1,5 @@
+const { toLevel } = require("../utils/util");
+
 class Question {
     constructor(row) {
         this.id = row.id;
@@ -6,7 +8,7 @@ class Question {
             id: row.userId,
             nickname: row.userNickname,
             imgUrl: row.profileImgUrl,
-            level: Math.floor(row.exp / 100)
+            level: toLevel(row.exp)
         }
 
         this.title = row.title;

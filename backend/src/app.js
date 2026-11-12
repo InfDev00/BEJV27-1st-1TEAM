@@ -9,6 +9,7 @@ const questionRouter = require("./routes/question.router");
 const adminRouter = require("./routes/admin.router");
 const reportRouter = require("./routes/report.router");
 const tagRouter = require("./routes/tag.router");
+const shopRouter = require("./routes/shop.router");
 
 const errorMiddleware = require("./middlewares/error.middleware");
 
@@ -24,6 +25,7 @@ app.use("/api/admin", adminRouter);
 app.use("/api/reports", reportRouter);
 app.use("/api/tags", tagRouter);
 app.use("/static", express.static(path.join(__dirname, "../public")));
+app.use("/api/shop", shopRouter);
 
 app.use(errorMiddleware);
 

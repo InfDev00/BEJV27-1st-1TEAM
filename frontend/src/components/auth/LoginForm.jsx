@@ -44,7 +44,7 @@ export default function LoginForm({ onSuccess }) {
             else if (status === 403) {
                 setError('접근할 수 없는 계정입니다.')
             }
-            else { setError(getErrorMessage(err, '로그인에 실패했습니다.')) }
+            else { setError(getErrorMessage(err)) }
         } finally {
             setLoading(false)
         }
