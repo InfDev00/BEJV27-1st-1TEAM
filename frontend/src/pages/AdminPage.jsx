@@ -47,8 +47,6 @@ export default function AdminPage() {
     const [search, setSearch] = useState('')
     const [userSearch, setUserSearch] = useState('')
     const [userStateFilter, setUserStateFilter] = useState('all')
-    const [userSort, setUserSort] = useState('createdAt')
-    const [userOrder, setUserOrder] = useState('asc')
     const [userPage, setUserPage] = useState(1)
     const [userTotal, setUserTotal] = useState(0)
     const userTotalPages = Math.max(1, Math.ceil(userTotal / USER_PAGE_SIZE))
@@ -78,9 +76,7 @@ export default function AdminPage() {
             page: userPage,
             size: USER_PAGE_SIZE,
             keyword: userSearch.trim(),
-            state: userStateFilter,
-            sort: userSort,
-            order: userOrder,
+            state: userStateFilter
         })
             .then(({ items, total }) => {
                 if (ignore) return;
@@ -107,7 +103,7 @@ export default function AdminPage() {
         return () => {
             ignore = true;
         };
-    }, [tab, userPage, userSearch, userStateFilter, userSort, userOrder]);
+    }, [tab, userPage, userSearch, userStateFilter]);
 
     // 신고 목록 불러오기 (필터 · 페이지가 바뀔 때마다 서버에서 한 페이지씩)
     const {
@@ -402,24 +398,6 @@ export default function AdminPage() {
                                         <option value="ACTIVE">활동</option>
                                         <option value="BLOCKED">차단</option>
                                         <option value="WITHDRAWN">탈퇴</option>
-                                    </select>
-                                </label>
-                                <label>정렬 기준
-                                    <select value={userSort} onChange={(e) => {
-                                        setUserSort(e.target.value)
-                                        setUserPage(1)
-                                    }}>
-                                        <option value="createdAt">가입일</option>
-                                        <option value="nickname">닉네임</option>
-                                    </select>
-                                </label>
-                                <label>정렬 방향
-                                    <select value={userOrder} onChange={(e) => {
-                                        setUserOrder(e.target.value)
-                                        setUserPage(1)
-                                    }}>
-                                        <option value="asc">오름차순</option>
-                                        <option value="desc">내림차순</option>
                                     </select>
                                 </label>
                             </div>
