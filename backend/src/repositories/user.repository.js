@@ -2,11 +2,23 @@ const { PROFILE_IMG_SQL } = require("./sql/profile.sql");
 
 const pool = require("../config/db");
 
-// 관리자에서만 호출되므로 state에 따른 처리 미포함
-exports.findAll = async (page, size, conn = pool) => {
-    const sql = "SELECT * FROM User ORDER BY id LIMIT ? OFFSET ?";
-    const [rows] = await conn.query(sql, [size, (page - 1) * size]);
-    const [[{ count }]] = await conn.query("SELECT COUNT(*) AS count FROM User");
+exports.findAll = async (page, size, { keyword, state } = {}) => {
+    const conditions = [];
+    const params = [];
+
+    if (keyword) {
+        conditions.push("LOCATE(?, nickname) > 0");
+        params.push(keyword);
+    }
+
+    if (state) {
+        conditions.push("state = ?");
+        params.push(state);
+    }
+
+    const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+    const [rows] = await pool.query(`SELECT * FROM User ${where} ORDER BY createdAt LIMIT ? OFFSET ?;`, [...params, size, (page - 1) * size]);
+    const [[{ count }]] = await pool.query(`SELECT COUNT(*) AS count FROM User ${where}`, params);
     return { rows, count };
 }
 
