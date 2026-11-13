@@ -1,5 +1,6 @@
 import { mockServer } from '../mocks/mockServer'
 import client, {USE_MOCK, toPage} from './client'
+import { PAGE, PAGE_SIZE } from '../constants'
 
 // ── 질문 · 답변 API ──
 
@@ -97,7 +98,7 @@ export async function getQuestion(questionId) {
 }
 
 // 답변 목록 조회 (페이지 단위 · 채택된 답변이 항상 맨 앞 · 조회수를 올리지 않음)
-export async function getAnswers(questionId, page = 1, size = 10) {
+export async function getAnswers(questionId, page = PAGE, size = PAGE_SIZE) {
   if (USE_MOCK) {
     const all = [...(await mockServer.getQuestion(questionId)).answers]
       .sort((a, b) => Number(b.accepted) - Number(a.accepted))
@@ -155,7 +156,7 @@ export async function toggleMvp(questionId, currentMvp) {
 }
 
 // MVP로 선정된 질문 목록 조회
-export async function getMvpQuestions(page = 1, size = 100) {
+export async function getMvpQuestions(page = PAGE, size = 100) {
     const res = await client.get('/questions/mvp', {
       params: { page, size },
     });

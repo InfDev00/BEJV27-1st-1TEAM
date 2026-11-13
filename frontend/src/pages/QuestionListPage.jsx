@@ -11,7 +11,7 @@ import { getQuestions, deleteQuestion } from '../api/questionApi'
 import { getErrorMessage } from '../api/client'
 import { useAuth } from '../contexts/useAuth'
 import { useToast } from '../contexts/useToast'
-import { PAGE_SIZE, SORT_OPTIONS, STATUS_FILTERS } from '../constants'
+import { PAGE, PAGE_SIZE, SORT_OPTIONS, STATUS_FILTERS } from '../constants'
 import { formatTimeAgo } from '../utils/formatDate'
 import styles from './QuestionListPage.module.css'
 
@@ -27,7 +27,7 @@ export default function QuestionListPage() {
   const [searchParams, setSearchParams] = useSearchParams()
 
   // ── 주소(?...) → 조건 ──
-  const page = Number(searchParams.get('page')) || 1
+  const page = Number(searchParams.get('page')) || PAGE
   const status = searchParams.get('status') || 'all'
   const sort = searchParams.get('sort') || 'latest'
   const keyword = searchParams.get('keyword') || ''
@@ -72,7 +72,7 @@ export default function QuestionListPage() {
       else next.set(key, value === true ? '1' : String(value))
     })
     if (!('page' in changes)) next.delete('page')
-    if (next.get('page') === '1') next.delete('page')
+    if (next.get('page') === String(PAGE)) next.delete('page')
     if (next.get('status') === 'all') next.delete('status')
     if (next.get('sort') === 'latest') next.delete('sort')
     setSearchParams(next)

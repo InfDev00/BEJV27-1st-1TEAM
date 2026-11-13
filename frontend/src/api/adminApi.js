@@ -1,10 +1,11 @@
 import client, { USE_MOCK, toPage } from './client'
 import { mockServer } from '../mocks/mockServer'
+import { PAGE, PAGE_SIZE } from '../constants'
 
 // ── 관리자 전용 API ──
 
 // 전체 회원 조회
-export async function getAllUser({ page = 1, size = 10, keyword, state } = {}) {
+export async function getAllUser({ page = PAGE, size = PAGE_SIZE, keyword, state } = {}) {
     const res = await client.get('/admin/users', {
         params: { page, size, keyword, state },
     });

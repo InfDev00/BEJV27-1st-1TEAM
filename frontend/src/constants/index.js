@@ -7,8 +7,8 @@ export const BODY_PARTS = ['어깨', '복근(코어)', '가슴', '팔(이두/삼
 
 /** 질문 작성 1단계 분류 */
 export const QUESTION_TYPES = [
-  { value: 'body', label: '부위별 운동' },
-  { value: 'etc', label: '기타 (유산소 · 식단)' },
+    { value: 'body', label: '부위별 운동' },
+    { value: 'etc', label: '기타 (유산소 · 식단)' },
 ]
 
 /** 기타 분기 */
@@ -16,19 +16,20 @@ export const ETC_CATEGORIES = ['유산소', '기타(식단)']
 
 /** 질문 목록 해결 상태 필터 */
 export const STATUS_FILTERS = [
-  { value: 'all', label: '전체' },
-  { value: 'unsolved', label: '미해결' },
-  { value: 'solved', label: '해결됨' },
+    { value: 'all', label: '전체' },
+    { value: 'unsolved', label: '미해결' },
+    { value: 'solved', label: '해결됨' },
 ]
 
 /** 질문 목록 정렬 */
 export const SORT_OPTIONS = [
-  { value: 'latest', label: '최신순' },
-  { value: 'oldest', label: '오래된순' },
-  { value: 'likes', label: '좋아요순' },
+    { value: 'latest', label: '최신순' },
+    { value: 'oldest', label: '오래된순' },
+    { value: 'likes', label: '좋아요순' },
 ]
 
-/** 한 페이지 질문 개수 ❓ (C1) */
+/** 페이지네이션 공통*/
+export const PAGE = 1;
 export const PAGE_SIZE = 10
 
 /** schema.sql ENUM('USER','ADMIN') */
@@ -47,7 +48,7 @@ export const REPORT_REASONS = ['욕설 · 비방', '광고 · 홍보', '잘못�
 
 /** 정지 기간 ❓ (F2) */
 export const BLOCK_PERIODS = [
-  { value: 7, label: '7일' },
-  { value: 30, label: '30일' },
-  { value: 0, label: '영구' },
+    { value: 7, label: '7일' },
+    { value: 30, label: '30일' },
+    { value: 0, label: '영구' },
 ]

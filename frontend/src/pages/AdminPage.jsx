@@ -16,6 +16,7 @@ import styles from './AdminPage.module.css'
 import { getMvpQuestions } from '../api/questionApi'
 import { useAsync } from '../hooks/useAsync'
 import { useToast } from '../contexts/useToast'
+import { PAGE, PAGE_SIZE } from '../constants'
 
 // 신고 한 건을 표 한 줄 모양으로 바꿈 (신고는 질문 상세에서 접수 → api/reportApi.js 로 불러옴)
 const toReportRow = (r) => ({
@@ -30,13 +31,6 @@ const toReportRow = (r) => ({
     questionId: r.questionId,
 })
 
-// 회원이 작성한 글 조회 : 한 번에 보여줄 개수
-const ACTIVITY_PAGE_SIZE = 5
-
-// 신고 목록 : 한 페이지에 보여줄 개수
-const REPORT_PAGE_SIZE = 5
-const USER_PAGE_SIZE = 10
-
 
 export default function AdminPage() {
     const { showToast } = useToast()
@@ -47,21 +41,21 @@ export default function AdminPage() {
     const [search, setSearch] = useState('')
     const [userSearch, setUserSearch] = useState('')
     const [userStateFilter, setUserStateFilter] = useState('all')
-    const [userPage, setUserPage] = useState(1)
+    const [userPage, setUserPage] = useState(PAGE)
     const [userTotal, setUserTotal] = useState(0)
-    const userTotalPages = Math.max(1, Math.ceil(userTotal / USER_PAGE_SIZE))
+    const userTotalPages = Math.max(1, Math.ceil(userTotal / PAGE_SIZE))
     const [reportFilter, setReportFilter] = useState('all')
-    const [page, setPage] = useState(1)
+    const [page, setPage] = useState(PAGE)
     const [selectedUser, setSelectedUser] = useState(null)
     // 회원 닉네임을 눌러 '작성한 질문 · 답변'을 보는 영역
     const [viewUser, setViewUser] = useState(null)
     const [activityTab, setActivityTab] = useState('questions') // 'questions' | 'answers'
-    const [activityPage, setActivityPage] = useState(1)
+    const [activityPage, setActivityPage] = useState(PAGE)
     const [activity, setActivity] = useState({ key: '', items: [], total: 0, error: false })
     const [notice, setNotice] = useState('')
 
     // MVP 목록
-    const { data: mvpPage, loading: mvpLoading, error: mvpError } = useAsync(() => getMvpQuestions(1, 100))
+    const { data: mvpPage, loading: mvpLoading, error: mvpError } = useAsync(() => getMvpQuestions(PAGE, 100))
     const mvpItems = mvpPage?.items ?? []
 
     useEffect(() => {
@@ -74,7 +68,7 @@ export default function AdminPage() {
 
         getAllUser({
             page: userPage,
-            size: USER_PAGE_SIZE,
+            size: PAGE_SIZE,
             keyword: userSearch.trim(),
             state: userStateFilter
         })
@@ -112,7 +106,7 @@ export default function AdminPage() {
         error: reportsError,
         reload: reloadReports,
     } = useAsync(
-        () => getReports({ status: reportFilter, page, size: REPORT_PAGE_SIZE })
+        () => getReports({ status: reportFilter, page, size: PAGE_SIZE })
             .then((res) => ({ ...res, items: res.items.map(toReportRow) })),
         [reportFilter, page],
     )
@@ -131,7 +125,7 @@ export default function AdminPage() {
         if (!viewUser) return undefined
         let ignore = false // 다른 회원 · 탭으로 바꿨을 때 이전 응답이 덮어쓰지 않게
         const load = activityTab === 'questions' ? getUserQuestions : getUserAnswers
-        load(viewUser.id, { page: activityPage, size: ACTIVITY_PAGE_SIZE })
+        load(viewUser.id, { page: activityPage, size: PAGE_SIZE })
             .then(({ items, total }) => {
                 if (!ignore) setActivity({ key: activityKey, items, total, error: false })
             })
@@ -146,7 +140,7 @@ export default function AdminPage() {
     const openUserActivity = (user) => {
         setViewUser(user)
         setActivityTab('questions')
-        setActivityPage(1)
+        setActivityPage(PAGE)
     }
 
     // 신고 검색 (지금은 현재 페이지 안에서만 검색 — BE 검색 쿼리 확정 후 서버 검색으로 변경)
@@ -219,7 +213,7 @@ export default function AdminPage() {
                 onChange={(value) => {
                     setTab(value)
                     setSearch('')
-                    setPage(1)
+                    setPage(PAGE)
                 }}
                 options={[
                     { value: 'reports', label: '신고 관리' },
@@ -245,7 +239,7 @@ export default function AdminPage() {
                             value={reportFilter}
                             onChange={(v) => {
                                 setReportFilter(v)
-                                setPage(1)
+                                setPage(PAGE)
                             }}
                             options={[
                                 { value: 'all', label: '전체' },
@@ -260,7 +254,7 @@ export default function AdminPage() {
                                 value={search}
                                 onChange={(e) => {
                                     setSearch(e.target.value)
-                                    setPage(1)
+                                    setPage(PAGE)
                                 }}
                             />
                         </div>
@@ -357,7 +351,7 @@ export default function AdminPage() {
                     <div className={styles.pagination}>
                         <Pagination
                             page={page}
-                            totalPages={Math.max(1, Math.ceil(reportTotal / REPORT_PAGE_SIZE))}
+                            totalPages={Math.max(1, Math.ceil(reportTotal / PAGE_SIZE))}
                             onChange={setPage}
                         />
                     </div>
@@ -384,7 +378,7 @@ export default function AdminPage() {
                                     value={userSearch}
                                     onChange={(e) => {
                                         setUserSearch(e.target.value)
-                                        setUserPage(1)
+                                        setUserPage(PAGE)
                                     }}
                                 />
                             </div>
@@ -392,7 +386,7 @@ export default function AdminPage() {
                                 <label>회원 상태
                                     <select value={userStateFilter} onChange={(e) => {
                                         setUserStateFilter(e.target.value)
-                                        setUserPage(1)
+                                        setUserPage(PAGE)
                                     }}>
                                         <option value="all">전체</option>
                                         <option value="ACTIVE">활동</option>
@@ -479,7 +473,7 @@ export default function AdminPage() {
                                 value={activityTab}
                                 onChange={(value) => {
                                     setActivityTab(value)
-                                    setActivityPage(1)
+                                    setActivityPage(PAGE)
                                 }}
                             />
 
@@ -535,7 +529,7 @@ export default function AdminPage() {
                                     <div className={styles.pagination}>
                                         <Pagination
                                             page={activityPage}
-                                            totalPages={Math.max(1, Math.ceil(activity.total / ACTIVITY_PAGE_SIZE))}
+                                            totalPages={Math.max(1, Math.ceil(activity.total / PAGE_SIZE))}
                                             onChange={setActivityPage}
                                         />
                                     </div>
