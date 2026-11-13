@@ -24,7 +24,8 @@ import {
 import { getErrorMessage } from '../api/client'
 import styles from './MyPage.module.css'
 import { useAsync } from '../hooks/useAsync'
-import { PAGE } from '../constants'
+import { PAGE, PAGE_SIZE } from '../constants'
+import Pagination from '../components/common/Pagination'
 
 // 활동 내역 탭 (value 는 myApi 의 ACTIVITY_URL 키와 같아야 함)
 const ACTIVITY_TABS = [
@@ -96,13 +97,23 @@ export default function MyPage() {
 
   // ④ 활동 내역 (탭을 바꿀 때마다 다시 불러옴 · 늦게 온 이전 탭 응답은 훅이 무시)
   const [activityTab, setActivityTab] = useState('questions')
+  const [activityPageNum, setActivityPageNum] = useState(PAGE)
   const {
     data: activityPage,
     loading: activityLoading,
     error: activityError,
     reload: reloadActivity,
-  } = useAsync(() => getMyActivity(user.id, activityTab, { page: PAGE, size: 100 }), [activityTab])
+  } = useAsync(
+    () => getMyActivity(user.id, activityTab, { page: activityPageNum, size: PAGE_SIZE }),
+    [activityTab, activityPageNum],
+  )
   const activityList = activityPage?.items
+  const activityTotalPages = Math.ceil((activityPage?.total ?? 0) / PAGE_SIZE)
+  // 탭을 바꾸면 1페이지부터
+  const handleActivityTab = (tab) => {
+    setActivityTab(tab)
+    setActivityPageNum(PAGE)
+  }
   const isAnswer = activityTab === 'answers' || activityTab === 'solvedAnswers'
 
   // ⑤ 내 신고 내역
@@ -236,7 +247,7 @@ export default function MyPage() {
 
       {/* ④ 활동 내역 (로딩 / 에러 / 0건 / 목록) */}
       <Card title="활동 내역">
-        <Segmented size="sm" options={ACTIVITY_TABS} value={activityTab} onChange={setActivityTab} ariaLabel="활동 내역 분류" />
+        <Segmented size="sm" options={ACTIVITY_TABS} value={activityTab} onChange={handleActivityTab} ariaLabel="활동 내역 분류" />
         <div className={styles.activityBody}>
           {activityLoading && <LoadingSkeleton count={2} />}
           {!activityLoading && activityError && <ErrorState message={getErrorMessage(activityError)} onRetry={reloadActivity} />}
@@ -257,6 +268,11 @@ export default function MyPage() {
                 </li>
               ))}
             </ul>
+          )}
+          {!activityLoading && !activityError && (
+            <div className={styles.pagination}>
+              <Pagination page={activityPageNum} totalPages={activityTotalPages} onChange={setActivityPageNum} />
+            </div>
           )}
         </div>
       </Card>
