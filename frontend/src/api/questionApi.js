@@ -117,7 +117,7 @@ export async function createAnswer(questionId, content) {
   return toAnswer(res.data.data)
 }
 
-// 답변 수정 (화면은 아직 없음)
+// 답변 수정
 export async function updateAnswer(questionId, answerId, content) {
   const res = await client.patch(`/questions/${questionId}/answers/${answerId}`, { content })
   return res.data.data

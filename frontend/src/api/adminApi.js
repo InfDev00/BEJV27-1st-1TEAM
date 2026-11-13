@@ -29,13 +29,13 @@ export async function getUserAnswers(userId, params) {
     return { ...page, items: page.items.map(toAnswer) }
 }
 
-// 회원 차단 (화면은 아직 없음)
-export async function blockUser(userId, body) {
-    const res = await client.patch(`/admin/users/${userId}/block`, body)
+// 회원 차단
+export async function blockUser(userId) {
+    const res = await client.patch(`/admin/users/${userId}/block`)
     return res.data.data
 }
 
-// 회원 차단 해제 (화면은 아직 없음)
+// 회원 차단 해제
 export async function unblockUser(userId) {
     const res = await client.patch(`/admin/users/${userId}/unblock`)
     return res.data.data

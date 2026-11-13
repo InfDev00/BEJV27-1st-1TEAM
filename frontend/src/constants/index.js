@@ -11,9 +11,6 @@ export const QUESTION_TYPES = [
     { value: 'etc', label: '기타 (유산소 · 식단)' },
 ]
 
-/** 기타 분기 */
-export const ETC_CATEGORIES = ['유산소', '기타(식단)']
-
 /** 질문 목록 해결 상태 필터 */
 export const STATUS_FILTERS = [
     { value: 'all', label: '전체' },
@@ -43,12 +40,5 @@ export const EMAIL_RULE = { max: 100 }
 export const PASSWORD_RULE = { min: 8, max: 20 }
 export const NICKNAME_RULE = { min: 2, max: 30 }
 
-/** 신고 사유 */
-export const REPORT_REASONS = ['욕설 · 비방', '광고 · 홍보', '잘못된 정보', '기타']
-
-/** 정지 기간 ❓ (F2) */
-export const BLOCK_PERIODS = [
-    { value: 7, label: '7일' },
-    { value: 30, label: '30일' },
-    { value: 0, label: '영구' },
-]
+/** 알 진화 기준 경험치 (BE shop.service 의 EGG_MAX_EXP 와 같은 값) */
+export const EGG_MAX_EXP = 100

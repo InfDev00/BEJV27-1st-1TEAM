@@ -7,7 +7,7 @@ import styles from './Header.module.css'
 // ── 공통 고정 상단바 (와이어프레임 "공통 : 고정 상단바") ──
 // ① 로고 → 메인
 // ② 메뉴 : 질문 · 상점 (현재 위치는 라임 + 밑줄)
-// ③ 오른쪽 : 비로그인 [로그인][회원가입] / 로그인 아바타·닉네임 | 일반 회원 : 마이페이지 · 로그아웃 / 관리자 : 관리자(관리자 페이지) · 로그아웃
+// ③ 오른쪽 : 비로그인 [로그인][회원가입] / 로그인 아바타·닉네임 | 일반 회원 : 마이페이지 · 로그아웃 / 관리자 : 관리자(관리자 페이지) · 마이페이지 · 로그아웃
 // ④ 스크롤해도 위에 고정
 
 const navClass = ({ isActive }) => `${styles.navLink} ${isActive ? styles.active : ''}`
@@ -54,16 +54,15 @@ export default function Header() {
               </span>
               <span className={styles.nickname}>{user.nickname}</span>
               <span className={styles.divider} aria-hidden="true" />
-              {/* 관리자는 마이페이지 없이 '관리자'(관리자 페이지)만, 일반 회원은 '관리자' 표시 없이 '마이페이지'만 보임 */}
-              {isAdmin ? (
+              {/* 관리자는 '관리자'(관리자 페이지)가 추가로 보임 */}
+              {isAdmin && (
                 <NavLink to="/admin" className={textLinkClass}>
                   관리자
                 </NavLink>
-              ) : (
-                <NavLink to="/mypage" className={textLinkClass}>
-                  마이페이지
-                </NavLink>
               )}
+              <NavLink to="/mypage" className={textLinkClass}>
+                마이페이지
+              </NavLink>
               <button type="button" className={styles.textLink} onClick={handleLogout}>
                 로그아웃
               </button>

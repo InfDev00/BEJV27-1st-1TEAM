@@ -9,14 +9,16 @@ import Modal from '../components/common/Modal'
 import ConfirmDialog from '../components/common/ConfirmDialog'
 import { EmptyState, ErrorState, LoadingSkeleton } from '../components/common/StatusView'
 import styles from './QuestionDetailPage.module.css'
-import { acceptAnswer, createAnswer, deleteAnswer, deleteQuestion, getQuestion, getAnswers, toggleLike, toggleMvp, updateAnswer } from '../api/questionApi'
+import { acceptAnswer, createAnswer, deleteAnswer, deleteQuestion, getQuestion, getAnswers, toggleLike, toggleMvp } from '../api/questionApi'
 import { createReport } from '../api/reportApi'
 import { getErrorMessage } from '../api/client'
 import { useAuth } from '../contexts/useAuth'
 import { useToast } from '../contexts/useToast'
-import { formatDate, formatDateTime } from '../utils/formatDate'
+import { formatDateTime } from '../utils/formatDate'
 import { useAsync } from '../hooks/useAsync'
 import Pagination from '../components/common/Pagination'
+import ActionMenu from '../components/common/ActionMenu'
+import AnswerItem from '../components/question/AnswerItem'
 import { PAGE, PAGE_SIZE } from '../constants'
 
 // ── 질문 상세 (와이어프레임 08) ──
@@ -36,9 +38,6 @@ export default function QuestionDetailPage() {
   const [state, setState] = useState({ id: null, question: null, error: null })
   const [reloadCount, setReloadCount] = useState(0)
   const [answer, setAnswer] = useState('')
-  const [editingAnswer, setEditingAnswer] = useState(null)
-  const [editContent, setEditContent] = useState('')
-  const [savingAnswer, setSavingAnswer] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   // 신고 대상 : null(닫힘) 또는 { type: 'question' | 'answer', id }
   const [reportTarget, setReportTarget] = useState(null)
@@ -47,8 +46,6 @@ export default function QuestionDetailPage() {
   const [deleting, setDeleting] = useState(false)
   const [answerDeleteTarget, setAnswerDeleteTarget] = useState(null) // 삭제 확인 중인 답변 번호
   const [notice, setNotice] = useState('')
-  // 열려 있는 ... 메뉴 (질문: 'question', 답변: 'answer-답변id', 없으면 null) — 한 번에 하나만 열림
-  const [openMenu, setOpenMenu] = useState(null)
 
   const requestRef = useRef(null)
 
@@ -79,23 +76,6 @@ export default function QuestionDetailPage() {
       ignore = true
     }
   }, [questionId, reloadCount])
-
-  // 바깥 클릭 · Esc 로 ... 메뉴 닫기
-  useEffect(() => {
-    if (openMenu === null) return undefined
-    const handleMouseDown = (e) => {
-      if (!e.target.closest(`[data-menu-id="${openMenu}"]`)) setOpenMenu(null)
-    }
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') setOpenMenu(null)
-    }
-    document.addEventListener('mousedown', handleMouseDown)
-    document.addEventListener('keydown', handleKeyDown)
-    return () => {
-      document.removeEventListener('mousedown', handleMouseDown)
-      document.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [openMenu])
 
   const refresh = () => setReloadCount((n) => n + 1)
   const loading = state.id !== questionId
@@ -141,35 +121,6 @@ export default function QuestionDetailPage() {
     if (!canManage(item.authorId)) return `작성자 본인이 아니라면 ${action}할 수 없습니다.`
     if (item.accepted) return `채택된 답변은 ${action}할 수 없습니다.`
     return ''
-  }
-
-  const handleAnswerEdit = (item) => {
-    const blocked = getAnswerBlockMessage(item, '수정')
-    if (blocked) return showToast(blocked, 'error')
-  
-    setEditingAnswer(item.answerId)
-    setEditContent(item.content)
-    setOpenMenu(null)
-  }
-
-  const handleSaveAnswer = async () => {
-    const content = editContent.trim()
-    if (!content || savingAnswer || editingAnswer === null) return
-  
-    setSavingAnswer(true)
-  
-    try {
-      await updateAnswer(questionId, editingAnswer, content)
-  
-      setEditingAnswer(null)
-      setEditContent('')
-      showToast('답변을 수정했어요')
-      reloadAnswers()
-    } catch (error) {
-      showError(error)
-    } finally {
-      setSavingAnswer(false)
-    }
   }
 
   const handleAnswerDelete = (item) => {
@@ -287,44 +238,6 @@ export default function QuestionDetailPage() {
     }
   }
 
-  // ... 버튼 + 펼쳐지는 메뉴 (items : [{ label, onClick, danger }])
-  const renderMoreMenu = (menuId, label, items) => {
-    const open = openMenu === menuId
-    return (
-      <div className={styles.moreWrap} data-menu-id={menuId}>
-        <button
-          type="button"
-          className={`${styles.moreTrigger} ${open ? styles.moreTriggerOpen : ''}`}
-          onClick={() => setOpenMenu(open ? null : menuId)}
-          aria-label={label}
-          aria-haspopup="menu"
-          aria-expanded={open}
-        >
-          <span aria-hidden="true">⋯</span>
-        </button>
-        {open && (
-          <ul className={styles.moreMenu} role="menu">
-            {items.map((item) => (
-              <li key={item.label} role="none">
-                <button
-                  type="button"
-                  role="menuitem"
-                  className={`${styles.moreItem} ${item.danger ? styles.moreItemDanger : ''}`}
-                  onClick={() => {
-                    setOpenMenu(null)
-                    item.onClick()
-                  }}
-                >
-                  {item.label}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    )
-  }
-
   // ── 불러오는 중 · 없는 질문 · 에러 ──
   if (loading) {
     return (
@@ -381,11 +294,14 @@ export default function QuestionDetailPage() {
             <span>Lv.{question.level}</span>
           </div>
           <div className={styles.authorActions}>
-            {renderMoreMenu('question', '질문 더보기', [
-              { label: '수정', onClick: handleQuestionEdit },
-              { label: '삭제', onClick: handleQuestionDelete, danger: true },
-              { label: '신고', onClick: () => openReport('question', question.questionId) },
-            ])}
+            <ActionMenu
+              label="질문 더보기"
+              items={[
+                { label: '수정', onClick: handleQuestionEdit },
+                { label: '삭제', onClick: handleQuestionDelete, danger: true },
+                { label: '신고', onClick: () => openReport('question', question.questionId) },
+              ]}
+            />
           </div>
         </div>
 
@@ -453,72 +369,17 @@ export default function QuestionDetailPage() {
         <div className={styles.answerList}>
           {/* 채택된 답변은 백엔드가 항상 맨 앞(1페이지 첫 번째)으로 정렬해서 내려줌 */}
           {answers.map((item) => (
-            <Card key={item.answerId} className={`${styles.answerCard} ${item.accepted ? styles.acceptedCard : ''}`}>
-              <div className={styles.answerTop}>
-                <div className={styles.author}>
-                  <BugAvatar level={item.level} size={34} src={item.profileImage} />
-                  <div className={styles.authorInfo}>
-                    <strong>{item.nickname}</strong>
-                    <span>Lv.{item.level}</span>
-                  </div>
-                </div>
-                <div className={styles.answerTopRight}>
-                  {item.accepted && (
-                    <div className={styles.acceptedMeta}>
-                      <Badge variant="adopted">✓ 채택된 답변</Badge>
-                      <span className={styles.answerDate}>{formatDate(item.createdAt)}</span>
-                    </div>
-                  )}
-                  {renderMoreMenu(`answer-${item.answerId}`, '답변 더보기', [
-                    { label: '수정', onClick: () => handleAnswerEdit(item) },
-                    { label: '삭제', onClick: () => handleAnswerDelete(item), danger: true },
-                    { label: '신고', onClick: () => openReport('answer', item.answerId) },
-                  ])}
-                </div>
-              </div>
-
-                {editingAnswer === item.answerId ? (
-                <div className={styles.answerForm}>
-                    <Input
-                    multiline
-                    aria-label="답변 수정 내용"
-                    value={editContent}
-                    onChange={(e) => setEditContent(e.target.value)}
-                    maxLength={1000}
-                    showCount
-                    />
-
-                    <div className={styles.formActions}>
-                    <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => setEditingAnswer(null)}
-                        disabled={savingAnswer}
-                    >
-                        취소
-                    </Button>
-
-                    <Button
-                        size="sm"
-                        onClick={handleSaveAnswer}
-                        disabled={!editContent.trim() || savingAnswer}
-                    >
-                        {savingAnswer ? '수정 중...' : '수정 완료'}
-                    </Button>
-                    </div>
-                </div>
-                ) : (
-                <p className={styles.answerBody}>{item.content}</p>
-                )}
-
-              {canAccept && !hasAcceptedAnswer && (
-                <div className={styles.answerActions}>
-                  <Button variant="lime" size="sm" onClick={() => handleAcceptAnswer(item.answerId)}>
-                    답변 채택
-                  </Button>
-                </div>
-              )}
-            </Card>
+            <AnswerItem
+              key={item.answerId}
+              item={item}
+              questionId={questionId}
+              editBlock={getAnswerBlockMessage(item, '수정')}
+              showAccept={canAccept && !hasAcceptedAnswer}
+              onAccept={() => handleAcceptAnswer(item.answerId)}
+              onDelete={() => handleAnswerDelete(item)}
+              onReport={() => openReport('answer', item.answerId)}
+              onSaved={reloadAnswers}
+            />
           ))}
         </div>
 

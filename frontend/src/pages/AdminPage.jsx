@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Button from '../components/common/Button'
 import Card from '../components/common/Card'
@@ -10,7 +10,7 @@ import BugAvatar from '../components/common/BugAvatar'
 import ConfirmDialog from '../components/common/ConfirmDialog'
 import { getReports, solveReport } from '../api/reportApi'
 import { getErrorMessage } from '../api/client'
-import { getAllUser, getUserAnswers, getUserQuestions } from '../api/adminApi'
+import { blockUser, unblockUser, getAllUser, getUserAnswers, getUserQuestions } from '../api/adminApi'
 import { formatDate } from '../utils/formatDate'
 import styles from './AdminPage.module.css'
 import { getMvpQuestions } from '../api/questionApi'
@@ -31,19 +31,13 @@ const toReportRow = (r) => ({
     questionId: r.questionId,
 })
 
-
 export default function AdminPage() {
     const { showToast } = useToast()
     const [tab, setTab] = useState('reports')
-    const [users, setUsers] = useState([])
-    const [usersLoading, setUsersLoading] = useState(true)
-    const [usersError, setUsersError] = useState('')
     const [search, setSearch] = useState('')
     const [userSearch, setUserSearch] = useState('')
     const [userStateFilter, setUserStateFilter] = useState('all')
     const [userPage, setUserPage] = useState(PAGE)
-    const [userTotal, setUserTotal] = useState(0)
-    const userTotalPages = Math.max(1, Math.ceil(userTotal / PAGE_SIZE))
     const [reportFilter, setReportFilter] = useState('all')
     const [page, setPage] = useState(PAGE)
     const [selectedUser, setSelectedUser] = useState(null)
@@ -51,53 +45,41 @@ export default function AdminPage() {
     const [viewUser, setViewUser] = useState(null)
     const [activityTab, setActivityTab] = useState('questions') // 'questions' | 'answers'
     const [activityPage, setActivityPage] = useState(PAGE)
-    const [activity, setActivity] = useState({ key: '', items: [], total: 0, error: false })
     const [notice, setNotice] = useState('')
+    const [togglingUser, setTogglingUser] = useState(false) // 회원 정지 · 해제 요청 중
 
     // MVP 목록
     const { data: mvpPage, loading: mvpLoading, error: mvpError } = useAsync(() => getMvpQuestions(PAGE, 100))
     const mvpItems = mvpPage?.items ?? []
 
-    useEffect(() => {
-        if (tab !== 'users') return;
-
-        let ignore = false;
-
-        setUsersLoading(true);
-        setUsersError('');
-
-        getAllUser({
-            page: userPage,
-            size: PAGE_SIZE,
-            keyword: userSearch.trim(),
-            state: userStateFilter
-        })
-            .then(({ items, total }) => {
-                if (ignore) return;
-
-                setUserTotal(total);
-                setUsers(
-                    items.map((user) => ({
-                        id: user.id,
-                        nickname: user.nickname,
-                        email: user.email,
-                        status: user.state.toLowerCase(), // 'active' | 'blocked' | 'withdrawn'
-                    }))
-                );
-            })
-            .catch((error) => {
-                if (!ignore) {
-                    setUsersError(getErrorMessage(error));
-                }
-            })
-            .finally(() => {
-                if (!ignore) setUsersLoading(false);
-            });
-
-        return () => {
-            ignore = true;
-        };
-    }, [tab, userPage, userSearch, userStateFilter]);
+    // 회원 목록 : 회원 관리 탭에서 검색어 · 상태 필터 · 페이지가 바뀔 때마다 서버에서 한 페이지씩 (다른 탭에서는 요청하지 않음)
+    const {
+        data: usersPage,
+        loading: usersLoading,
+        error: usersError,
+        setData: setUsersPage,
+    } = useAsync(
+        () => (tab === 'users'
+            ? getAllUser({
+                page: userPage,
+                size: PAGE_SIZE,
+                keyword: userSearch.trim(),
+                state: userStateFilter,
+            }).then(({ items, total }) => ({
+                total,
+                items: items.map((user) => ({
+                    id: user.id,
+                    nickname: user.nickname,
+                    email: user.email,
+                    status: user.state.toLowerCase(), // 'active' | 'blocked' | 'withdrawn'
+                })),
+            }))
+            : Promise.resolve(null)),
+        [tab, userPage, userSearch, userStateFilter],
+    )
+    const users = usersPage?.items ?? []
+    const userTotal = usersPage?.total ?? 0
+    const userTotalPages = Math.max(1, Math.ceil(userTotal / PAGE_SIZE))
 
     // 신고 목록 불러오기 (필터 · 페이지가 바뀔 때마다 서버에서 한 페이지씩)
     const {
@@ -117,25 +99,22 @@ export default function AdminPage() {
         () => getReports({ status: 'processing', size: 1 }),
     )
 
-    // 회원이 작성한 글 불러오기 : 회원 · 탭 · 페이지가 바뀔 때마다 (key 가 다르면 '불러오는 중')
-    const activityKey = viewUser ? `${viewUser.id}|${activityTab}|${activityPage}` : ''
-    const activityLoading = viewUser !== null && activity.key !== activityKey
-
-    useEffect(() => {
-        if (!viewUser) return undefined
-        let ignore = false // 다른 회원 · 탭으로 바꿨을 때 이전 응답이 덮어쓰지 않게
-        const load = activityTab === 'questions' ? getUserQuestions : getUserAnswers
-        load(viewUser.id, { page: activityPage, size: PAGE_SIZE })
-            .then(({ items, total }) => {
-                if (!ignore) setActivity({ key: activityKey, items, total, error: false })
-            })
-            .catch(() => {
-                if (!ignore) setActivity({ key: activityKey, items: [], total: 0, error: true })
-            })
-        return () => {
-            ignore = true
-        }
-    }, [activityKey]) // eslint-disable-line react-hooks/exhaustive-deps
+    // 회원이 작성한 글 불러오기 : 회원 · 탭 · 페이지가 바뀔 때마다 (늦게 온 이전 응답은 훅이 무시)
+    const {
+        data: activity,
+        loading: activityLoading,
+        error: activityError,
+        reload: reloadActivity,
+    } = useAsync(
+        () => {
+            if (!viewUser) return Promise.resolve(null)
+            const load = activityTab === 'questions' ? getUserQuestions : getUserAnswers
+            return load(viewUser.id, { page: activityPage, size: PAGE_SIZE })
+        },
+        [viewUser?.id, activityTab, activityPage],
+    )
+    const activityItems = activity?.items ?? []
+    const activityTotal = activity?.total ?? 0
 
     const openUserActivity = (user) => {
         setViewUser(user)
@@ -164,23 +143,29 @@ export default function AdminPage() {
         }
     }
 
-    // 회원 정지 및 정지 해제
-    const toggleUser = () => {
-        if (!selectedUser) return
+    // 회원 정지 및 정지 해제 : 서버에 반영한 뒤 목록에서 그 회원의 상태만 바꿈 (목록 전체를 다시 부르지 않음)
+    const toggleUser = async () => {
+        if (!selectedUser || togglingUser) return
 
-        const next =
-            selectedUser.status === 'active' ? 'blocked' : 'active'
-
-        setUsers((prev) =>
-            prev.map((user) =>
-                user.id === selectedUser.id
-                    ? { ...user, status: next }
-                    : user,
-            ),
-        )
-
-        setSelectedUser(null)
-        setNotice('회원 상태를 변경했습니다. (화면 예시)')
+        const isActive = selectedUser.status === 'active'
+        setTogglingUser(true)
+        try {
+            await (isActive ? blockUser(selectedUser.id) : unblockUser(selectedUser.id))
+            setUsersPage({
+                ...usersPage,
+                items: users.map((user) =>
+                    user.id === selectedUser.id
+                        ? { ...user, status: isActive ? 'blocked' : 'active' }
+                        : user,
+                ),
+            })
+            setNotice(isActive ? '회원을 정지했습니다.' : '회원 정지를 해제했습니다.')
+        } catch (error) {
+            showToast(getErrorMessage(error), 'error')
+        } finally {
+            setTogglingUser(false)
+            setSelectedUser(null)
+        }
     }
 
     return (
@@ -400,7 +385,7 @@ export default function AdminPage() {
                         <div className={styles.userList}>
                             {usersLoading ? (
                                 <p className={styles.empty}>회원 목록을 불러오는 중입니다.</p>
-                            ) : usersError ? (<p className={styles.empty}>{usersError}</p>)
+                            ) : usersError ? (<p className={styles.empty}>{getErrorMessage(usersError)}</p>)
                                 : (<>
                                     {users.map((user) => (
                                         <div className={styles.userRow} key={user.id}>
@@ -479,25 +464,25 @@ export default function AdminPage() {
 
                             {activityLoading ? (
                                 <p className={styles.empty}>불러오는 중이에요...</p>
-                            ) : activity.error ? (
+                            ) : activityError ? (
                                 <p className={styles.empty}>
                                     작성한 글을 불러오지 못했어요.{' '}
-                                    <Button size="sm" variant="secondary" onClick={() => openUserActivity(viewUser)}>
+                                    <Button size="sm" variant="secondary" onClick={reloadActivity}>
                                         다시 시도
                                     </Button>
                                 </p>
-                            ) : activity.items.length === 0 ? (
+                            ) : activityItems.length === 0 ? (
                                 <p className={styles.empty}>
                                     작성한 {activityTab === 'questions' ? '질문' : '답변'}이 없습니다.
                                 </p>
                             ) : (
                                 <>
                                     <p className={styles.muted}>
-                                        총 {activity.total}건
+                                        총 {activityTotal}건
                                     </p>
                                     <ul className={styles.activityList}>
                                         {activityTab === 'questions'
-                                            ? activity.items.map((q) => (
+                                            ? activityItems.map((q) => (
                                                 <li className={styles.activityItem} key={q.id}>
                                                     <div className={styles.activityHead}>
                                                         <Badge variant={q.solved ? 'solved' : 'unsolved'}>
@@ -514,7 +499,7 @@ export default function AdminPage() {
                                                     </span>
                                                 </li>
                                             ))
-                                            : activity.items.map((a) => (
+                                            : activityItems.map((a) => (
                                                 <li className={styles.activityItem} key={a.id}>
                                                     <div className={styles.activityHead}>
                                                         {a.accepted && <Badge variant="adopted">✓ 채택된 답변</Badge>}
@@ -529,7 +514,7 @@ export default function AdminPage() {
                                     <div className={styles.pagination}>
                                         <Pagination
                                             page={activityPage}
-                                            totalPages={Math.max(1, Math.ceil(activity.total / PAGE_SIZE))}
+                                            totalPages={Math.max(1, Math.ceil(activityTotal / PAGE_SIZE))}
                                             onChange={setActivityPage}
                                         />
                                     </div>
@@ -617,6 +602,7 @@ export default function AdminPage() {
                     selectedUser?.status === 'active' ? '정지' : '해제'
                 }
                 danger={selectedUser?.status === 'active'}
+                loading={togglingUser}
                 onClose={() => setSelectedUser(null)}
                 onConfirm={toggleUser}
             />
