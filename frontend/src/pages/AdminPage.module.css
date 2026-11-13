@@ -130,7 +130,7 @@
     margin-top: 20px;
 }
 
-.memberList,
+.userList,
 .mvpList {
     display: flex;
     flex-direction: column;
@@ -139,7 +139,7 @@
     box-sizing: border-box;
 }
 
-.memberRow {
+.userRow {
     display: flex;
     width: 100%;
     box-sizing: border-box;
@@ -149,7 +149,7 @@
     border-bottom: 1px solid var(--color-border);
 }
 
-.memberInfo {
+.userInfo {
     display: flex;
     align-items: center;
     gap: 12px;
@@ -157,18 +157,18 @@
     min-width: 0;
 }
 
-.memberInfo>div {
+.userInfo>div {
     display: flex;
     flex-direction: column;
     gap: 4px;
     min-width: 0;
 }
 
-.memberInfo strong {
+.userInfo strong {
     font-size: 14px;
 }
 
-.memberInfo span {
+.userInfo span {
     color: var(--color-text-muted);
     font-size: 12px;
     overflow-wrap: anywhere;
@@ -218,7 +218,7 @@
 }
 
 /* 회원이 작성한 글 */
-.memberLink {
+.userLink {
     padding: 0;
     border: 0;
     background: none;
@@ -228,8 +228,8 @@
     cursor: pointer;
 }
 
-.memberLink:hover,
-.memberLink:focus-visible {
+.userLink:hover,
+.userLink:focus-visible {
     color: var(--color-lime);
     text-decoration: underline;
 }
@@ -289,28 +289,28 @@
         align-items: flex-start;
     }
 
-    .memberRow {
+    .userRow {
         flex-wrap: wrap;
     }
 
-    .memberInfo {
+    .userInfo {
         flex-basis: 100%;
     }
 }
 
-.memberFilters {
+.userFilters {
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
 }
 
-.memberFilters label {
+.userFilters label {
     display: flex;
     align-items: center;
     gap: 6px;
 }
 
-.memberFilters select {
+.userFilters select {
     color-scheme: dark;
     font: inherit;
     padding: 6px;
