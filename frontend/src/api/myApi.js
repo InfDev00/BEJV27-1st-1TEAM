@@ -61,7 +61,7 @@ export async function getMyActivity(userId, type, params) {
 
 // 내가 신고한 목록
 export async function getMyReports(userId, params) {
-  if (USE_MOCK) return mockServer.getMyReports(userId)
+  if (USE_MOCK) return mockServer.getMyReports(userId, params)
   const res = await client.get('/users/me/reports', { params })
   const page = toPage(res)
   return { ...page, items: page.items.map(toReport) }

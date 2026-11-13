@@ -117,8 +117,13 @@ export default function MyPage() {
   const isAnswer = activityTab === 'answers' || activityTab === 'solvedAnswers'
 
   // ⑤ 내 신고 내역
-  const { data: reportsPage, error: reportsError, reload: reloadReports } = useAsync(() => getMyReports(user.id), [user.id])
+  const [reportPageNum, setReportPageNum] = useState(PAGE)
+  const { data: reportsPage, error: reportsError, reload: reloadReports } = useAsync(
+    () => getMyReports(user.id, { page: reportPageNum, size: PAGE_SIZE }),
+    [user.id, reportPageNum],
+  )
   const reports = reportsPage?.items
+  const reportTotalPages = Math.ceil((reportsPage?.total ?? 0) / PAGE_SIZE)
 
   // ⑥ 회원 탈퇴 (확인 모달)
   const [withdrawOpen, setWithdrawOpen] = useState(false)
@@ -286,16 +291,21 @@ export default function MyPage() {
         ) : reports.length === 0 ? (
           <EmptyState title="신고한 내역이 없어요" />
         ) : (
-          <ul className={styles.reportList}>
-            {reports.map((r) => (
-              <li key={r.id} className={styles.reportItem}>
-                <span>{r.targetTitle}</span>
-                <Badge variant={r.status === 'done' ? 'done' : 'processing'}>
-                  {r.status === 'done' ? '처리완료' : '처리중'}
-                </Badge>
-              </li>
-            ))}
-          </ul>
+          <>
+            <ul className={styles.reportList}>
+              {reports.map((r) => (
+                <li key={r.id} className={styles.reportItem}>
+                  <span>{r.targetTitle}</span>
+                  <Badge variant={r.status === 'done' ? 'done' : 'processing'}>
+                    {r.status === 'done' ? '처리완료' : '처리중'}
+                  </Badge>
+                </li>
+              ))}
+            </ul>
+            <div className={styles.pagination}>
+              <Pagination page={reportPageNum} totalPages={reportTotalPages} onChange={setReportPageNum} />
+            </div>
+          </>
         )}
       </Card>
 
