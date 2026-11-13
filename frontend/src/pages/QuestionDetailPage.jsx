@@ -19,9 +19,7 @@ import { useAsync } from '../hooks/useAsync'
 import Pagination from '../components/common/Pagination'
 import ActionMenu from '../components/common/ActionMenu'
 import AnswerItem from '../components/question/AnswerItem'
-
-// 답변 한 페이지 개수
-const ANSWER_PAGE_SIZE = 10
+import { PAGE, PAGE_SIZE } from '../constants'
 
 // ── 질문 상세 (와이어프레임 08) ──
 // 주소의 질문 번호(/questions/:questionId)로 질문 한 건을 불러와서 보여줌
@@ -85,15 +83,15 @@ export default function QuestionDetailPage() {
   const hasAcceptedAnswer = Boolean(question?.solved)
 
   // ── 답변 목록 (페이지 단위) ──
-  const [page, setAnswerPage] = useState(1)
+  const [page, setAnswerPage] = useState(PAGE)
   const {
     data: answersPage,
     error: answersError,
     reload: reloadAnswers,
-  } = useAsync(() => getAnswers(questionId, page, ANSWER_PAGE_SIZE), [questionId, page])
+  } = useAsync(() => getAnswers(questionId, page, PAGE_SIZE), [questionId, page])
   const answers = answersPage?.items ?? []
   const answerTotal = answersPage?.total ?? question?.answerCount ?? 0
-  const answerTotalPages = Math.max(1, Math.ceil(answerTotal / ANSWER_PAGE_SIZE))
+  const answerTotalPages = Math.max(1, Math.ceil(answerTotal / PAGE_SIZE))
 
   // 보고 싶은 페이지로 이동 (지금 페이지면 같은 페이지를 다시 불러옴)
   const showAnswerPage = (next) => (next === page ? reloadAnswers() : setAnswerPage(next))
@@ -156,7 +154,7 @@ export default function QuestionDetailPage() {
       setAnswerDeleteTarget(null)
       showToast('답변을 삭제했어요')
       // 페이지의 마지막 한 개를 지웠으면 앞 페이지로 (빈 페이지가 보이지 않게)
-      showAnswerPage(answers.length === 1 && page > 1 ? page - 1 : page)
+      showAnswerPage(answers.length === 1 && page > PAGE ? page - 1 : page)
     } catch (error) {
       setAnswerDeleteTarget(null)
       showError(error)
@@ -214,7 +212,7 @@ export default function QuestionDetailPage() {
       setAnswer('')
       setNotice('답변이 등록되었습니다.')
       // 새 답변은 맨 뒤에 붙으므로 마지막 페이지로 이동
-      showAnswerPage(Math.ceil((answerTotal + 1) / ANSWER_PAGE_SIZE))
+      showAnswerPage(Math.ceil((answerTotal + 1) / PAGE_SIZE))
     } catch (error) {
       showError(error)
     } finally {
@@ -234,7 +232,7 @@ export default function QuestionDetailPage() {
       setNotice('답변을 채택했습니다. 채택된 답변은 목록 최상단에 표시됩니다.')
       // 해결됨으로 바꾸고, 채택된 답변이 맨 앞에 오는 1페이지로 이동 (질문은 다시 부르지 않음 → 조회수 그대로)
       setState((prev) => ({ ...prev, question: { ...prev.question, solved: true } }))
-      showAnswerPage(1)
+      showAnswerPage(PAGE)
     } catch (error) {
       showError(error)
     }

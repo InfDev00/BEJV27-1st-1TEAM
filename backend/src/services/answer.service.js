@@ -41,6 +41,9 @@ exports.acceptAnswer = async (question, answerId) => {
     const answer = await answerRepo.findById(answerId);
     if (!answer) throw setError(404, "답변을 찾을 수 없습니다.");
     if (answer.questionId !== question.id) throw setError(403, "질문의 답변이 아닙니다.");
+    if (question.userId === answer.userId) {
+        throw setError(403, "본인이 작성한 답변을 채택할 수 없습니다. ")
+    }
 
     // 이미 채택된 답변 확인은 작업 직전에 해야 해서 service 에 둔다
     const answers = await answerRepo.findAll(question.id);
@@ -52,7 +55,7 @@ exports.acceptAnswer = async (question, answerId) => {
     const updated = await pool.withTransaction(async (conn) => {
         const updated = await answerRepo.update(answer.id, { isAccepted: 1 }, conn);
         await userRepo.addValue(answer.userId, { exp: 10, money: 10 }, conn);
-        await shopService.growEgg(answer.userId, 10, conn); 
+        await shopService.growEgg(answer.userId, 10, conn);
         return updated;
     });
     return new Answer(updated);

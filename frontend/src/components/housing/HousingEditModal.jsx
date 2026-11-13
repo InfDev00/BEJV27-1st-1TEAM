@@ -1,3 +1,4 @@
+import { getItemCategoryLabel } from '../../constants/itemCategories'
 import { useState } from 'react'
 import Modal from '../common/Modal'
 import Badge from '../common/Badge'
@@ -13,10 +14,10 @@ import { EGG_MAX_EXP } from '../../constants'
 
 // 하우징 카테고리 탭 (value 는 BE Item.category)
 const HOUSING_TABS = [
-  { value: 'WALLPAPER', label: '벽지' },
-  { value: 'FLOOR', label: '바닥' },
-  { value: 'MACHINE', label: '운동기구' },
-  { value: 'CHARACTER', label: '캐릭터' },
+  { value: 'WALLPAPER', label: getItemCategoryLabel('WALLPAPER') },
+  { value: 'FLOOR', label: getItemCategoryLabel('FLOOR') },
+  { value: 'MACHINE', label: getItemCategoryLabel('MACHINE') },
+  { value: 'CHARACTER', label: getItemCategoryLabel('CHARACTER') },
 ]
 
 const getHousingGroup = (category) =>

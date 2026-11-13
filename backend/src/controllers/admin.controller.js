@@ -45,15 +45,21 @@ const unblockUser = async (req, res) => {
 }
 
 const getAllUser = async (req, res) => {
-    const { page, size } = getPaging(req.query);
+    const paging = getPaging(req.query);
 
-    const { data, pagination } = await adminService.getAllUser(page, size);
+    const { keyword, state } = req.query;
+    const options = {
+        keyword: typeof keyword === "string" ? keyword.trim() : "",
+        state: Object.values(USER_STATE).includes(state) ? state : null
+    };
+
+    const { data, pagination } = await adminService.getAllUser(paging, options);
 
     setMsg(res, "전체 회원 목록 조회 성공", data, pagination);
 }
 
 const getUser = async (req, res) => {
-    
+
     const { userId } = req.params;
 
     const data = await adminService.getUserByUserId(userId);
@@ -78,5 +84,5 @@ const getUserQuestions = async (req, res) => {
 
 module.exports = {
     toggleMVP, getReports, solveReport, blockUser, unblockUser,
-    getAllUser,getUser, getUserAnswers, getUserQuestions
+    getAllUser, getUser, getUserAnswers, getUserQuestions
 };

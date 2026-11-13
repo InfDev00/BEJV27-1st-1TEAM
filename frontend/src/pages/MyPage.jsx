@@ -24,6 +24,7 @@ import {
 import { getErrorMessage } from '../api/client'
 import styles from './MyPage.module.css'
 import { useAsync } from '../hooks/useAsync'
+import { PAGE } from '../constants'
 
 // 활동 내역 탭 (value 는 myApi 의 ACTIVITY_URL 키와 같아야 함)
 const ACTIVITY_TABS = [
@@ -100,7 +101,7 @@ export default function MyPage() {
     loading: activityLoading,
     error: activityError,
     reload: reloadActivity,
-  } = useAsync(() => getMyActivity(user.id, activityTab, { page: 1, size: 100 }), [activityTab])
+  } = useAsync(() => getMyActivity(user.id, activityTab, { page: PAGE, size: 100 }), [activityTab])
   const activityList = activityPage?.items
   const isAnswer = activityTab === 'answers' || activityTab === 'solvedAnswers'
 

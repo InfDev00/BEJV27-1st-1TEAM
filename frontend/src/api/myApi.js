@@ -32,7 +32,9 @@ export async function updateMyProfile(userId, data) {
 export async function getHousingItems() {
   if (USE_MOCK) return mockServer.getHousingItems()
   const res = await client.get('/users/me/housing')
-  const items = res.data.data.map((item) => ({ ...item, equipped: Boolean(item.isPlaced) }))
+  const items = res.data.data
+    .filter((item) => Number(item.isVisible) === 1)
+    .map((item) => ({ ...item, equipped: Boolean(item.isPlaced) }))
   return { items, total: items.length }
 }
 // 아이템 배치

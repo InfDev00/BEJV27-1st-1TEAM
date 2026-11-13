@@ -6,7 +6,8 @@ import { EmptyState } from '../components/common/StatusView'
 import { useAuth } from '../contexts/useAuth'
 import { useToast } from '../contexts/useToast'
 import { getErrorMessage } from '../api/client'
-import { getShopCategories, getShopItem, getShopItems, purchaseItem } from '../api/shopApi'
+import { getShopItems, purchaseItem } from '../api/shopApi'
+import { getItemCategoryLabel, loadShopCategoryOptions } from '../constants/itemCategories'
 import styles from './ShopPage.module.css'
 
 export default function ShopPage() {
@@ -19,7 +20,6 @@ export default function ShopPage() {
     const [category, setCategory] = useState('ALL')
     const [keyword, setKeyword] = useState('')
     const [selectedItem, setSelectedItem] = useState(null)
-    const [isLoadingDetail, setIsLoadingDetail] = useState(false)
     const [isPurchasing, setIsPurchasing] = useState(false)
 
     useEffect(() => {
@@ -27,15 +27,13 @@ export default function ShopPage() {
 
         async function loadItems() {
             try {
-                const [list, categoryList] = await Promise.all([getShopItems(), getShopCategories()])
-                if (!Array.isArray(list) || !Array.isArray(categoryList)) {
+                const [list, categoryList] = await Promise.all([getShopItems(), loadShopCategoryOptions()])
+                if (!Array.isArray(list)) {
                     throw new Error('상점 응답 형식이 올바르지 않습니다.')
                 }
                 if (active) {
                     setItems(list.filter((item) => item.category !== 'ADULT'))
-                    setCategories(categoryList.map((entry) => (
-                        typeof entry === 'string' ? { value: entry, label: entry } : entry
-                    )).filter((entry) => entry?.value && entry.value !== 'ADULT' && entry.value !== 'ALL'))
+                    setCategories(categoryList)
                 }
             } catch (error) {
                 if (active) setLoadError(getErrorMessage(error, '상품 목록을 불러오지 못했어요.'))
@@ -48,23 +46,12 @@ export default function ShopPage() {
         return () => { active = false }
     }, [])
 
-    const categoryOptions = [{ value: 'ALL', label: '전체' }, ...categories]
-    const categoryLabel = (value) => categoryOptions.find((entry) => entry.value === value)?.label ?? value
+    const categoryOptions = [{ value: 'ALL', label: getItemCategoryLabel('ALL') }, ...categories]
+    const categoryLabel = (value) => categoryOptions.find((entry) => entry.value === value)?.label ?? getItemCategoryLabel(value)
 
-    const handleSelectItem = async (itemId) => {
-        if (isLoadingDetail || isPurchasing) return
-        setIsLoadingDetail(true)
-        try {
-            const item = await getShopItem(itemId)
-            if (!item || item.id == null || item.category === 'ADULT') {
-                throw new Error('상품 상세 정보를 확인할 수 없습니다.')
-            }
-            setSelectedItem(item)
-        } catch (error) {
-            showToast(getErrorMessage(error, '상품 상세 정보를 불러오지 못했어요.'), 'error')
-        } finally {
-            setIsLoadingDetail(false)
-        }
+    const handleSelectItem = (item) => {
+        if (isPurchasing) return
+        setSelectedItem(item)
     }
 
     const filteredItems = useMemo(() => {
@@ -82,7 +69,7 @@ export default function ShopPage() {
 
 
     const handlePurchase = async () => {
-        if (!selectedItem || isPurchasing) return
+        if (!selectedItem || selectedItem.isOwned || isPurchasing) return
         if (!isLoggedIn) {
             showToast('아이템을 구매하려면 로그인이 필요합니다.', 'error')
             return
@@ -91,6 +78,9 @@ export default function ShopPage() {
         setIsPurchasing(true)
         try {
             const purchase = await purchaseItem(selectedItem.id)
+            setItems((previousItems) => previousItems.map((item) =>
+                item.id === selectedItem.id ? { ...item, isOwned: true } : item
+            ))
             updateUser({ money: purchase.remainingPoint })
             setSelectedItem(null)
             showToast(`${purchase.item.name} 구매를 완료했어요.`)
@@ -115,7 +105,7 @@ export default function ShopPage() {
                 <div>
                     <span className={styles.heroLabel}>오늘의 홈짐 업그레이드</span>
                     <h2>활동으로 모은 포인트로<br />나만의 공간을 꾸며요.</h2>
-                    <p>벌레알부터 운동기구까지, buGym 활동의 결과를 홈짐에 남겨보세요.</p>
+                    <p>알부터 운동기구까지, buGym 활동의 결과를 홈짐에 남겨보세요.</p>
                 </div>
                 <div className={styles.heroBug} aria-hidden="true">🐛</div>
             </section>
@@ -164,18 +154,18 @@ export default function ShopPage() {
                 <section className={styles.grid} aria-label="상품 목록">
                     {filteredItems.map((item) => (
                         <article key={item.id} className={styles.card}>
-                            <button type="button" className={styles.imageButton} disabled={isLoadingDetail} onClick={() => handleSelectItem(item.id)}>
+                            <button type="button" className={styles.imageButton} onClick={() => handleSelectItem(item)}>
                                 <img src={item.imgUrl} alt="" />
                                 <span>상품 보기</span>
                             </button>
                             <div className={styles.cardBody}>
-                                <span className={styles.categoryTag}>{categoryLabel(item.category)}</span>
+                                <span className={styles.categoryTag}>{item.categoryLabel ?? categoryLabel(item.category)}</span>
                                 <h3>{item.name}</h3>
                                 <p>{item.content}</p>
                                 <div className={styles.cardFoot}>
                                     <strong>{item.cost.toLocaleString()} P</strong>
-                                    <Button size="sm" disabled={isLoadingDetail} onClick={() => handleSelectItem(item.id)}>
-                                        구매하기
+                                    <Button size="sm" disabled={item.isOwned} onClick={() => handleSelectItem(item)}>
+                                        {item.isOwned ? '보유 중' : '구매하기'}
                                     </Button>
                                 </div>
                             </div>
@@ -184,32 +174,38 @@ export default function ShopPage() {
                 </section>
             )}
 
-            <Modal open={Boolean(selectedItem)} onClose={() => setSelectedItem(null)} title="상품 구매">
+            <Modal open={Boolean(selectedItem)} onClose={() => setSelectedItem(null)} title={selectedItem?.isOwned ? '상품 상세' : '상품 구매'}>
                 {selectedItem && (
                     <div className={styles.preview}>
                         <img src={selectedItem.imgUrl} alt={selectedItem.name} />
-                        <span className={styles.categoryTag}>{categoryLabel(selectedItem.category)}</span>
+                        <span className={styles.categoryTag}>{selectedItem.categoryLabel ?? categoryLabel(selectedItem.category)}</span>
                         <h3>{selectedItem.name}</h3>
                         <p>{selectedItem.content}</p>
-                        <div className={styles.paymentSummary}>
-                            <div>
-                                <span>보유 포인트</span>
-                                <strong>{Number(user?.money ?? 0).toLocaleString()} P</strong>
-                            </div>
-                            <div>
-                                <span>결제 포인트</span>
-                                <strong>- {selectedItem.cost.toLocaleString()} P</strong>
-                            </div>
-                            <div className={styles.remainingPoint}>
-                                <span>구매 후 포인트</span>
-                                <strong>{Math.max(0, Number(user?.money ?? 0) - selectedItem.cost).toLocaleString()} P</strong>
-                            </div>
-                        </div>
-                        <p className={styles.purchaseNotice}>구매하면 포인트가 즉시 차감되고 아이템이 내 홈짐에 추가됩니다.</p>
+                        {selectedItem.isOwned ? (
+                            <p className={styles.purchaseNotice}>이미 보유한 아이템은 다시 구매할 수 없어요.</p>
+                        ) : (
+                            <>
+                                <div className={styles.paymentSummary}>
+                                    <div>
+                                        <span>보유 포인트</span>
+                                        <strong>{Number(user?.money ?? 0).toLocaleString()} P</strong>
+                                    </div>
+                                    <div>
+                                        <span>결제 포인트</span>
+                                        <strong>- {selectedItem.cost.toLocaleString()} P</strong>
+                                    </div>
+                                    <div className={styles.remainingPoint}>
+                                        <span>구매 후 포인트</span>
+                                        <strong>{Math.max(0, Number(user?.money ?? 0) - selectedItem.cost).toLocaleString()} P</strong>
+                                    </div>
+                                </div>
+                                <p className={styles.purchaseNotice}>구매하면 포인트가 즉시 차감되고 아이템이 내 홈짐에 추가됩니다.</p>
+                            </>
+                        )}
                         <div className={styles.previewFoot}>
-                            <Button variant="secondary" onClick={() => setSelectedItem(null)}>취소</Button>
-                            <Button onClick={handlePurchase} disabled={isPurchasing}>
-                                {isPurchasing ? '구매 처리 중...' : `${selectedItem.cost.toLocaleString()} P로 구매`}
+                            <Button variant="secondary" onClick={() => setSelectedItem(null)}>{selectedItem.isOwned ? '닫기' : '취소'}</Button>
+                            <Button onClick={handlePurchase} disabled={selectedItem.isOwned || isPurchasing}>
+                                {selectedItem.isOwned ? '보유 중' : isPurchasing ? '구매 처리 중...' : `${selectedItem.cost.toLocaleString()} P로 구매`}
                             </Button>
                         </div>
                     </div>

@@ -7,25 +7,26 @@ export const BODY_PARTS = ['어깨', '복근(코어)', '가슴', '팔(이두/삼
 
 /** 질문 작성 1단계 분류 */
 export const QUESTION_TYPES = [
-  { value: 'body', label: '부위별 운동' },
-  { value: 'etc', label: '기타 (유산소 · 식단)' },
+    { value: 'body', label: '부위별 운동' },
+    { value: 'etc', label: '기타 (유산소 · 식단)' },
 ]
 
 /** 질문 목록 해결 상태 필터 */
 export const STATUS_FILTERS = [
-  { value: 'all', label: '전체' },
-  { value: 'unsolved', label: '미해결' },
-  { value: 'solved', label: '해결됨' },
+    { value: 'all', label: '전체' },
+    { value: 'unsolved', label: '미해결' },
+    { value: 'solved', label: '해결됨' },
 ]
 
 /** 질문 목록 정렬 */
 export const SORT_OPTIONS = [
-  { value: 'latest', label: '최신순' },
-  { value: 'oldest', label: '오래된순' },
-  { value: 'likes', label: '좋아요순' },
+    { value: 'latest', label: '최신순' },
+    { value: 'oldest', label: '오래된순' },
+    { value: 'likes', label: '좋아요순' },
 ]
 
-/** 한 페이지 질문 개수 ❓ (C1) */
+/** 페이지네이션 공통*/
+export const PAGE = 1;
 export const PAGE_SIZE = 10
 
 /** schema.sql ENUM('USER','ADMIN') */
@@ -38,5 +39,6 @@ export const USER_STATE = { ACTIVE: 'ACTIVE', BLOCKED: 'BLOCKED', WITHDRAWN: 'WI
 export const EMAIL_RULE = { max: 100 }
 export const PASSWORD_RULE = { min: 8, max: 20 }
 export const NICKNAME_RULE = { min: 2, max: 30 }
+
 /** 알 진화 기준 경험치 (BE shop.service 의 EGG_MAX_EXP 와 같은 값) */
 export const EGG_MAX_EXP = 100

@@ -50,5 +50,4 @@ const EXP_PER_LEVEL = 100;
 // model: exp → level 변환 (Lv.1 시작, 100마다 +1)
 exports.toLevel = (exp) => {
     return Math.floor((exp ?? 0) / EXP_PER_LEVEL) + 1;
-    
 };

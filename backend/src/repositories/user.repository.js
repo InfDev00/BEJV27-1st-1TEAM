@@ -2,11 +2,23 @@ const { PROFILE_IMG_SQL } = require("./sql/profile.sql");
 
 const pool = require("../config/db");
 
-// 관리자에서만 호출되므로 state에 따른 처리 미포함
-exports.findAll = async (page, size, conn = pool) => {
-    const sql = "SELECT * FROM User ORDER BY id LIMIT ? OFFSET ?";
-    const [rows] = await conn.query(sql, [size, (page - 1) * size]);
-    const [[{ count }]] = await conn.query("SELECT COUNT(*) AS count FROM User");
+exports.findAll = async (page, size, { keyword, state } = {}) => {
+    const conditions = [];
+    const params = [];
+
+    if (keyword) {
+        conditions.push("LOCATE(?, nickname) > 0");
+        params.push(keyword);
+    }
+
+    if (state) {
+        conditions.push("state = ?");
+        params.push(state);
+    }
+
+    const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+    const [rows] = await pool.query(`SELECT * FROM User ${where} ORDER BY createdAt, id LIMIT ? OFFSET ?;`, [...params, size, (page - 1) * size]);
+    const [[{ count }]] = await pool.query(`SELECT COUNT(*) AS count FROM User ${where}`, params);
     return { rows, count };
 }
 
@@ -131,10 +143,11 @@ exports.updateMyInfo = async (userId, nickname, conn = pool) => {
 
 exports.findMyItems = async (userId, conn = pool) => {
     const sql = `
-        SELECT i.*, iu.isPlaced, iu.eggExp
+        SELECT i.*, iu.isPlaced, iu.eggExp, iu.isVisible
         FROM ItemUser iu
-        JOIN Item i on i.id = iu.itemId
+        JOIN Item i ON i.id = iu.itemId
         WHERE iu.userId = ?
+            AND iu.isVisible = 1
     `;
     const [result] = await conn.query(sql, [userId]);
     return result;
@@ -142,11 +155,12 @@ exports.findMyItems = async (userId, conn = pool) => {
 
 exports.findMyPlacedItems = async (userId, conn = pool) => {
     const sql = `
-        SELECT i.*, iu.isPlaced, iu.eggExp
+        SELECT i.*, iu.isPlaced, iu.eggExp, iu.isVisible
         FROM ItemUser iu
-        JOIN Item i on i.id = iu.itemId
+        JOIN Item i ON i.id = iu.itemId
         WHERE iu.userId = ?
-            and iu.isPlaced = 1
+            AND iu.isPlaced = 1
+            AND iu.isVisible = 1
     `;
     const [result] = await conn.query(sql, [userId]);
     return result;
@@ -154,14 +168,14 @@ exports.findMyPlacedItems = async (userId, conn = pool) => {
 
 exports.updatePlacedItem = async (userId, itemId, conn = pool) => {
     const [items] = await conn.query(`
-        SELECT iu.isPlaced, i.category
+        SELECT iu.isPlaced, iu.isVisible, i.category
         FROM ItemUser iu
         JOIN Item i ON i.id = iu.itemId
         WHERE iu.userId = ? AND iu.itemId = ?
         FOR UPDATE
     `, [userId, itemId]);
     const item = items[0];
-    if (!item) return null;
+    if (!item || Number(item.isVisible) !== 1) return null;
 
     if (item.isPlaced === 1) {
         await conn.query(`
@@ -184,7 +198,7 @@ exports.updatePlacedItem = async (userId, itemId, conn = pool) => {
     }
 
     const [rows] = await conn.query(`
-        SELECT i.*, iu.isPlaced, iu.eggExp
+        SELECT i.*, iu.isPlaced, iu.eggExp, iu.isVisible
         FROM ItemUser iu
         JOIN Item i ON i.id = iu.itemId
         WHERE iu.userId = ? AND iu.itemId = ?
