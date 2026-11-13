@@ -17,7 +17,7 @@ exports.findAll = async (page, size, { keyword, state } = {}) => {
     }
 
     const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
-    const [rows] = await pool.query(`SELECT * FROM User ${where} ORDER BY createdAt LIMIT ? OFFSET ?;`, [...params, size, (page - 1) * size]);
+    const [rows] = await pool.query(`SELECT * FROM User ${where} ORDER BY createdAt, id LIMIT ? OFFSET ?;`, [...params, size, (page - 1) * size]);
     const [[{ count }]] = await pool.query(`SELECT COUNT(*) AS count FROM User ${where}`, params);
     return { rows, count };
 }
