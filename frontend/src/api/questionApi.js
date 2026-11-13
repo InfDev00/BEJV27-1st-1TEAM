@@ -31,7 +31,7 @@ export function toQuestion(q) {
 }
 
 // BE 답변 → 화면용 답변 (author 구조 · 옛 userId 구조 둘 다 대응)
-function toAnswer(a) {
+export function toAnswer(a) {
   const author = a.author ?? {}
   return {
     ...a,

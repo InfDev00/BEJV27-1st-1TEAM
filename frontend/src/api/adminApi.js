@@ -1,6 +1,7 @@
 import client, { USE_MOCK, toPage } from './client'
 import { mockServer } from '../mocks/mockServer'
 import { PAGE, PAGE_SIZE } from '../constants'
+import { toAnswer } from './questionApi'
 
 // ── 관리자 전용 API ──
 
@@ -20,11 +21,12 @@ export async function getUserQuestions(userId, params) {
     return toPage(res)
 }
 
-// 회원이 작성한 답변 목록
+// 회원이 작성한 답변 목록 (BE 답변 → 화면용 답변 : isAccepted → accepted 등)
 export async function getUserAnswers(userId, params) {
     if (USE_MOCK) return mockServer.getUserAnswers(userId, params)
     const res = await client.get(`/admin/users/${userId}/answers`, { params })
-    return toPage(res)
+    const page = toPage(res)
+    return { ...page, items: page.items.map(toAnswer) }
 }
 
 // 회원 차단 (화면은 아직 없음)
