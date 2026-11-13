@@ -27,6 +27,29 @@ CREATE TABLE User (
   CONSTRAINT chk_user_money_nonnegative CHECK (money >= 0)
 );
 
+-- Question 이 Tag · Machine 을 참조하므로 두 테이블을 먼저 생성합니다.
+CREATE TABLE Tag (
+  id INT NOT NULL AUTO_INCREMENT,
+  name VARCHAR(30) NOT NULL,
+
+  CONSTRAINT pk_tag PRIMARY KEY (id),
+  CONSTRAINT uq_tag_name UNIQUE (name),
+  CONSTRAINT chk_tag_name_length CHECK (CHAR_LENGTH(TRIM(name)) > 0)
+);
+
+CREATE TABLE Machine (
+  id INT NOT NULL AUTO_INCREMENT,
+  name VARCHAR(30) NOT NULL,
+  content TEXT NOT NULL,
+  imgUrl VARCHAR(2048) NULL,
+
+  CONSTRAINT pk_machine PRIMARY KEY (id),
+  CONSTRAINT uq_machine_name UNIQUE (name),
+  CONSTRAINT chk_machine_name_length CHECK (CHAR_LENGTH(TRIM(name)) >= 2)
+);
+
+-- 질문 1개는 운동부위 태그 1개(tagId)와 운동기구 1개(machineId)에만 연결됩니다.
+-- (기존 TagQuestion 다대다 연결 테이블은 사용하지 않아 제거)
 CREATE TABLE Question (
   id INT NOT NULL AUTO_INCREMENT,
   userId INT NOT NULL,
@@ -48,9 +71,18 @@ CREATE TABLE Question (
   CONSTRAINT chk_question_viewCount_nonnegative CHECK (viewCount >= 0),
   CONSTRAINT chk_question_isMVP CHECK (isMVP IN (0, 1)),
   CONSTRAINT chk_question_isBlocked CHECK (isBlocked IN (0, 1)),
-  CONSTRAINT fk_question_user 
-	  FOREIGN KEY (userId) REFERENCES User (id) 
-	  ON DELETE CASCADE 
+  CONSTRAINT fk_question_user
+	  FOREIGN KEY (userId) REFERENCES User (id)
+	  ON DELETE CASCADE
+	  ON UPDATE RESTRICT,
+  -- 태그 · 운동기구가 삭제되면 질문은 남기고 연결만 해제
+  CONSTRAINT fk_question_tag
+	  FOREIGN KEY (tagId) REFERENCES Tag (id)
+	  ON DELETE SET NULL
+	  ON UPDATE RESTRICT,
+  CONSTRAINT fk_question_machine
+	  FOREIGN KEY (machineId) REFERENCES Machine (id)
+	  ON DELETE SET NULL
 	  ON UPDATE RESTRICT
 );
 
@@ -70,30 +102,10 @@ CREATE TABLE Answer (
 	  FOREIGN KEY (userId) REFERENCES User (id) 
 	  ON DELETE CASCADE 
 	  ON UPDATE RESTRICT,
-  CONSTRAINT fk_answer_question 
-	  FOREIGN KEY (questionId) REFERENCES Question (id) 
-	  ON DELETE CASCADE 
+  CONSTRAINT fk_answer_question
+	  FOREIGN KEY (questionId) REFERENCES Question (id)
+	  ON DELETE CASCADE
 	  ON UPDATE RESTRICT
-);
-
-CREATE TABLE Tag (
-  id INT NOT NULL AUTO_INCREMENT,
-  name VARCHAR(30) NOT NULL,
-
-  CONSTRAINT pk_tag PRIMARY KEY (id),
-  CONSTRAINT uq_tag_name UNIQUE (name),
-  CONSTRAINT chk_tag_name_length CHECK (CHAR_LENGTH(TRIM(name)) > 0)
-);
-
-CREATE TABLE Machine (
-  id INT NOT NULL AUTO_INCREMENT,
-  name VARCHAR(30) NOT NULL,
-  content TEXT NOT NULL,
-  imgUrl VARCHAR(2048) NULL,
-
-  CONSTRAINT pk_machine PRIMARY KEY (id),
-  CONSTRAINT uq_machine_name UNIQUE (name),
-  CONSTRAINT chk_machine_name_length CHECK (CHAR_LENGTH(TRIM(name)) >= 2)
 );
 
 CREATE TABLE Item (
@@ -112,21 +124,6 @@ CREATE TABLE Item (
     FOREIGN KEY (evolveItemId) REFERENCES Item (id)
     ON DELETE SET NULL
     ON UPDATE RESTRICT
-);
-
-CREATE TABLE TagQuestion (
-  tagId INT NOT NULL,
-  questionId INT NOT NULL,
-
-  CONSTRAINT pk_TagQuestion PRIMARY KEY (tagId, questionId),
-  CONSTRAINT fk_TagQuestion_Tag 
-	  FOREIGN KEY (tagId) REFERENCES Tag (id) 
-	  ON DELETE CASCADE 
-	  ON UPDATE RESTRICT,
-  CONSTRAINT fk_TagQuestion_Question 
-	  FOREIGN KEY (questionId) REFERENCES Question (id) 
-	  ON DELETE CASCADE 
-	  ON UPDATE RESTRICT
 );
 
 CREATE TABLE TagMachine (
