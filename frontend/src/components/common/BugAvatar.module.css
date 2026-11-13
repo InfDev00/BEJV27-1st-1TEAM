@@ -1,19 +1,19 @@
 .avatar {
-  border-radius: 50%;
-  background: var(--color-surface-2);
-  border: 2px solid var(--color-lime);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 10px;
-  color: var(--color-text-muted);
-  flex-shrink: 0;
-  overflow: hidden;
+    border-radius: 50%;
+    background: var(--color-surface-2);
+    border: 2px solid var(--color-lime);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    color: var(--color-text-muted);
+    flex-shrink: 0;
+    overflow: hidden;
 }
 
 /* 프로필 이미지 : 동그라미를 꽉 채움 */
 .image {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }
