@@ -48,7 +48,6 @@ exports.findById = async (id, userId, conn = pool) => {
 
             Q.isMVP,
             Q.isBlocked,
-            Q.imgUrl,
             Q.createdAt,
             Q.updatedAt
         FROM Question Q
@@ -183,7 +182,6 @@ exports.findAll = async (page, size, userId, myId, sort, mvpOnly = false, status
 
             Q.isMVP,
             Q.isBlocked,
-            Q.imgUrl,
             Q.createdAt,
             Q.updatedAt
         FROM Question Q
@@ -241,18 +239,16 @@ exports.create = async (question, conn = pool) => {
             userId,
             title,
             content,
-            imgUrl,
             tagId,
             machineId
         )
-        VALUES (?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?)
     `;
 
     const params = [
         question.userId,
         question.title,
         question.content,
-        question.imgUrl ?? null,
         question.tagId ?? null,
         question.machineId ?? null
     ];
@@ -261,7 +257,7 @@ exports.create = async (question, conn = pool) => {
     return exports.findById(result.insertId, 0, conn);
 };
 
-const NORMAL_UPDATABLE = ["title", "content", "imgUrl","tagId", "machineId"];
+const NORMAL_UPDATABLE = ["title", "content", "tagId", "machineId"];
 
 exports.updateById = async (id, question, conn = pool) => {
     const cols = NORMAL_UPDATABLE.filter(

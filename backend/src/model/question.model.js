@@ -26,7 +26,6 @@ class Question {
 
         this.isMVP = row.isMVP == 1;
         this.isBlocked = row.isBlocked == 1;
-        this.imgUrl = row.imgUrl;
 
         this.createdAt = row.createdAt;
         this.updatedAt = row.updatedAt;
