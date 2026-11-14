@@ -18,7 +18,6 @@ export default function ShopPage() {
     const [isLoading, setIsLoading] = useState(true)
     const [loadError, setLoadError] = useState('')
     const [category, setCategory] = useState('ALL')
-    const [keyword, setKeyword] = useState('')
     const [selectedItem, setSelectedItem] = useState(null)
     const [isPurchasing, setIsPurchasing] = useState(false)
 
@@ -55,17 +54,10 @@ export default function ShopPage() {
     }
 
     const filteredItems = useMemo(() => {
-        const normalizedKeyword = keyword.trim().toLowerCase()
-        return items.filter((item) => {
-            const matchesCategory = category === 'ALL' || item.category === category
-            const matchesKeyword =
-                !normalizedKeyword ||
-                item.name.toLowerCase().includes(normalizedKeyword) ||
-                (item.content ?? '').toLowerCase().includes(normalizedKeyword)
-            return matchesCategory && matchesKeyword
-        })
-
-    }, [items, category, keyword])
+        return items.filter(
+            (item) => category === 'ALL' || item.category === category
+        )
+    }, [items, category])
 
 
     const handlePurchase = async () => {
@@ -124,18 +116,6 @@ export default function ShopPage() {
                             {item.label}
                         </button>
                     ))}
-                </div>
-
-                <div className={styles.filters}>
-                    <label className={styles.search}>
-                        <span className="sr-only">상품 검색</span>
-                        <span aria-hidden="true">⌕</span>
-                        <input
-                            value={keyword}
-                            onChange={(event) => setKeyword(event.target.value)}
-                            placeholder="상품 이름을 검색해 보세요"
-                        />
-                    </label>
                 </div>
             </section>
 
