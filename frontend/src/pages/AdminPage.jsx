@@ -48,8 +48,16 @@ export default function AdminPage() {
     const [togglingUser, setTogglingUser] = useState(false) // 회원 정지 · 해제 요청 중
 
     // MVP 목록
-    const { data: mvpPage, loading: mvpLoading, error: mvpError } = useAsync(() => getMvpQuestions(PAGE, 100))
+    const [mvpCurrentPage, setMvpCurrentPage] = useState(PAGE)
+
+    const { data: mvpPage, loading: mvpLoading, error: mvpError } =
+        useAsync(
+            () => getMvpQuestions(mvpCurrentPage, PAGE_SIZE),
+            [mvpCurrentPage],
+        )
     const mvpItems = mvpPage?.items ?? []
+    const mvpTotal = mvpPage?.total ?? 0
+    const mvpTotalPages = Math.max(1, Math.ceil(mvpTotal / PAGE_SIZE))
 
     // 회원 목록 : 회원 관리 탭에서 검색어 · 상태 필터 · 페이지가 바뀔 때마다 서버에서 한 페이지씩 (다른 탭에서는 요청하지 않음)
     const {
@@ -529,31 +537,16 @@ export default function AdminPage() {
                     title="MVP 목록"
                     extra={
                         <span className={styles.muted}>
-                            선정된 질문 {mvpItems.length}건
+                            선정된 질문 {mvpTotal}건
                         </span>
                     }
                     className={styles.panel}
                 >
-                    <div className={styles.toolbar}>
-                        <div className={styles.search}>
-                            <Input
-                                placeholder="질문 제목 또는 작성자 검색"
-                                value={search}
-                                onChange={(e) => setSearch(e.target.value)}
-                            />
-                        </div>
-                    </div>
-
                     {mvpError && <p className={styles.empty}>{getErrorMessage(mvpError)}</p>}
                     {mvpLoading && !mvpPage && <p className={styles.empty}>MVP 목록을 불러오는 중이에요...</p>}
 
                     <div className={styles.mvpList}>
                         {mvpItems
-                            .filter((user) =>
-                                `${user.title} ${user.nickname}`
-                                    .toLowerCase()
-                                    .includes(search.toLowerCase()),
-                            )
                             .map((user) => (
                                 <article className={styles.mvpItem} key={user.id}>
                                     <div className={styles.mvpTop}>
@@ -573,6 +566,13 @@ export default function AdminPage() {
                                 </article>
                             ))}
                     </div>
+                    {!mvpError && !mvpLoading && (
+                        <Pagination
+                            page={mvpCurrentPage}
+                            totalPages={mvpTotalPages}
+                            onChange={setMvpCurrentPage}
+                        />
+                    )}
                 </Card>
             )}
 
