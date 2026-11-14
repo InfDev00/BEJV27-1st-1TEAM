@@ -25,7 +25,6 @@ const toReportRow = (r) => ({
     title: r.targetTitle,
     reporter: r.reporterNickname,
     reported: r.reportedNickname,
-    reason: r.reason,
     status: r.status,
     date: formatDate(r.createdAt),
     questionId: r.questionId,
@@ -272,7 +271,6 @@ export default function AdminPage() {
                                                     {r.title}
                                                 </Link>
                                             </strong>
-                                            <small>{r.reason}</small>
                                         </td>
 
                                         <td>{r.reporter}</td>
