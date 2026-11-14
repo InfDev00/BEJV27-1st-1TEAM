@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import PageContainer from '../layouts/PageContainer'
 import Button from '../components/common/Button'
 import Modal from '../components/common/Modal'
@@ -7,18 +7,15 @@ import { useAuth } from '../contexts/useAuth'
 import { useToast } from '../contexts/useToast'
 import { getErrorMessage } from '../api/client'
 import { getShopItems, purchaseItem } from '../api/shopApi'
-import { getItemCategoryLabel, loadShopCategoryOptions } from '../constants/itemCategories'
+import { getItemCategoryLabel} from '../constants/itemCategories'
 import styles from './ShopPage.module.css'
 
 export default function ShopPage() {
     const { user, isLoggedIn, updateUser } = useAuth()
     const { showToast } = useToast()
     const [items, setItems] = useState([])
-    const [categories, setCategories] = useState([])
     const [isLoading, setIsLoading] = useState(true)
     const [loadError, setLoadError] = useState('')
-    const [category, setCategory] = useState('ALL')
-    const [keyword, setKeyword] = useState('')
     const [selectedItem, setSelectedItem] = useState(null)
     const [isPurchasing, setIsPurchasing] = useState(false)
 
@@ -27,13 +24,12 @@ export default function ShopPage() {
 
         async function loadItems() {
             try {
-                const [list, categoryList] = await Promise.all([getShopItems(), loadShopCategoryOptions()])
+                const list = await getShopItems()
                 if (!Array.isArray(list)) {
                     throw new Error('상점 응답 형식이 올바르지 않습니다.')
                 }
                 if (active) {
                     setItems(list.filter((item) => item.category !== 'ADULT'))
-                    setCategories(categoryList)
                 }
             } catch (error) {
                 if (active) setLoadError(getErrorMessage(error, '상품 목록을 불러오지 못했어요.'))
@@ -46,26 +42,12 @@ export default function ShopPage() {
         return () => { active = false }
     }, [])
 
-    const categoryOptions = [{ value: 'ALL', label: getItemCategoryLabel('ALL') }, ...categories]
-    const categoryLabel = (value) => categoryOptions.find((entry) => entry.value === value)?.label ?? getItemCategoryLabel(value)
+    const categoryLabel = (value) => getItemCategoryLabel(value)
 
     const handleSelectItem = (item) => {
         if (isPurchasing) return
         setSelectedItem(item)
     }
-
-    const filteredItems = useMemo(() => {
-        const normalizedKeyword = keyword.trim().toLowerCase()
-        return items.filter((item) => {
-            const matchesCategory = category === 'ALL' || item.category === category
-            const matchesKeyword =
-                !normalizedKeyword ||
-                item.name.toLowerCase().includes(normalizedKeyword) ||
-                (item.content ?? '').toLowerCase().includes(normalizedKeyword)
-            return matchesCategory && matchesKeyword
-        })
-
-    }, [items, category, keyword])
 
 
     const handlePurchase = async () => {
@@ -110,49 +92,20 @@ export default function ShopPage() {
                 <div className={styles.heroBug} aria-hidden="true">🐛</div>
             </section>
 
-            <section className={styles.tools} aria-label="상품 검색 및 필터">
-                <div className={styles.categories} role="tablist" aria-label="상품 카테고리">
-                    {categoryOptions.map((item) => (
-                        <button
-                            key={item.value}
-                            type="button"
-                            role="tab"
-                            aria-selected={category === item.value}
-                            className={category === item.value ? styles.categoryActive : styles.category}
-                            onClick={() => setCategory(item.value)}
-                        >
-                            {item.label}
-                        </button>
-                    ))}
-                </div>
-
-                <div className={styles.filters}>
-                    <label className={styles.search}>
-                        <span className="sr-only">상품 검색</span>
-                        <span aria-hidden="true">⌕</span>
-                        <input
-                            value={keyword}
-                            onChange={(event) => setKeyword(event.target.value)}
-                            placeholder="상품 이름을 검색해 보세요"
-                        />
-                    </label>
-                </div>
-            </section>
-
             <div className={styles.resultHead}>
-                <h2>{categoryLabel(category)}</h2>
-                {!isLoading && !loadError && <span>{filteredItems.length}개의 상품</span>}
+            <h2>전체 상품</h2>
+            {!isLoading && !loadError && <span>{items.length}개의 상품</span>}
             </div>
 
             {isLoading ? (
                 <p role="status">상품 목록을 불러오는 중이에요.</p>
             ) : loadError ? (
                 <p role="alert">{loadError}</p>
-            ) : filteredItems.length === 0 ? (
-                <EmptyState title="조건에 맞는 상품이 없어요" description="검색어나 카테고리를 바꿔보세요." />
+            ) : items.length === 0 ? (
+                <EmptyState title="등록된 상품이 없어요" description="아직 판매 중인 상품이 없습니다." />
             ) : (
                 <section className={styles.grid} aria-label="상품 목록">
-                    {filteredItems.map((item) => (
+                    {items.map((item) => (
                         <article key={item.id} className={styles.card}>
                             <button type="button" className={styles.imageButton} onClick={() => handleSelectItem(item)}>
                                 <img src={item.imgUrl} alt="" />

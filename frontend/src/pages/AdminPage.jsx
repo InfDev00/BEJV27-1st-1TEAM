@@ -130,13 +130,7 @@ export default function AdminPage() {
     }
 
     // 신고 검색 (지금은 현재 페이지 안에서만 검색 — BE 검색 쿼리 확정 후 서버 검색으로 변경)
-    const filteredReports = useMemo(
-        () =>
-            (reportsPage?.items ?? []).filter((r) =>
-                `${r.title} ${r.reporter} ${r.reported}`.toLowerCase().includes(search.toLowerCase()),
-            ),
-        [reportsPage, search],
-    )
+    const filteredReports = reportsPage?.items ?? []
 
     // 신고 처리 완료 → 목록 · 미처리 개수 다시 불러오기
     const handleSolve = async (id) => {
@@ -204,7 +198,6 @@ export default function AdminPage() {
                 value={tab}
                 onChange={(value) => {
                     setTab(value)
-                    setSearch('')
                     setPage(PAGE)
                 }}
                 options={[
@@ -239,17 +232,6 @@ export default function AdminPage() {
                                 { value: 'done', label: '완료' },
                             ]}
                         />
-
-                        <div className={styles.search}>
-                            <Input
-                                placeholder="질문 제목 또는 신고자 검색"
-                                value={search}
-                                onChange={(e) => {
-                                    setSearch(e.target.value)
-                                    setPage(PAGE)
-                                }}
-                            />
-                        </div>
                     </div>
 
                     <div className={styles.tableWrap}>
@@ -327,11 +309,10 @@ export default function AdminPage() {
                                         </td>
                                     </tr>
                                 )}
-
                                 {reportsPage && filteredReports.length === 0 && (
                                     <tr>
                                         <td colSpan="8" className={styles.empty}>
-                                            검색 결과가 없습니다.
+                                            신고 내역이 없습니다.
                                         </td>
                                     </tr>
                                 )}
@@ -566,13 +547,16 @@ export default function AdminPage() {
                                 </article>
                             ))}
                     </div>
+
                     {!mvpError && !mvpLoading && (
+                    <div className={styles.pagination}>
                         <Pagination
                             page={mvpCurrentPage}
                             totalPages={mvpTotalPages}
                             onChange={setMvpCurrentPage}
                         />
-                    )}
+                    </div>
+                )}
                 </Card>
             )}
 
