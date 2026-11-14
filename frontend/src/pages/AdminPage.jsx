@@ -547,13 +547,16 @@ export default function AdminPage() {
                                 </article>
                             ))}
                     </div>
+
                     {!mvpError && !mvpLoading && (
+                    <div className={styles.pagination}>
                         <Pagination
                             page={mvpCurrentPage}
                             totalPages={mvpTotalPages}
                             onChange={setMvpCurrentPage}
                         />
-                    )}
+                    </div>
+                )}
                 </Card>
             )}
 
