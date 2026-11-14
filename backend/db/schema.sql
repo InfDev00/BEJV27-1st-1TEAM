@@ -1,4 +1,6 @@
-CREATE DATABASE IF NOT EXISTS bugym
+DROP DATABASE IF EXISTS buGym;
+
+CREATE DATABASE IF NOT EXISTS buGym
   DEFAULT CHARACTER SET utf8mb4
   DEFAULT COLLATE utf8mb4_0900_ai_ci;
 
@@ -13,7 +15,6 @@ CREATE TABLE User (
   exp INT NOT NULL DEFAULT 0,
   money INT NOT NULL DEFAULT 0,
   state ENUM('ACTIVE', 'WITHDRAWN', 'BLOCKED') NOT NULL DEFAULT 'ACTIVE',
-  draftQuestionId INT NULL,
 
   createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -26,6 +27,29 @@ CREATE TABLE User (
   CONSTRAINT chk_user_money_nonnegative CHECK (money >= 0)
 );
 
+-- Question 이 Tag · Machine 을 참조하므로 두 테이블을 먼저 생성합니다.
+CREATE TABLE Tag (
+  id INT NOT NULL AUTO_INCREMENT,
+  name VARCHAR(30) NOT NULL,
+
+  CONSTRAINT pk_tag PRIMARY KEY (id),
+  CONSTRAINT uq_tag_name UNIQUE (name),
+  CONSTRAINT chk_tag_name_length CHECK (CHAR_LENGTH(TRIM(name)) > 0)
+);
+
+CREATE TABLE Machine (
+  id INT NOT NULL AUTO_INCREMENT,
+  name VARCHAR(30) NOT NULL,
+  content TEXT NOT NULL,
+  imgUrl VARCHAR(2048) NULL,
+
+  CONSTRAINT pk_machine PRIMARY KEY (id),
+  CONSTRAINT uq_machine_name UNIQUE (name),
+  CONSTRAINT chk_machine_name_length CHECK (CHAR_LENGTH(TRIM(name)) >= 2)
+);
+
+-- 질문 1개는 운동부위 태그 1개(tagId)와 운동기구 1개(machineId)에만 연결됩니다.
+-- (기존 TagQuestion 다대다 연결 테이블은 사용하지 않아 제거)
 CREATE TABLE Question (
   id INT NOT NULL AUTO_INCREMENT,
   userId INT NOT NULL,
@@ -34,27 +58,32 @@ CREATE TABLE Question (
   viewCount INT NOT NULL DEFAULT 0,
   isMVP TINYINT(1) NOT NULL DEFAULT 0,
   isBlocked TINYINT(1) NOT NULL DEFAULT 0,
+  tagId INT NULL,
+  machineId INT NULL,
 
   createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 
   CONSTRAINT pk_question PRIMARY KEY (id),
   CONSTRAINT chk_question_title_length CHECK (CHAR_LENGTH(TRIM(title)) >= 2),
-  CONSTRAINT chk_question_content_length CHECK (CHAR_LENGTH(TRIM(content)) >= 2),
+  CONSTRAINT chk_question_content_length CHECK (CHAR_LENGTH(TRIM(content)) > 0),
   CONSTRAINT chk_question_viewCount_nonnegative CHECK (viewCount >= 0),
   CONSTRAINT chk_question_isMVP CHECK (isMVP IN (0, 1)),
   CONSTRAINT chk_question_isBlocked CHECK (isBlocked IN (0, 1)),
-  CONSTRAINT fk_question_user 
-	  FOREIGN KEY (userId) REFERENCES User (id) 
-	  ON DELETE CASCADE 
+  CONSTRAINT fk_question_user
+	  FOREIGN KEY (userId) REFERENCES User (id)
+	  ON DELETE CASCADE
+	  ON UPDATE RESTRICT,
+  -- 태그 · 운동기구가 삭제되면 질문은 남기고 연결만 해제
+  CONSTRAINT fk_question_tag
+	  FOREIGN KEY (tagId) REFERENCES Tag (id)
+	  ON DELETE SET NULL
+	  ON UPDATE RESTRICT,
+  CONSTRAINT fk_question_machine
+	  FOREIGN KEY (machineId) REFERENCES Machine (id)
+	  ON DELETE SET NULL
 	  ON UPDATE RESTRICT
 );
-
-ALTER TABLE User
-  ADD CONSTRAINT fk_user_draftQuestion
-  FOREIGN KEY (draftQuestionId) REFERENCES Question (id)
-  ON DELETE CASCADE
-  ON UPDATE RESTRICT;
 
 CREATE TABLE Answer (
   id INT NOT NULL AUTO_INCREMENT,
@@ -72,55 +101,28 @@ CREATE TABLE Answer (
 	  FOREIGN KEY (userId) REFERENCES User (id) 
 	  ON DELETE CASCADE 
 	  ON UPDATE RESTRICT,
-  CONSTRAINT fk_answer_question 
-	  FOREIGN KEY (questionId) REFERENCES Question (id) 
-	  ON DELETE CASCADE 
+  CONSTRAINT fk_answer_question
+	  FOREIGN KEY (questionId) REFERENCES Question (id)
+	  ON DELETE CASCADE
 	  ON UPDATE RESTRICT
-);
-
-CREATE TABLE Tag (
-  id INT NOT NULL AUTO_INCREMENT,
-  name VARCHAR(30) NOT NULL,
-
-  CONSTRAINT pk_tag PRIMARY KEY (id),
-  CONSTRAINT uq_tag_name UNIQUE (name),
-  CONSTRAINT chk_tag_name_length CHECK (CHAR_LENGTH(TRIM(name)) > 0)
-);
-
-CREATE TABLE Machine (
-  id INT NOT NULL AUTO_INCREMENT,
-  name VARCHAR(30) NOT NULL,
-  info TEXT NOT NULL,
-
-  CONSTRAINT pk_machine PRIMARY KEY (id),
-  CONSTRAINT uq_machine_name UNIQUE (name),
-  CONSTRAINT chk_machine_name_length CHECK (CHAR_LENGTH(TRIM(name)) >= 2)
 );
 
 CREATE TABLE Item (
   id INT NOT NULL AUTO_INCREMENT,
   name VARCHAR(100) NOT NULL,
   content TEXT NULL,
-  category ENUM('WALLPAPER', 'EGG', 'FLOOR', 'MACHINE') NOT NULL,
+  category ENUM('WALLPAPER', 'EGG', 'ADULT', 'FLOOR', 'MACHINE') NOT NULL,
   cost INT NOT NULL DEFAULT 0,
+  imgUrl VARCHAR(2048) NULL,
+  evolveItemId INT NULL DEFAULT NULL,
 
   CONSTRAINT pk_item PRIMARY KEY (id),
-  CONSTRAINT uq_item_name UNIQUE (name)
-);
-
-CREATE TABLE TagQuestion (
-  tagId INT NOT NULL,
-  questionId INT NOT NULL,
-
-  CONSTRAINT pk_TagQuestion PRIMARY KEY (tagId, questionId),
-  CONSTRAINT fk_TagQuestion_Tag 
-	  FOREIGN KEY (tagId) REFERENCES Tag (id) 
-	  ON DELETE CASCADE 
-	  ON UPDATE RESTRICT,
-  CONSTRAINT fk_TagQuestion_Question 
-	  FOREIGN KEY (questionId) REFERENCES Question (id) 
-	  ON DELETE CASCADE 
-	  ON UPDATE RESTRICT
+  CONSTRAINT uq_item_name UNIQUE (name),
+  CONSTRAINT chk_item_cost_nonnegative CHECK (cost >= 0),
+  CONSTRAINT evolveItemId
+    FOREIGN KEY (evolveItemId) REFERENCES Item (id)
+    ON DELETE SET NULL
+    ON UPDATE RESTRICT
 );
 
 CREATE TABLE TagMachine (
@@ -181,7 +183,7 @@ CREATE TABLE Report (
   CONSTRAINT chk_report_isSolved CHECK (isSolved IN (0, 1)),
   CONSTRAINT fk_report_user 
 	  FOREIGN KEY (userId) REFERENCES User (id) 
-	  ON DELETE RESTRICT 
+	  ON DELETE CASCADE 
 	  ON UPDATE RESTRICT
 );
 
@@ -189,17 +191,22 @@ CREATE TABLE ItemUser (
   userId INT NOT NULL,
   itemId INT NOT NULL,
   isPlaced TINYINT(1) NOT NULL DEFAULT 0,
+  eggExp INT NULL,
+  isVisible TINYINT(1) NOT NULL DEFAULT 1,
 
   CONSTRAINT pk_itemUser PRIMARY KEY (userId, itemId),
   CONSTRAINT fk_itemUser_user 
 	  FOREIGN KEY (userId) REFERENCES User (id) 
-	  ON DELETE RESTRICT 
+	  ON DELETE CASCADE
 	  ON UPDATE RESTRICT,
   CONSTRAINT fk_itemUser_item 
 	  FOREIGN KEY (itemId) REFERENCES Item (id) 
-	  ON DELETE RESTRICT 
+	  ON DELETE CASCADE
 	  ON UPDATE RESTRICT,
-  CONSTRAINT chk_ItemUser_isPlaced CHECK (isPlaced IN (0, 1))
+  CONSTRAINT chk_ItemUser_isPlaced CHECK (isPlaced IN (0, 1)),
+  CONSTRAINT chk_ItemUser_isVisible CHECK (isVisible IN (0, 1)),
+  CONSTRAINT chk_ItemUser_hidden_not_placed
+    CHECK (isVisible = 1 OR isPlaced = 0)
 );
 
 CREATE TABLE PurchaseHistory (
@@ -211,11 +218,9 @@ CREATE TABLE PurchaseHistory (
 
   CONSTRAINT pk_purchaseHistory PRIMARY KEY (id),
   CONSTRAINT fk_purchaseHistory_user 
-	  FOREIGN KEY (userId) REFERENCES User (id) 
-	  ON DELETE RESTRICT 
+	  FOREIGN KEY (userId) REFERENCES User (id)  
 	  ON UPDATE RESTRICT,
   CONSTRAINT fk_purchaseHistory_item 
 	  FOREIGN KEY (itemId) REFERENCES Item (id) 
-	  ON DELETE RESTRICT 
 	  ON UPDATE RESTRICT
 );

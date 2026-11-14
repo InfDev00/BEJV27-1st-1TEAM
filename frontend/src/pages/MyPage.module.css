@@ -1,0 +1,128 @@
+.infoRow {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 16px;
+  font-size: 0.92rem;
+}
+
+.infoRow span {
+  color: var(--color-text-muted, #888);
+}
+
+.editForm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.editActions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.expSummary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.expBar {
+  flex: 1;
+  min-width: 120px;
+  height: 8px;
+  background: var(--color-border, #e5e5e5);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.expFill {
+  height: 100%;
+  background: var(--color-lime);
+}
+
+.expText {
+  font-size: 0.78rem;
+  color: var(--color-text-muted, #888);
+  white-space: nowrap;
+}
+
+.point {
+  font-weight: 700;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.expHistory {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.expHistory li {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.85rem;
+  color: var(--color-text-muted, #888);
+}
+
+.expGain {
+  color: var(--color-lime);
+  font-weight: 700;
+}
+
+.activityBody {
+  margin-top: 14px;
+}
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+.activityList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.activityList li {
+  padding: 10px 12px;
+  border: 1px solid var(--color-border, #eee);
+  border-radius: 8px;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.reportList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.reportItem {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border, #eee);
+  border-radius: 8px;
+  font-size: 0.88rem;
+}
+
+.passwordChange {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}

@@ -1,0 +1,30 @@
+.room {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2 / 1; /* HousingRoom.jsx 의 ROOM_RATIO 와 같은 값으로 맞출 것 */
+  overflow: hidden;
+  border: 1px solid rgba(184, 255, 44, 0.16);
+  border-radius: 14px;
+  background: #151a15;
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.28);
+}
+
+.stage {
+  display: block;
+}
+
+.stage canvas {
+  image-rendering: pixelated;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
