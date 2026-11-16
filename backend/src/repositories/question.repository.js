@@ -1,6 +1,10 @@
 const pool = require("../config/db");
 const { PROFILE_IMG_SQL } = require("./sql/profile.sql");
 
+// 같은 질문에 대한 동시 작업을 직렬화. 트랜잭션 conn 으로만 호출 (commit/rollback 시 해제)
+exports.lockById = async (id, conn) => {
+    await conn.query("SELECT id FROM Question WHERE id = ? FOR UPDATE", [id]);
+}
 
 exports.findById = async (id, userId, conn = pool) => {
     const sql = `
