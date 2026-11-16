@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Button from '../components/common/Button'
 import Card from '../components/common/Card'
@@ -33,7 +33,6 @@ const toReportRow = (r) => ({
 export default function AdminPage() {
     const { showToast } = useToast()
     const [tab, setTab] = useState('reports')
-    const [search, setSearch] = useState('')
     const [userSearch, setUserSearch] = useState('')
     const [userStateFilter, setUserStateFilter] = useState('all')
     const [userPage, setUserPage] = useState(PAGE)
@@ -129,7 +128,7 @@ export default function AdminPage() {
         setActivityPage(PAGE)
     }
 
-    // 신고 검색 (지금은 현재 페이지 안에서만 검색 — BE 검색 쿼리 확정 후 서버 검색으로 변경)
+    // 현재 페이지의 신고 목록 (검색 없이 서버가 준 그대로 표시)
     const filteredReports = reportsPage?.items ?? []
 
     // 신고 처리 완료 → 목록 · 미처리 개수 다시 불러오기
@@ -235,7 +234,18 @@ export default function AdminPage() {
                     </div>
 
                     <div className={styles.tableWrap}>
-                        <table className={styles.table}>
+                        {/* 칸 너비 고정 : 필터 · 페이지가 바뀌어도 칸 위치가 그대로 (신고 내용 칸이 남는 너비를 가짐) */}
+                        <table className={`${styles.table} ${styles.reportTable}`}>
+                            <colgroup>
+                                <col className={styles.colId} />
+                                <col className={styles.colTarget} />
+                                <col />
+                                <col className={styles.colUser} />
+                                <col className={styles.colUser} />
+                                <col className={styles.colDate} />
+                                <col className={styles.colStatus} />
+                                <col className={styles.colAction} />
+                            </colgroup>
                             <thead>
                                 <tr>
                                     <th>신고 번호</th>
@@ -255,7 +265,7 @@ export default function AdminPage() {
                                         <td>#{r.id}</td>
                                         <td>{r.target}</td>
 
-                                        <td>
+                                        <td className={styles.ellipsis} title={r.title}>
                                             <strong>
                                                 <Link to={`/questions/${r.questionId}`} className={styles.reportLink}>
                                                     {r.title}
@@ -263,8 +273,8 @@ export default function AdminPage() {
                                             </strong>
                                         </td>
 
-                                        <td>{r.reporter}</td>
-                                        <td>{r.reported}</td>
+                                        <td className={styles.ellipsis} title={r.reporter}>{r.reporter}</td>
+                                        <td className={styles.ellipsis} title={r.reported}>{r.reported}</td>
                                         <td>{r.date}</td>
 
                                         <td>
