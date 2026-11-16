@@ -15,7 +15,6 @@ export function toReport(r) {
         reporterId: r.reportUserId,
         reporterNickname: r.reportUserName,
         reportedNickname: r.reportedUserName,
-        reason: r.reason ?? '',
         status: r.isSolved ? 'done' : 'processing',
         questionId: r.questionId ?? (targetType === 'question' ? r.targetId : null),
     }
